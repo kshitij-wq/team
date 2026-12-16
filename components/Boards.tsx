@@ -318,7 +318,7 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
                             <div className="pcard-h">
                               <Avatar name={p?.name ?? "?"} />
                               <PersonFilter name={p?.name ?? "Someone"} onClick={() => setPersonId(ts[0].person_id)} />
-                              {p && <small>{ROLE_LABEL[p.role]}</small>}
+                              {p && <small>{p.title || ROLE_LABEL[p.role]}</small>}
                               <span className="cnt">{plural(ts.length, "task")}</span>
                               <button type="button" className="add" aria-label={`Add a task for ${p?.name} on ${longDate(d.day)}`}
                                 onClick={() => open("task", null, { day: d.day, person_id: ts[0].person_id, client_id: "" })}><Icon name="plus" /></button>
@@ -365,9 +365,9 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
             return (
               <button key={p.id} type="button" className="pr" onClick={() => open("person", p.id)}>
                 <span className="nm"><Avatar name={p.name} size="md" />
-                  <span><PersonName name={p.name} /><small>{p.title || ROLE_LABEL[p.role]}{p.focus ? ` · ${p.focus}` : ""}</small></span>
+                  <span><PersonName name={p.name} /><small>{p.title ? `${ROLE_LABEL[p.role]} · ${p.title}` : ROLE_LABEL[p.role]}{p.focus ? ` · ${p.focus}` : ""}</small></span>
                 </span>
-                <span className="c-role"><Tag tone={0}>{ROLE_LABEL[p.role]}</Tag></span>
+                <span className="c-role"><Tag tone={0}>{p.title || ROLE_LABEL[p.role]}</Tag></span>
                 <span className="c-cl lab" data-l="Clients">
                   <span className="tags">
                     {p.clients.length ? <span className="cmarks">{p.clients.map((c) => <ClientMark key={c.id} name={c.name} src={logoSrc(c)} />)}</span> : <span className="muted">—</span>}

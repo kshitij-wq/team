@@ -163,6 +163,7 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
             {p && (
               <div className="row">
                 <Tag tone={0}>{ROLE_LABEL[p.role]}</Tag>
+                {p.title && <Tag tone={1}>{p.title}</Tag>}
                 {p.status === "blocked" ? <Tag tone={5}>Blocked</Tag> : p.status === "ooo" ? <Tag tone={1}>Away</Tag> : <Tag tone={0}>Active</Tag>}
               </div>
             )}
@@ -375,7 +376,7 @@ function PersonForm({ board, id, role: startRole, actions, onDone }: FormProps &
         <Field label="Team" id="f-role"><select className="in" id="f-role" value={role} onChange={(e) => setRole(e.target.value as Role)}>{ROLE_OPTIONS.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select></Field>
         <Field label="Status" id="f-status"><select className="in" id="f-status" value={status} onChange={(e) => setStatus(e.target.value as PersonStatus)}>{PERSON_STATUSES.map((s) => <option key={s} value={s}>{s === "ooo" ? "Away" : s === "blocked" ? "Blocked" : "Active"}</option>)}</select></Field>
       </div>
-      <Field label="Title" id="f-title"><input className="in" id="f-title" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Backend engineer" /></Field>
+      <Field label="Title" id="f-title"><input className="in" id="f-title" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Frontend, Backend, QA, Integration" /></Field>
       <Field label="Current focus" id="f-focus"><input className="in" id="f-focus" maxLength={200} value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="What they're on this week" /></Field>
       <div className="field"><label>Clients they work on</label>
         <Picks label="Clients" options={board.clients.filter((c) => !owned.has(c.id))} value={clients} onChange={setClients} />
