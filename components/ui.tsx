@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { initials, TONE_COLOR, type Tone } from "@/lib/format";
 
 export function Tag({ tone = 0, children }: { tone?: Tone; children: ReactNode }) {
@@ -24,7 +24,17 @@ export function Avatars({ names, max = 4 }: { names: string[]; max?: number }) {
   );
 }
 
-export function Logo({ name, size, children }: { name: string; size?: "lg"; children?: ReactNode }) {
+/** A client's logo, or its initials when there is no logo or it fails to load. */
+export function Logo({ name, size, src, children }: { name: string; size?: "lg"; src?: string | null; children?: ReactNode }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  if (src && !failed && !children) {
+    return (
+      <span className={`logo img${size ? ` ${size}` : ""}`}>
+        <img src={src} alt={`${name} logo`} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+      </span>
+    );
+  }
   return <span className={`logo${size ? ` ${size}` : ""}`}>{children ?? initials(name)}</span>;
 }
 

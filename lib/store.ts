@@ -39,7 +39,7 @@ function friendly(error: { code?: string; message?: string } | null, what: strin
 
 const COLS = {
   people: "id,name,role,title,status,focus,updated_at",
-  clients: "id,name,stage,health,go_live,product_owner_id,latest_update,updated_at",
+  clients: "*", // includes website and logo_url once that migration has run
   features: "id,name,status,client_id,eta,shipped_at,latest_update,updated_at",
   activity: "id,at,person_id,kind,text,client_id,feature_id,source",
 };
@@ -142,7 +142,8 @@ export function useRadar() {
           demo((t) => {
             const prev = t.clients.find((c) => c.id === id);
             const row = { id, name: input.name, stage: input.stage, health: input.health, go_live: input.go_live,
-              product_owner_id: input.product_owner_id, latest_update: input.latest_update, updated_at: new Date().toISOString() };
+              product_owner_id: input.product_owner_id, latest_update: input.latest_update, updated_at: new Date().toISOString(),
+              website: input.website ?? "", logo_url: input.logo_url ?? "" };
             t.clients = prev ? t.clients.map((c) => (c.id === id ? row : c)) : [...t.clients, row];
             t.client_people = t.client_people.filter((m) => m.client_id !== id)
               .concat(input.team_ids.filter((p) => p !== input.product_owner_id).map((person_id) => ({ client_id: id, person_id })));
@@ -256,8 +257,13 @@ export function useRadar() {
 
     return {
       async saveClient(input) {
-        const row = { name: input.name, stage: input.stage, health: input.health, go_live: input.go_live,
+        const row: Record<string, unknown> = { name: input.name, stage: input.stage, health: input.health, go_live: input.go_live,
           product_owner_id: input.product_owner_id, latest_update: input.latest_update };
+        // website and logo_url exist only after the logo migration; don't send them before that.
+        if (current.current?.clients.some((c) => "website" in c)) {
+          row.website = input.website ?? "";
+          row.logo_url = input.logo_url ?? "";
+        }
         let id = input.id;
         if (id) {
           const r = await sb.from("clients").update(row).eq("id", id);

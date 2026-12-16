@@ -32,6 +32,10 @@ export interface Client {
   product_owner_id: string | null;
   latest_update: string;
   updated_at: string;
+  /** Company website, e.g. cred.club. Used to show the client's logo. Empty until the logo migration runs. */
+  website?: string;
+  /** Optional logo image URL that overrides the one taken from the website. */
+  logo_url?: string;
 }
 
 export interface ClientPerson {
@@ -125,6 +129,8 @@ export interface ClientInput {
   product_owner_id: string | null;
   latest_update: string;
   team_ids: string[];
+  website?: string;
+  logo_url?: string;
 }
 
 export interface PersonInput {

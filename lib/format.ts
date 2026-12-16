@@ -132,3 +132,20 @@ export function initials(name: string | null | undefined): string {
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+/** Bare domain from whatever was typed: "https://www.cred.club/about" → "cred.club". */
+export function domainOf(website: string | null | undefined): string {
+  const s = String(website || "").trim().toLowerCase();
+  if (!s) return "";
+  return s.replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0];
+}
+
+/** The image to show for a client: its own logo URL if set, else the icon from its website. */
+export function logoSrc(c: { website?: string | null; logo_url?: string | null } | null | undefined): string | null {
+  if (!c) return null;
+  const own = String(c.logo_url || "").trim();
+  if (/^https:\/\//i.test(own)) return own;
+  const domain = domainOf(c.website);
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return null;
+  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+}

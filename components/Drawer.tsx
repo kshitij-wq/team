@@ -3,7 +3,7 @@ import type { Board, FeatureStatus, Health, Kind, PersonStatus, Role, Stage } fr
 import { FEATURE_STATUSES, HEALTHS, KINDS, PERSON_STATUSES, STAGES } from "@/lib/types";
 import {
   HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, ROLE_LABEL, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE,
-  localDate, relativeTime, shortDate,
+  localDate, logoSrc, relativeTime, shortDate,
 } from "@/lib/format";
 import type { RadarActions } from "@/lib/store";
 import { Avatar, Avatars, Icon, Logo, Square, Tag } from "./ui";
@@ -101,7 +101,7 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
     else {
       head = (
         <>
-          <Logo name={c?.name || "New"} size="lg" />
+          <Logo name={c?.name || "New"} size="lg" src={logoSrc(c)} />
           <div className="tt">
             <h2>{c?.name || "New client"}</h2>
             <p>{c ? c.latest_update || "No update yet" : "Add a client and who works on it."}</p>
@@ -265,12 +265,15 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
   const [owner, setOwner] = useState(c?.product_owner_id ?? "");
   const [team, setTeam] = useState<string[]>(c ? c.team.filter((p) => p.id !== c.product_owner_id).map((p) => p.id) : []);
   const [update, setUpdate] = useState(c?.latest_update ?? "");
+  const [website, setWebsite] = useState(c?.website ?? "");
+  const [logoUrl, setLogoUrl] = useState(c?.logo_url ?? "");
   const { busy, err, run } = useSubmit(onDone);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
     run(() => actions.saveClient({
+      website: website.trim(), logo_url: logoUrl.trim(),
       id: id ?? undefined, name: name.trim(), stage, health, go_live: goLive || null,
       product_owner_id: owner || null, latest_update: update.trim(), team_ids: team,
     }), id ? "Client saved" : "Client added");
@@ -296,6 +299,10 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
         <Picks label="Team" options={board.people.filter((p) => p.id !== owner)} value={team} onChange={setTeam} />
       </div>
       <Field label="Latest update" id="f-update"><textarea className="in" id="f-update" maxLength={500} style={{ height: 96 }} value={update} onChange={(e) => setUpdate(e.target.value)} /></Field>
+      <div className="g">
+        <Field label="Website (for the logo)" id="f-web"><input className="in" id="f-web" maxLength={200} value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="e.g. cred.club" autoComplete="off" /></Field>
+        <Field label="Logo image URL (optional)" id="f-logo"><input className="in" id="f-logo" type="url" maxLength={500} value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://…" autoComplete="off" /></Field>
+      </div>
       <Actions busy={busy} err={err} isNew={!id} saveLabel={id ? "Save changes" : "Add client"} what="client"
         onDelete={id ? () => run(() => actions.deleteClient(id), "Client deleted") : undefined} />
     </form>

@@ -4,7 +4,7 @@ import type { Board, Role } from "@/lib/types";
 import { FEATURE_STATUSES, STAGES } from "@/lib/types";
 import {
   HEALTH_LABEL, HEALTH_TONE, ROLE_LABEL, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, TONE_COLOR,
-  daysFromToday, parseDate, shortDate,
+  daysFromToday, logoSrc, parseDate, shortDate,
 } from "@/lib/format";
 import { Avatar, Avatars, Icon, Logo, Square, Tag } from "./ui";
 import type { Opener } from "./Radar";
@@ -115,7 +115,7 @@ export function Clients({ board, q, match, open, onSearch, onMove }: { board: Bo
                     <div key={c.id} className={`card tile${drag.dragId === c.id ? " dragging" : ""}`} {...drag.card(c.id)}>
                       <button type="button" className="open" onClick={() => open("client", c.id)}>
                       <div className="t">
-                        <Logo name={c.name} /><b>{c.name}</b>
+                        <Logo name={c.name} src={logoSrc(c)} /><b>{c.name}</b>
                         {c.health !== "good" && <Tag tone={HEALTH_TONE[c.health]}>{HEALTH_LABEL[c.health]}</Tag>}
                       </div>
                       <p>{c.latest_update || "No update yet"}</p>

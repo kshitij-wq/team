@@ -1,7 +1,7 @@
 import type { Board, ClientView, Metric } from "@/lib/types";
 import {
   HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, KIND_TONE, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, TONE_COLOR,
-  daysFromToday, parseDate, plural, relativeTime, shortDate, type Tone,
+  daysFromToday, logoSrc, parseDate, plural, relativeTime, shortDate, type Tone,
 } from "@/lib/format";
 import { Avatar, Avatars, Empty, Icon, Logo, Spark, Tag } from "./ui";
 import type { Opener } from "./Radar";
@@ -134,7 +134,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
               return (
                 <button key={c.id} type="button" className="tr" onClick={() => open("client", c.id)}>
                   <span className="nm">
-                    <Logo name={c.name} />
+                    <Logo name={c.name} src={logoSrc(c)} />
                     <span>
                       <b title={c.name}>{c.name}</b>
                       <small>{c.productOwner ? `Product: ${c.productOwner.name}` : c.latest_update}</small>
@@ -215,7 +215,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
                   <h4>Up next</h4>
                   {next.map((f) => (
                     <button key={f.id} type="button" className="nx" onClick={() => open("feature", f.id)}>
-                      {f.client ? <Logo name={f.client.name} /> : <Logo name="Platform"><Icon name="layers" /></Logo>}
+                      {f.client ? <Logo name={f.client.name} src={logoSrc(f.client)} /> : <Logo name="Platform"><Icon name="layers" /></Logo>}
                       <span>
                         <b title={f.name}>{f.name}</b>
                         <small>{f.client?.name ?? "Platform"} · {f.owners[0]?.name ?? "Unassigned"}</small>
@@ -245,7 +245,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
               return (
                 <div key={c.id} className="rw">
                   <button type="button" onClick={() => open("client", c.id)}>
-                    <Logo name={c.name} /><span>{c.name}</span>
+                    <Logo name={c.name} src={logoSrc(c)} /><span>{c.name}</span>
                   </button>
                   <div className="trk" style={{ ["--c" as string]: TONE_COLOR[tone] }}>
                     <span className="today" style={{ left: `${t0}%` }} />

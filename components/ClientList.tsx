@@ -1,9 +1,9 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import type { Board, ClientView, Health, Stage } from "@/lib/types";
 import { HEALTHS, STAGES } from "@/lib/types";
-import { HEALTH_LABEL, STAGE_LABEL, STAGE_TONE, TONE_COLOR } from "@/lib/format";
+import { HEALTH_LABEL, STAGE_LABEL, STAGE_TONE, TONE_COLOR, logoSrc } from "@/lib/format";
 import type { ClientPatch } from "@/lib/store";
-import { Avatars, Icon, Logo } from "./ui";
+import { Icon, Logo } from "./ui";
 import type { Opener } from "./Radar";
 
 type Saver = (id: string, patch: ClientPatch) => void;
@@ -35,7 +35,7 @@ function Row({ c, board, save, open }: { c: ClientView; board: Board; save: Save
   return (
     <div className="lr">
       <button type="button" className="nm lr-name" onClick={() => open("client", c.id)} title="Open details">
-        <Logo name={c.name} />
+        <Logo name={c.name} src={logoSrc(c)} />
         <span><b title={c.name}>{c.name}</b><small>{c.team.length ? `${c.team.length} on the team` : "No team yet"}</small></span>
       </button>
       <label className="lab" data-l="Stage">
@@ -60,13 +60,6 @@ function Row({ c, board, save, open }: { c: ClientView; board: Board; save: Save
           {board.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </label>
-      <label className="lab lr-update" data-l="Latest update">
-        <SaveOnBlur value={c.latest_update} label={`Latest update for ${c.name}`} placeholder="Add an update" maxLength={500}
-          onSave={(v) => save(c.id, { latest_update: v })} />
-      </label>
-      <button type="button" className="lr-team" onClick={() => open("client", c.id)} aria-label={`Edit team for ${c.name}`}>
-        {c.team.length ? <Avatars names={c.team.map((p) => p.name)} max={3} /> : <span className="muted">Add team</span>}
-      </button>
     </div>
   );
 }
@@ -85,7 +78,7 @@ export function ClientList({ board, q, match, open, onSearch, save }: {
       <div className="phd">
         <div><span className="lbl">Every client</span><h2>Client list.</h2></div>
         <div>
-          <p>Change a stage, health, date, owner or update right in the row. It saves as you go, for everyone.</p>
+          <p>Change a stage, health, date or owner right in the row. It saves as you go, for everyone.</p>
           <div className="acts">
             <label className="search">
               <Icon name="search" />
@@ -109,7 +102,7 @@ export function ClientList({ board, q, match, open, onSearch, save }: {
 
       <div className="card ltbl">
         <div className="lr th">
-          <span>Client</span><span>Stage</span><span>Health</span><span>Go-live</span><span>Product owner</span><span>Latest update</span><span>Team</span>
+          <span>Client</span><span>Stage</span><span>Health</span><span>Go-live</span><span>Product owner</span>
         </div>
         {list.length === 0 && <div className="cb"><div className="empty">{q ? "No clients match your search." : "No clients in this stage."}</div></div>}
         {list.map((c) => <Row key={c.id} c={c} board={board} save={save} open={open} />)}
