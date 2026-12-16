@@ -611,3 +611,9 @@ button.qt{cursor:pointer}
 .cmark-tip{position:absolute;right:-4px;bottom:calc(100% + 8px);z-index:25;padding:7px 11px;border-radius:5px;background:var(--ink);color:var(--bg);font:500 14px/1.2 var(--sans);white-space:nowrap;box-shadow:0 10px 24px rgba(16,34,60,.22);opacity:0;visibility:hidden;transform:translateY(4px);pointer-events:none;transition:opacity .12s ease,transform .12s ease,visibility .12s}
 .cmark-tip::after{content:"";position:absolute;right:13px;top:100%;border:6px solid transparent;border-top-color:var(--ink)}
 @media (hover:hover){.cmark:hover .cmark-tip{opacity:1;visibility:visible;transform:none}}
+
+/* the tool's name reads clearly in the header */
+.brand{gap:12px;font-size:26px;letter-spacing:-.035em}
+.brand svg{width:34px;height:34px;border-radius:8px}
+.gnav .wrap{min-height:72px}
+@media(max-width:600px){.brand{font-size:22px;gap:10px}.brand svg{width:30px;height:30px}}
