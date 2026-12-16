@@ -31,8 +31,8 @@ export const HEALTH_LABEL: Record<Health, string> = { good: "On track", watch: "
 export const ROLE_LABEL: Record<Role, string> = {
   product: "Product",
   tech: "Engineering",
-  cs: "Client success",
-  sales: "Client success",
+  cs: "Customer success",
+  sales: "Customer success",
   leadership: "Leadership",
   other: "Other",
 };

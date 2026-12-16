@@ -148,7 +148,7 @@ const GROUPS: { key: string; label: string; roles: Role[] | null; role?: Role }[
   { key: "all", label: "All", roles: null },
   { key: "product", label: "Product", roles: ["product"], role: "product" },
   { key: "tech", label: "Engineering", roles: ["tech"], role: "tech" },
-  { key: "cs", label: "Client success", roles: ["cs", "sales"], role: "cs" },
+  { key: "cs", label: "Customer success", roles: ["cs", "sales"], role: "cs" },
   { key: "other", label: "Other", roles: ["leadership", "other"], role: "other" },
 ];
 

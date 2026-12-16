@@ -14,7 +14,7 @@ export function sampleTables(): Tables {
     ["Meera Iyer", "product", "Product manager", "active", "Comp letters and Kestrel UAT"],
     ["Ishita Rao", "product", "Product manager", "active", "Pay-band redesign"],
     ["Priya Kulkarni", "product", "Implementation lead", "active", "Cost-center budgets"],
-    ["Anaya Sen", "cs", "Client success", "active", "Renewals and onboarding"],
+    ["Anaya Sen", "cs", "Customer success", "active", "Renewals and onboarding"],
     ["Rohan Das", "tech", "Backend engineer", "active", "Bulk letter export"],
     ["Kabir Shah", "tech", "Backend engineer", "active", "Cost-center budget engine"],
     ["Arjun Nair", "tech", "Full-stack engineer", "active", "Band import currency fix"],
