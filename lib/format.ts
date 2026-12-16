@@ -36,7 +36,7 @@ export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
 export const HEALTH_LABEL: Record<Health, string> = { good: "On track", watch: "Watch", risk: "At risk" };
 
 export const ROLE_LABEL: Record<Role, string> = {
-  product: "Product / Implementation",
+  product: "Product",
   tech: "Engineering",
   cs: "Customer success",
   sales: "Customer success",
