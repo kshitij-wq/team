@@ -677,3 +677,9 @@ button.qt{cursor:pointer}
 .ptbl.no-cl .pr{grid-template-columns:minmax(230px,1.3fr) 150px minmax(0,2.4fr) 100px}
 .ptbl.no-cl .c-cl{display:none}
 @media(max-width:1000px){.ptbl.no-cl .pr{grid-template-columns:minmax(0,1fr) auto}}
+
+/* ---- header and top band in #3461A2 ---- */
+:root{--band:#3461A2;--bandink2:rgba(255,255,255,.85);--bandline:rgba(255,255,255,.22)}
+.kpi:nth-child(4) strong{color:#FADEE1}
+.gnav .btn.sync{background:#fff;border-color:#fff;color:#20335B}
+@media (hover:hover) and (pointer:fine){.gnav .btn.sync:hover{background:#E6EEF9;border-color:#E6EEF9;color:#20335B}}
