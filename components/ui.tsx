@@ -14,10 +14,10 @@ export function usePersonStyle(name: string | null | undefined): CSSProperties |
   return color ? ({ ["--pc" as string]: color } as CSSProperties) : undefined;
 }
 
-export function Avatar({ name, size }: { name: string; size?: "md" | "lg" }) {
+export function Avatar({ name, size, bare }: { name: string; size?: "md" | "lg"; bare?: boolean }) {
   const style = usePersonStyle(name);
   return (
-    <span className={`av${size ? ` ${size}` : ""}${style ? " c" : ""}`} style={style} title={name}>
+    <span className={`av${size ? ` ${size}` : ""}${style ? " c" : ""}`} style={style} title={bare ? undefined : name} aria-hidden={bare || undefined}>
       {initials(name)}
     </span>
   );
@@ -29,15 +29,26 @@ export function PersonName({ name, as: Tag = "b", className = "" }: { name: stri
   return <Tag className={`${className}${style ? " pname" : ""}`.trim() || undefined} style={style}>{name}</Tag>;
 }
 
+/** Overlapping avatars; hovering them lists everyone, including those behind the "+N". */
 export function Avatars({ names, max = 4 }: { names: string[]; max?: number }) {
   return (
-    <span className="avs">
+    <span className="avs" role="img" aria-label={names.length ? `Team: ${names.join(", ")}` : "No one yet"}>
       {names.slice(0, max).map((n) => (
-        <Avatar key={n} name={n} />
+        <Avatar key={n} name={n} bare />
       ))}
-      {names.length > max && <em>+{names.length - max}</em>}
+      {names.length > max && <em aria-hidden="true">+{names.length - max}</em>}
+      {names.length > 0 && (
+        <span className="avs-tip" aria-hidden="true">
+          <b>{names.length === 1 ? "1 person" : `${names.length} people`}</b>
+          {names.map((n) => <TipName key={n} name={n} />)}
+        </span>
+      )}
     </span>
   );
+}
+
+function TipName({ name }: { name: string }) {
+  return <span style={usePersonStyle(name)}><i aria-hidden="true" />{name}</span>;
 }
 
 /** A client's logo, or its initials when there is no logo or it fails to load. */
