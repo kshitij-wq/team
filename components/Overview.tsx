@@ -1,4 +1,4 @@
-import type { Board, ClientView, Metric } from "@/lib/types";
+import type { Board, ClientView, Metric, Stage } from "@/lib/types";
 import {
   GROUP_TONE, HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, KIND_TONE, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, TONE_COLOR,
   daysFromToday, logoSrc, parseDate, plural, relativeTime, shortDate, type Tone,
@@ -8,7 +8,6 @@ import { Avatar, Avatars, Empty, Icon, Logo, PersonName, Spark, Tag } from "./ui
 import type { Opener } from "./Radar";
 
 const inFlight = (c: ClientView) => c.stage === "onboarding" || c.stage === "implementation" || c.stage === "uat";
-const STAGE_ORDER = ["uat", "implementation", "onboarding", "live", "unsorted", "paused", "churned"];
 
 function listNames(names: string[]): string {
   if (names.length <= 1) return names.join("");
@@ -47,9 +46,28 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
     { label: "Blockers and risks", value: blockers, key: "blockers", tone: 5, go: "#features" },
   ];
 
-  const clients = board.clients
-    .filter((c) => match(c.name, c.team.map((p) => p.name), c.latest_update))
-    .sort((a, b) => STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage) || (parseDate(a.go_live) ?? 9e15) - (parseDate(b.go_live) ?? 9e15));
+  // Clients worth a look, each with why: at risk, late or going live soon, no owner, or moved this week.
+  const weekAgo = Date.now() - 7 * 86_400_000;
+  const movedThisWeek = new Map<string, string>();
+  for (const a of board.activity) {
+    if (!a.client_id || a.feature_id || a.source !== "system" || (parseDate(a.at) ?? 0) < weekAgo || movedThisWeek.has(a.client_id)) continue;
+    const to = a.field === "stage" ? a.new_value : /went live$/.test(a.text) ? "live" : null;
+    if (to || (!a.field && / moved (back )?to /.test(a.text))) movedThisWeek.set(a.client_id, to ? STAGE_LABEL[to as Stage] ?? to : "");
+  }
+  const attention = board.clients
+    .filter((c) => match(c.name, c.team.map((p) => p.name), c.latest_update, c.productOwner?.name))
+    .map((c) => {
+      const reasons: { label: string; tone: Tone; rank: number }[] = [];
+      const d = daysFromToday(c.go_live);
+      if (c.health !== "good") reasons.push({ label: HEALTH_LABEL[c.health], tone: HEALTH_TONE[c.health], rank: c.health === "risk" ? 0 : 2 });
+      if (inFlight(c) && d != null && d < 0) reasons.push({ label: `${plural(-d, "day")} past go-live`, tone: 5, rank: 1 });
+      else if (inFlight(c) && d != null && d <= 30) reasons.push({ label: d === 0 ? "Goes live today" : `Goes live in ${plural(d, "day")}`, tone: 1, rank: 3 + d / 100 });
+      if (inFlight(c) && !c.productOwner) reasons.push({ label: "No owner", tone: 6, rank: 4 });
+      if (movedThisWeek.has(c.id)) reasons.push({ label: movedThisWeek.get(c.id) ? `Moved to ${movedThisWeek.get(c.id)} this week` : "Moved this week", tone: 0, rank: 5 });
+      return { c, reasons };
+    })
+    .filter((x) => x.reasons.length)
+    .sort((a, b) => Math.min(...a.reasons.map((r) => r.rank)) - Math.min(...b.reasons.map((r) => r.rank)) || a.c.name.localeCompare(b.c.name));
 
   const feed = board.activity.filter((a) => match(a.person?.name, a.text, a.client?.name, a.feature?.name)).slice(0, 40);
 
@@ -110,42 +128,36 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
 
       <section className="sec">
         <div className="sech">
-          <h2>Clients.</h2>
+          <h2>Needs attention.</h2>
           <div>
-            <p>{plural(board.clients.length, "client")} · {progress.length} in progress</p>
+            <p>{attention.length ? `${plural(attention.length, "client")} at risk, going live soon, missing an owner or moved this week` : "Every client is on track"}</p>
             <div style={{ marginTop: 12 }}>
-              <a className="more" href="#list">View all clients</a>
+              <a className="more" href="#list">View all {board.clients.length} clients</a>
             </div>
           </div>
         </div>
         <div className="card">
           <div className="tbl">
-            <div className="tr th">
-              <span>Client</span><span>Stage</span><span className="c-prog">Progress</span>
-              <span className="c-date">Go-live</span><span className="c-team">Team</span><span className="c-health">Health</span>
+            <div className="tr att th">
+              <span>Client</span><span>Stage</span><span className="c-why">Why</span>
+              <span className="c-date">Go-live</span><span className="c-team">Team</span>
             </div>
-            {clients.length === 0 && (
-              <div className="cb"><Empty>{q ? "No clients match your search." : "No clients yet. Add one from the Clients page."}</Empty></div>
+            {attention.length === 0 && (
+              <div className="cb"><Empty>{q ? "No client matches your search." : "Nothing needs attention: no client is at risk, going live in the next 30 days, missing an owner or moved this week."}</Empty></div>
             )}
-            {clients.slice(0, 10).map((c) => {
-              const step = Math.min(4, ["onboarding", "implementation", "uat", "live"].indexOf(c.stage) + 1);
-              const tone = STAGE_TONE[c.stage];
+            {attention.map(({ c, reasons }) => {
               const d = daysFromToday(c.go_live);
               return (
-                <button key={c.id} type="button" className="tr" onClick={() => open("client", c.id)}>
+                <button key={c.id} type="button" className="tr att" onClick={() => open("client", c.id)}>
                   <span className="nm">
                     <Logo name={c.name} src={logoSrc(c)} />
                     <span>
                       <b title={c.name}>{c.name}</b>
-                      <small>{c.productOwner ? `Product: ${c.productOwner.name}` : c.latest_update}</small>
+                      <small>{c.productOwner ? `Implementation: ${c.productOwner.name}` : "No implementation owner"}</small>
                     </span>
                   </span>
-                  <span><Tag tone={tone}>{STAGE_LABEL[c.stage]}</Tag></span>
-                  <span className="c-prog">
-                    <span className="prog" style={{ ["--c" as string]: TONE_COLOR[tone] }}>
-                      {[0, 1, 2, 3].map((i) => <i key={i} className={i < step ? "on" : ""} />)}
-                    </span>
-                  </span>
+                  <span><Tag tone={STAGE_TONE[c.stage]}>{STAGE_LABEL[c.stage]}</Tag></span>
+                  <span className="c-why">{reasons.map((r) => <Tag key={r.label} tone={r.tone}>{r.label}</Tag>)}</span>
                   <span className="c-date dt">
                     <b>{shortDate(c.go_live)}</b>
                     <small>
@@ -153,7 +165,6 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
                     </small>
                   </span>
                   <span className="c-team"><Avatars names={c.team.map((p) => p.name)} /></span>
-                  <span className="c-health"><Tag tone={HEALTH_TONE[c.health]}>{HEALTH_LABEL[c.health]}</Tag></span>
                 </button>
               );
             })}

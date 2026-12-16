@@ -683,3 +683,9 @@ button.qt{cursor:pointer}
 .kpi:nth-child(4) strong{color:#FADEE1}
 .gnav .btn.sync{background:#fff;border-color:#fff;color:#20335B}
 @media (hover:hover) and (pointer:fine){.gnav .btn.sync:hover{background:#E6EEF9;border-color:#E6EEF9;color:#20335B}}
+
+/* Overview: clients that need attention, and why */
+.tr.att{grid-template-columns:minmax(220px,1.4fr) 150px minmax(220px,1.7fr) 130px 120px}
+.c-why{display:flex;flex-wrap:wrap;gap:6px}
+@container (max-width:960px){.tr.att{grid-template-columns:minmax(180px,1.3fr) 130px minmax(160px,1.4fr) 120px}.tr.att>.c-team{display:none}}
+@container (max-width:640px){.tr.att{grid-template-columns:minmax(0,1fr) auto}.tr.att>.c-why{grid-column:1/-1;grid-row:2}.tr.att>.c-date{display:none}.tr.att{padding-top:12px;padding-bottom:12px}}
