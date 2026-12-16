@@ -41,8 +41,8 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
   const hist = board.metrics;
   const prev: Metric | undefined = hist.length > 1 ? hist[hist.length - 2] : undefined;
   const kpis: { label: string; value: number; key: keyof Omit<Metric, "day">; tone: Tone; go: string }[] = [
-    { label: "Live clients", value: live.length, key: "live", tone: 4, go: "#clients" },
-    { label: "In implementation", value: progress.length, key: "impl", tone: 2, go: "#clients" },
+    { label: "Live clients", value: live.length, key: "live", tone: 4, go: "#list" },
+    { label: "In implementation", value: progress.length, key: "impl", tone: 2, go: "#list" },
     { label: "Features in flight", value: building.length, key: "building", tone: 1, go: "#features" },
     { label: "Blockers and risks", value: blockers, key: "blockers", tone: 5, go: "#features" },
   ];
@@ -114,7 +114,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
           <div>
             <p>{plural(board.clients.length, "client")} · {progress.length} in progress</p>
             <div style={{ marginTop: 12 }}>
-              <a className="more" href="#clients">View pipeline</a>
+              <a className="more" href="#list">View all clients</a>
             </div>
           </div>
         </div>

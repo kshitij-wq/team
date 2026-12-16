@@ -7,7 +7,7 @@ import { useRadar } from "@/lib/store";
 import { STAGE_LABEL, STATUS_LABEL, relativeTime } from "@/lib/format";
 import type { FeatureStatus, Stage } from "@/lib/types";
 import { Overview } from "./Overview";
-import { Clients, Features, People } from "./Boards";
+import { Features, People } from "./Boards";
 import { ClientList } from "./ClientList";
 import type { ClientPatch } from "@/lib/store";
 import { Drawer, type Panel, type TaskPreset } from "./Drawer";
@@ -15,14 +15,15 @@ import type { TaskPatch } from "@/lib/types";
 
 export type Opener = (kind: "client" | "person" | "feature" | "task", id: string | null, preset?: TaskPreset) => void;
 
-const VIEWS = ["overview", "list", "clients", "people", "features"] as const;
+const VIEWS = ["overview", "list", "people", "features"] as const;
 const VIEW_LABEL: Record<(typeof VIEWS)[number], string> = {
-  overview: "Overview", clients: "Clients", list: "Client list", people: "People", features: "Features",
+  overview: "Overview", list: "Client list", people: "People", features: "Features",
 };
 type View = (typeof VIEWS)[number];
 
 function viewFromHash(): View {
-  const v = (typeof window !== "undefined" ? window.location.hash.slice(1) : "") as View;
+  const h = typeof window !== "undefined" ? window.location.hash.slice(1) : "";
+  const v = (h === "clients" ? "list" : h) as View; // the old board link now opens the client list
   return VIEWS.includes(v) ? v : "overview";
 }
 
@@ -112,8 +113,8 @@ export default function Radar() {
   };
 
   const counts = board
-    ? { clients: board.clients.length, list: board.clients.length, people: board.people.length, features: board.features.filter((f) => f.status !== "shipped").length }
-    : { clients: 0, list: 0, people: 0, features: 0 };
+    ? { list: board.clients.length, people: board.people.length, features: board.features.filter((f) => f.status !== "shipped").length }
+    : { list: 0, people: 0, features: 0 };
 
   let status = "Loading";
   let statusClass = "";
@@ -180,7 +181,6 @@ export default function Radar() {
           {board && view === "overview" && (
             <Overview board={board} q={q} match={match} open={open} onSearch={setQ} onPost={() => setPanel({ kind: "update", id: null })} />
           )}
-          {board && view === "clients" && <Clients board={board} q={q} match={match} open={open} onSearch={setQ} onMove={move} />}
           {board && view === "list" && <ClientList board={board} q={q} match={match} open={open} onSearch={setQ} save={saveClient} />}
           {board && view === "people" && <People board={board} q={q} match={match} open={open} onSearch={setQ} onTask={saveTask} setTasksSince={setTasksSince} />}
           {board && view === "features" && <Features board={board} q={q} match={match} open={open} onSearch={setQ} onMove={move} />}
