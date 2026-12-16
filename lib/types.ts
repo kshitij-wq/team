@@ -4,6 +4,7 @@ export const ROLES = ["product", "tech", "cs", "sales", "leadership", "other"] a
 export const PERSON_STATUSES = ["active", "blocked", "ooo"] as const;
 export const FEATURE_STATUSES = ["planned", "building", "review", "blocked", "shipped"] as const;
 export const KINDS = ["golive", "ship", "blocker", "milestone", "update"] as const;
+export const TASK_STATUSES = ["todo", "doing", "done", "blocked"] as const;
 
 export type Stage = (typeof STAGES)[number];
 export type Health = (typeof HEALTHS)[number];
@@ -11,6 +12,7 @@ export type Role = (typeof ROLES)[number];
 export type PersonStatus = (typeof PERSON_STATUSES)[number];
 export type FeatureStatus = (typeof FEATURE_STATUSES)[number];
 export type Kind = (typeof KINDS)[number];
+export type TaskStatus = (typeof TASK_STATUSES)[number];
 
 /** Rows exactly as they are stored in Supabase. */
 export interface Person {
@@ -32,6 +34,7 @@ export interface Client {
   product_owner_id: string | null;
   latest_update: string;
   updated_at: string;
+  created_at?: string;
   /** Company website, e.g. cred.club. Used to show the client's logo. Empty until the logo migration runs. */
   website?: string;
   /** Optional logo image URL that overrides the one taken from the website. */
@@ -68,6 +71,23 @@ export interface Activity {
   client_id: string | null;
   feature_id: string | null;
   source: "manual" | "system" | "slack";
+  /** What a client change touched, and its value before and after. Only on entries logged after the timeline migration. */
+  field?: "stage" | "health" | "go_live" | "owner" | null;
+  old_value?: string | null;
+  new_value?: string | null;
+}
+
+/** One line of someone's daily standup: what they worked on, for which client, on which day. */
+export interface Task {
+  id: string;
+  day: string;
+  person_id: string;
+  client_id: string | null;
+  text: string;
+  status: TaskStatus;
+  source: "manual" | "slack" | "sheet";
+  created_at: string;
+  updated_at: string;
 }
 
 export interface Metric {
@@ -86,6 +106,8 @@ export interface Tables {
   feature_owners: FeatureOwner[];
   activity: Activity[];
   metrics_daily: Metric[];
+  /** Daily tasks from `tasksSince` on, or null when the tasks table hasn't been created yet. */
+  tasks: Task[] | null;
 }
 
 /** Joined shapes the views render. */
@@ -105,6 +127,11 @@ export interface FeatureView extends Feature {
   owners: Person[];
 }
 
+export interface TaskView extends Task {
+  person: Person | null;
+  client: Client | null;
+}
+
 export interface ActivityView extends Activity {
   person: Person | null;
   client: Client | null;
@@ -117,6 +144,9 @@ export interface Board {
   features: FeatureView[];
   activity: ActivityView[];
   metrics: Metric[];
+  /** Newest day first. Empty until the tasks migration has run (see `tasksReady`). */
+  tasks: TaskView[];
+  tasksReady: boolean;
 }
 
 /** What the edit forms send. */
@@ -160,4 +190,22 @@ export interface ActivityInput {
   text: string;
   client_id: string | null;
   feature_id: string | null;
+}
+
+export interface TaskInput {
+  id?: string;
+  day: string;
+  person_id: string;
+  client_id: string | null;
+  status: TaskStatus;
+  /** One task per entry; a new task form can add several at once. */
+  texts: string[];
+}
+
+export type TaskPatch = Partial<Pick<Task, "status" | "text" | "client_id" | "day" | "person_id">>;
+
+/** Everything recorded for one client, for its timeline. */
+export interface ClientHistory {
+  activity: Activity[];
+  tasks: Task[];
 }

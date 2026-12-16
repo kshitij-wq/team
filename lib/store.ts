@@ -6,7 +6,10 @@ import { deriveBoard } from "./derive";
 import { STAGE_LABEL, STATUS_LABEL, localDate } from "./format";
 import { sampleTables } from "./sample";
 import { getSupabase } from "./supabase";
-import type { Activity, ActivityInput, Client, ClientInput, FeatureInput, FeatureStatus, Kind, PersonInput, Stage, Tables } from "./types";
+import type {
+  Activity, ActivityInput, Client, ClientHistory, ClientInput, FeatureInput, FeatureStatus, Kind, PersonInput, Stage, Tables, Task,
+  TaskInput, TaskPatch,
+} from "./types";
 
 /** Fields the client list edits in place. */
 export type ClientPatch = Partial<Pick<Client, "stage" | "health" | "go_live" | "product_owner_id" | "latest_update">>;
@@ -26,6 +29,11 @@ export interface RadarActions {
   deleteFeature(id: string): Promise<void>;
   postUpdate(input: ActivityInput): Promise<void>;
   deleteUpdate(id: string): Promise<void>;
+  saveTasks(input: TaskInput): Promise<void>;
+  updateTask(id: string, patch: TaskPatch): Promise<void>;
+  deleteTask(id: string): Promise<void>;
+  /** Every change and task recorded for one client, for its timeline. */
+  loadHistory(clientId: string): Promise<ClientHistory>;
 }
 
 /** Turn a Supabase/PostgREST error into a sentence for the person who clicked. */
@@ -41,11 +49,25 @@ const COLS = {
   people: "id,name,role,title,status,focus,updated_at",
   clients: "*", // includes website and logo_url once that migration has run
   features: "id,name,status,client_id,eta,shipped_at,latest_update,updated_at",
-  activity: "id,at,person_id,kind,text,client_id,feature_id,source",
+  activity: "*", // includes field, old_value and new_value once the timeline migration has run
 };
 
-async function fetchAll(sb: SupabaseClient): Promise<Tables> {
-  const [people, clients, clientPeople, features, featureOwners, activity, metrics] = await Promise.all([
+/** PostgREST answers with one of these when a table doesn't exist yet. */
+const missingTable = (e: { code?: string } | null) => !!e && ["PGRST205", "42P01"].includes(e.code ?? "");
+
+/** Supabase returns at most 1000 rows a request, so read in pages. */
+async function fetchPaged<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { code?: string; message: string } | null }>) {
+  const rows: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const r = await page(from, from + 999);
+    if (r.error) return { data: null, error: r.error };
+    rows.push(...(r.data ?? []));
+    if (!r.data || r.data.length < 1000) return { data: rows, error: null };
+  }
+}
+
+async function fetchAll(sb: SupabaseClient, tasksSince: string): Promise<Tables> {
+  const [people, clients, clientPeople, features, featureOwners, activity, metrics, tasks] = await Promise.all([
     sb.from("people").select(COLS.people),
     sb.from("clients").select(COLS.clients),
     sb.from("client_people").select("client_id,person_id"),
@@ -53,7 +75,10 @@ async function fetchAll(sb: SupabaseClient): Promise<Tables> {
     sb.from("feature_owners").select("feature_id,person_id"),
     sb.from("activity").select(COLS.activity).order("at", { ascending: false }).limit(80),
     sb.from("metrics_daily").select("day,live,impl,building,blockers").order("day", { ascending: false }).limit(30),
+    fetchPaged<Task>((from, to) =>
+      sb.from("tasks").select("*").gte("day", tasksSince).order("day", { ascending: false }).order("created_at").range(from, to)),
   ]);
+  if (tasks.error && !missingTable(tasks.error)) throw new Error(tasks.error.message);
   const failed = [people, clients, clientPeople, features, featureOwners, activity, metrics].find((r) => r.error);
   if (failed?.error) throw new Error(failed.error.message);
   return {
@@ -64,6 +89,7 @@ async function fetchAll(sb: SupabaseClient): Promise<Tables> {
     feature_owners: featureOwners.data ?? [],
     activity: activity.data ?? [],
     metrics_daily: metrics.data ?? [],
+    tasks: tasks.data, // null until the tasks migration has run
   } as unknown as Tables;
 }
 
@@ -81,11 +107,15 @@ export function useRadar() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const current = useRef<Tables | null>(null);
   current.current = tables;
+  // Daily tasks are loaded from this day on; the People filters move it back when someone asks for older days.
+  const [tasksSince, setTasksSinceState] = useState(() => localDate(-62));
+  const since = useRef(tasksSince);
+  since.current = tasksSince;
 
   const refresh = useCallback(async () => {
     if (!sb) return;
     try {
-      const t = await fetchAll(sb);
+      const t = await fetchAll(sb, since.current);
       setTables(t);
       setState("ready");
       setError(null);
@@ -122,15 +152,31 @@ export function useRadar() {
     };
   }, [sb, refresh]);
 
+  /** Load daily tasks from an earlier day; only ever widens the window. */
+  const setTasksSince = useCallback((day: string) => {
+    if (day < since.current) {
+      since.current = day;
+      setTasksSinceState(day);
+      refresh();
+    }
+  }, [refresh]);
+
   /** Demo mode: apply a change locally, mirroring what the database triggers would log. */
   const demo = useCallback((fn: (t: Tables) => Tables) => {
     setTables((t) => (t ? fn(structuredClone(t)) : t));
     setLastSync(Date.now());
   }, []);
 
-  const systemNote = (kind: Kind, text: string, client_id: string | null, feature_id: string | null = null): Activity => ({
-    id: uid(), at: new Date().toISOString(), person_id: null, kind, text, client_id, feature_id, source: "system",
+  const systemNote = (kind: Kind, text: string, client_id: string | null, feature_id: string | null = null,
+    change?: Pick<Activity, "field" | "old_value" | "new_value">): Activity => ({
+    id: uid(), at: new Date().toISOString(), person_id: null, kind, text, client_id, feature_id, source: "system", ...change,
   });
+  /** The entry the database trigger logs when a client changes stage. */
+  const stageNote = (name: string, id: string, from: Stage | null, to: Stage) =>
+    systemNote(to === "live" ? "golive" : "milestone",
+      from == null ? `${name} added as a client${to === "unsorted" ? "" : ` (${STAGE_LABEL[to]})`}`
+        : to === "live" ? `${name} went live` : to === "unsorted" ? `${name} moved back to Clients` : `${name} moved to ${STAGE_LABEL[to]}`,
+      id, null, { field: "stage", old_value: from, new_value: to });
 
   const actions: RadarActions = useMemo(() => {
     if (!sb) {
@@ -147,11 +193,14 @@ export function useRadar() {
             t.clients = prev ? t.clients.map((c) => (c.id === id ? row : c)) : [...t.clients, row];
             t.client_people = t.client_people.filter((m) => m.client_id !== id)
               .concat(input.team_ids.filter((p) => p !== input.product_owner_id).map((person_id) => ({ client_id: id, person_id })));
-            if (!prev) t.activity.unshift(systemNote("milestone", `${row.name} added as a client (${STAGE_LABEL[row.stage]})`, id));
-            else if (prev.stage !== row.stage)
-              t.activity.unshift(systemNote(row.stage === "live" ? "golive" : "milestone",
-                row.stage === "live" ? `${row.name} went live` : `${row.name} moved to ${STAGE_LABEL[row.stage]}`, id));
-            else if (row.health === "risk" && prev.health !== "risk") t.activity.unshift(systemNote("blocker", `${row.name} flagged at risk`, id));
+            if (!prev) t.activity.unshift(stageNote(row.name, id, null, row.stage));
+            else {
+              if (prev.stage !== row.stage) t.activity.unshift(stageNote(row.name, id, prev.stage, row.stage));
+              if (prev.health !== row.health)
+                t.activity.unshift(systemNote(row.health === "risk" ? "blocker" : "update",
+                  row.health === "risk" ? `${row.name} flagged at risk` : row.health === "watch" ? `${row.name} marked to watch` : `${row.name} back on track`,
+                  id, null, { field: "health", old_value: prev.health, new_value: row.health }));
+            }
             return t;
           });
           return id;
@@ -160,11 +209,10 @@ export function useRadar() {
           demo((t) => {
             const c = t.clients.find((x) => x.id === id);
             if (!c || c.stage === stage) return t;
+            t.activity.unshift(stageNote(c.name, id, c.stage, stage));
             c.stage = stage;
             if (stage === "live" && !c.go_live) c.go_live = localDate(0);
             c.updated_at = new Date().toISOString();
-            t.activity.unshift(systemNote(stage === "live" ? "golive" : "milestone",
-              stage === "live" ? `${c.name} went live` : `${c.name} moved to ${STAGE_LABEL[stage]}`, id));
             return t;
           });
         },
@@ -176,10 +224,11 @@ export function useRadar() {
             Object.assign(c, patch);
             if (patch.stage === "live" && !c.go_live) c.go_live = localDate(0);
             c.updated_at = new Date().toISOString();
-            if (patch.stage && patch.stage !== prev.stage)
-              t.activity.unshift(systemNote(patch.stage === "live" ? "golive" : "milestone",
-                patch.stage === "live" ? `${c.name} went live` : `${c.name} moved to ${STAGE_LABEL[patch.stage]}`, id));
-            else if (patch.health === "risk" && prev.health !== "risk") t.activity.unshift(systemNote("blocker", `${c.name} flagged at risk`, id));
+            if (patch.stage && patch.stage !== prev.stage) t.activity.unshift(stageNote(c.name, id, prev.stage, patch.stage));
+            if (patch.health && patch.health !== prev.health)
+              t.activity.unshift(systemNote(patch.health === "risk" ? "blocker" : "update",
+                patch.health === "risk" ? `${c.name} flagged at risk` : patch.health === "watch" ? `${c.name} marked to watch` : `${c.name} back on track`,
+                id, null, { field: "health", old_value: prev.health, new_value: patch.health }));
             return t;
           });
         },
@@ -242,6 +291,33 @@ export function useRadar() {
         },
         async deleteUpdate(id) {
           demo((t) => ({ ...t, activity: t.activity.filter((a) => a.id !== id) }));
+        },
+        async saveTasks(input) {
+          const now = new Date().toISOString();
+          demo((t) => {
+            const tasks = t.tasks ?? [];
+            if (input.id) {
+              t.tasks = tasks.map((x) => (x.id === input.id ? { ...x, day: input.day, person_id: input.person_id, client_id: input.client_id,
+                status: input.status, text: input.texts[0] ?? x.text, updated_at: now } : x));
+            } else {
+              t.tasks = [...input.texts.map((text) => ({ id: uid(), day: input.day, person_id: input.person_id, client_id: input.client_id,
+                status: input.status, text, source: "manual" as const, created_at: now, updated_at: now })), ...tasks];
+            }
+            return t;
+          });
+        },
+        async updateTask(id, patch) {
+          demo((t) => ({ ...t, tasks: (t.tasks ?? []).map((x) => (x.id === id ? { ...x, ...patch, updated_at: new Date().toISOString() } : x)) }));
+        },
+        async deleteTask(id) {
+          demo((t) => ({ ...t, tasks: (t.tasks ?? []).filter((x) => x.id !== id) }));
+        },
+        async loadHistory(clientId) {
+          const t = current.current;
+          return {
+            activity: (t?.activity ?? []).filter((a) => a.client_id === clientId),
+            tasks: (t?.tasks ?? []).filter((x) => x.client_id === clientId),
+          };
         },
       };
     }
@@ -365,10 +441,43 @@ export function useRadar() {
         if (r.error) throw friendly(r.error, "update");
         await refresh();
       },
+      async saveTasks(input) {
+        if (current.current && current.current.tasks == null)
+          throw new Error("Daily tasks aren't set up yet. Run the daily tasks migration in Supabase first.");
+        const row = { day: input.day, person_id: input.person_id, client_id: input.client_id, status: input.status };
+        const r = input.id
+          ? await sb.from("tasks").update({ ...row, text: input.texts[0] }).eq("id", input.id)
+          : await sb.from("tasks").insert(input.texts.map((text) => ({ ...row, text })));
+        if (r.error) throw friendly(r.error, "task");
+        setTasksSince(input.day);
+        await refresh();
+      },
+      async updateTask(id, patch) {
+        setTables((t) => (t?.tasks ? { ...t, tasks: t.tasks.map((x) => (x.id === id ? { ...x, ...patch } : x)) } : t));
+        const r = await sb.from("tasks").update(patch).eq("id", id);
+        await refresh();
+        if (r.error) throw friendly(r.error, "task");
+      },
+      async deleteTask(id) {
+        const r = await sb.from("tasks").delete().eq("id", id);
+        if (r.error) throw friendly(r.error, "task");
+        await refresh();
+      },
+      async loadHistory(clientId) {
+        const [activity, tasks] = await Promise.all([
+          fetchPaged<Activity>((from, to) =>
+            sb.from("activity").select("*").eq("client_id", clientId).order("at", { ascending: false }).range(from, to)),
+          fetchPaged<Task>((from, to) =>
+            sb.from("tasks").select("*").eq("client_id", clientId).order("day", { ascending: false }).range(from, to)),
+        ]);
+        if (activity.error) throw new Error(activity.error.message);
+        if (tasks.error && !missingTable(tasks.error)) throw new Error(tasks.error.message);
+        return { activity: activity.data ?? [], tasks: tasks.data ?? [] };
+      },
     };
-  }, [sb, demo, refresh]);
+  }, [sb, demo, refresh, setTasksSince]);
 
   const board = useMemo(() => (tables ? deriveBoard(tables) : null), [tables]);
 
-  return { board, mode, state, error, connected, lastSync, actions, refresh };
+  return { board, mode, state, error, connected, lastSync, actions, refresh, tasksSince, setTasksSince };
 }

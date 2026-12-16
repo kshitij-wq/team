@@ -8,9 +8,10 @@ import { Overview } from "./Overview";
 import { Clients, Features, People } from "./Boards";
 import { ClientList } from "./ClientList";
 import type { ClientPatch } from "@/lib/store";
-import { Drawer, type Panel } from "./Drawer";
+import { Drawer, type Panel, type TaskPreset } from "./Drawer";
+import type { TaskPatch } from "@/lib/types";
 
-export type Opener = (kind: "client" | "person" | "feature", id: string | null) => void;
+export type Opener = (kind: "client" | "person" | "feature" | "task", id: string | null, preset?: TaskPreset) => void;
 
 const VIEWS = ["overview", "clients", "list", "people", "features"] as const;
 const VIEW_LABEL: Record<(typeof VIEWS)[number], string> = {
@@ -24,7 +25,7 @@ function viewFromHash(): View {
 }
 
 export default function Radar() {
-  const { board, mode, state, error, connected, lastSync, actions, refresh } = useRadar();
+  const { board, mode, state, error, connected, lastSync, actions, refresh, setTasksSince } = useRadar();
   const [view, setView] = useState<View>("overview");
   const [q, setQ] = useState("");
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -73,7 +74,16 @@ export default function Radar() {
     (...xs: unknown[]) => !term || xs.flat().filter(Boolean).join(" ").toLowerCase().includes(term),
     [term],
   );
-  const open: Opener = (kind, id) => setPanel({ kind, id });
+  const open: Opener = (kind, id, preset) => setPanel({ kind, id, preset });
+
+  const saveTask = async (id: string, patch: TaskPatch) => {
+    try {
+      await actions.updateTask(id, patch);
+      setToast({ msg: "Task saved" });
+    } catch (e) {
+      setToast({ msg: e instanceof Error ? e.message : "Couldn't save the task. Try again.", err: true });
+    }
+  };
 
   const saveClient = async (id: string, patch: ClientPatch) => {
     const name = board?.clients.find((c) => c.id === id)?.name ?? "Client";
@@ -168,7 +178,7 @@ export default function Radar() {
           )}
           {board && view === "clients" && <Clients board={board} q={q} match={match} open={open} onSearch={setQ} onMove={move} />}
           {board && view === "list" && <ClientList board={board} q={q} match={match} open={open} onSearch={setQ} save={saveClient} />}
-          {board && view === "people" && <People board={board} q={q} match={match} open={open} onSearch={setQ} />}
+          {board && view === "people" && <People board={board} q={q} match={match} open={open} onSearch={setQ} onTask={saveTask} setTasksSince={setTasksSince} />}
           {board && view === "features" && <Features board={board} q={q} match={match} open={open} onSearch={setQ} onMove={move} />}
         </div>
       </main>

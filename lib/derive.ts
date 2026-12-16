@@ -1,5 +1,5 @@
 import { countToday } from "./sample";
-import type { ActivityView, Board, ClientView, FeatureView, PersonView, Tables } from "./types";
+import type { ActivityView, Board, ClientView, FeatureView, PersonView, Tables, TaskView } from "./types";
 
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
 
@@ -64,5 +64,13 @@ export function deriveBoard(t: Tables): Board {
     a.day.localeCompare(b.day),
   );
 
-  return { clients, people, features, activity, metrics };
+  const tasks: TaskView[] = [...(t.tasks ?? [])]
+    .sort((a, b) => b.day.localeCompare(a.day) || a.created_at.localeCompare(b.created_at))
+    .map((x) => ({
+      ...x,
+      person: person.get(x.person_id) ?? null,
+      client: x.client_id ? client.get(x.client_id) ?? null : null,
+    }));
+
+  return { clients, people, features, activity, metrics, tasks, tasksReady: t.tasks != null };
 }

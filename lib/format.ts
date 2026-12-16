@@ -1,5 +1,5 @@
 import { bundledLogo } from "./logos";
-import type { FeatureStatus, Health, Kind, Role, Stage } from "./types";
+import type { FeatureStatus, Health, Kind, Role, Stage, TaskStatus } from "./types";
 
 export const STAGE_LABEL: Record<Stage, string> = {
   unsorted: "Clients",
@@ -17,6 +17,13 @@ export const STATUS_LABEL: Record<FeatureStatus, string> = {
   review: "In review",
   blocked: "Blocked",
   shipped: "Shipped",
+};
+
+export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
+  todo: "To do",
+  doing: "In progress",
+  done: "Done",
+  blocked: "Blocked",
 };
 
 export const HEALTH_LABEL: Record<Health, string> = { good: "On track", watch: "Watch", risk: "At risk" };
@@ -63,6 +70,8 @@ export const STATUS_TONE: Record<FeatureStatus, Tone> = {
 };
 
 export const HEALTH_TONE: Record<Health, Tone> = { good: 0, watch: 6, risk: 5 };
+
+export const TASK_STATUS_TONE: Record<TaskStatus, Tone> = { todo: 0, doing: 1, done: 4, blocked: 5 };
 
 export const KIND_TONE: Record<Kind, Tone> = { golive: 4, ship: 1, blocker: 5, milestone: 3, update: 0 };
 
@@ -154,4 +163,35 @@ export function logoSrc(c: { name?: string; website?: string | null; logo_url?: 
   const domain = domainOf(c.website);
   if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return null;
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+}
+
+/** "16 Dec 2026" for a `YYYY-MM-DD` date or a timestamp. */
+export function longDate(s: string | number | null | undefined): string {
+  const t = typeof s === "number" ? s : parseDate(s);
+  return t == null ? "—" : new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+/** "Wednesday" */
+export function weekday(s: string | number | null | undefined): string {
+  const t = typeof s === "number" ? s : parseDate(s);
+  return t == null ? "" : new Date(t).toLocaleDateString("en-GB", { weekday: "long" });
+}
+
+/** "15:32" in the viewer's time zone. */
+export function clockTime(s: string | number | null | undefined): string {
+  const t = typeof s === "number" ? s : parseDate(s);
+  return t == null ? "" : new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+}
+
+/** The viewer's local `YYYY-MM-DD` for a timestamp. */
+export function dayOf(s: string | number): string {
+  const d = new Date(typeof s === "number" ? s : Date.parse(s));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** "3 days", "5 hours", "under an hour" */
+export function span(ms: number): string {
+  if (ms < 3_600_000) return "under an hour";
+  if (ms < DAY) return plural(Math.round(ms / 3_600_000), "hour");
+  return plural(Math.round(ms / DAY), "day");
 }

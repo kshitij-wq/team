@@ -31,6 +31,7 @@ Browser (Next.js page) ──reads/writes──▶ Supabase Postgres (tables + r
 
 1. Sign up at [supabase.com](https://supabase.com) and create a **New project**. Pick the region nearest your team (for India, Mumbai `ap-south-1`) and save the database password somewhere safe.
 2. When it's ready, open **SQL Editor → New query**. Paste all of `supabase/migrations/20261216000000_radar_init.sql`, then press **Run**.
+   Then run the other files in `supabase/migrations/` the same way, in date order: the Clients column, client logos, and daily tasks with the client timeline (`20261219000000_daily_tasks_timeline.sql`). Each is safe to run twice.
 3. Optional: to start with sample data, run `supabase/seed.sql` the same way. The top of that file has the line that clears it out later.
 4. Open **Connect** (top of the dashboard) or **Project Settings → API Keys** and copy:
    - the **Project URL**, like `https://abcd1234.supabase.co`

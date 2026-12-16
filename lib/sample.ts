@@ -1,5 +1,5 @@
-import { localDate } from "./format";
-import type { Activity, Client, Feature, FeatureStatus, Health, Kind, Person, PersonStatus, Role, Stage, Tables } from "./types";
+import { STAGE_LABEL, localDate } from "./format";
+import type { Activity, Client, Feature, FeatureStatus, Health, Kind, Person, PersonStatus, Role, Stage, Tables, Task, TaskStatus } from "./types";
 
 /**
  * Made-up data for demo mode (no Supabase settings). Mirrors supabase/seed.sql.
@@ -101,6 +101,46 @@ export function sampleTables(): Tables {
     id: `a${i + 1}`, at: ago(mins), person_id: pid(who), kind, text, client_id: cid(client), feature_id: fid(feature), source: "manual",
   }));
 
+  // How the demo clients got to their stage, for the client timeline.
+  const S: [string, [number, Stage][]][] = [
+    ["Kestrel Bank", [[60, "unsorted"], [52, "onboarding"], [38, "implementation"], [11, "uat"]]],
+    ["Northwind Logistics", [[110, "unsorted"], [101, "onboarding"], [88, "implementation"], [61, "uat"], [42, "live"]]],
+    ["Orbit Insurance", [[45, "unsorted"], [40, "onboarding"], [21, "implementation"]]],
+  ];
+  for (const [name, steps] of S) {
+    steps.forEach(([days, stage], i) => {
+      const prev = i ? steps[i - 1][1] : null;
+      activity.push({
+        id: `s-${name}-${i}`, at: ago(days * 1440 + 200 + i * 7), person_id: null, kind: stage === "live" ? "golive" : "milestone",
+        text: prev == null ? `${name} added as a client` : stage === "live" ? `${name} went live` : `${name} moved to ${STAGE_LABEL[stage]}`,
+        client_id: cid(name), feature_id: null, source: "system", field: "stage", old_value: prev, new_value: stage,
+      });
+    });
+  }
+  activity.push({ id: "h-orbit", at: ago(3 * 1440), person_id: null, kind: "blocker", text: "Orbit Insurance flagged at risk",
+    client_id: cid("Orbit Insurance"), feature_id: null, source: "system", field: "health", old_value: "good", new_value: "risk" });
+
+  // A few days of standups.
+  const T: [number, string, string | null, string, TaskStatus][] = [
+    [0, "Meera Iyer", "Kestrel Bank", "UAT round 3 walkthrough with Kestrel HR", "doing"],
+    [0, "Meera Iyer", "Cobalt Foods", "Confirm new bell-curve buckets", "todo"],
+    [0, "Ishita Rao", "Orbit Insurance", "Chase HRIS credentials with Orbit IT", "blocked"],
+    [0, "Ishita Rao", "Helio Pharma", "Re-run pay-band import for 14 employees", "doing"],
+    [0, "Priya Kulkarni", "Brightline Retail", "Cost-center budget mapping review", "doing"],
+    [0, "Anaya Sen", "Vista Motors", "Share implementation plan", "done"],
+    [-1, "Meera Iyer", "Kestrel Bank", "Comp letter sign-off follow-up", "done"],
+    [-1, "Ishita Rao", "Helio Pharma", "Pay-band import root cause", "done"],
+    [-1, "Priya Kulkarni", "Tandem Health", "Kickoff notes and HRIS access request", "done"],
+    [-1, "Anaya Sen", "Lumen Telecom", "Q4 increment cycle check-in", "done"],
+    [-2, "Meera Iyer", "Northwind Logistics", "Bulk letter export requirements", "done"],
+    [-2, "Priya Kulkarni", "Brightline Retail", "Data migration dry run", "done"],
+    [-2, "Ishita Rao", null, "Pay-band redesign spec", "doing"],
+  ];
+  const tasks: Task[] = T.map(([day, who, client, text, status], i) => ({
+    id: `t${i + 1}`, day: localDate(day), person_id: pid(who) as string, client_id: cid(client), text, status, source: "manual",
+    created_at: ago(-day * 1440 + 300 - i), updated_at: stamp,
+  }));
+
   const H = [[2, 4, 3, 1], [2, 4, 4, 1], [2, 5, 4, 2], [3, 4, 4, 1], [3, 4, 5, 1], [3, 5, 5, 2], [3, 5, 6, 2], [3, 6, 5, 2], [3, 6, 6, 1]];
   const metrics_daily = H.map(([live, impl, building, blockers], i) => ({
     day: localDate(-(H.length - i)), live, impl, building, blockers,
@@ -114,6 +154,7 @@ export function sampleTables(): Tables {
     feature_owners: owners.map(([f, p]) => ({ feature_id: fid(f) as string, person_id: pid(p) as string })),
     activity,
     metrics_daily,
+    tasks,
   };
 }
 
