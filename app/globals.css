@@ -694,3 +694,6 @@ button.qt{cursor:pointer}
 .ptbl.no-cl .pr{grid-template-columns:minmax(200px,1fr) 230px minmax(0,2.4fr) 100px}
 .pr .c-role .bd{height:auto;min-height:24px;padding:4px 8px;line-height:1.3;white-space:normal;text-align:left}
 @media(max-width:1000px){.pr,.ptbl.no-cl .pr{grid-template-columns:minmax(0,1fr) auto}}
+/* Members: columns depend on the team (set inline as --cols) */
+.ptbl .pr,.ptbl.no-cl .pr{grid-template-columns:var(--cols)}
+@media(max-width:1000px){.ptbl .pr,.ptbl.no-cl .pr{grid-template-columns:minmax(0,1fr) auto}.pr>.c-cl,.pr>.c-fe{grid-column:1/-1}}

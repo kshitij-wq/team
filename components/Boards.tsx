@@ -220,7 +220,7 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
       <PageHead label="Team" title="People."
         sub={tab === "tasks"
           ? `${plural(today.length, "task")} today from ${plural(new Set(today.map((t) => t.person_id)).size, "person", "people")}, ${today.filter((t) => t.status === "blocked").length} blocked`
-          : `${plural(members.length, "person", "people")} in ${teamName}: ${members.filter((p) => p.status !== "ooo").length} active, ${members.filter((p) => p.status === "blocked").length} blocked, ${members.filter((p) => p.status === "ooo").length} away`}>
+          : `${plural(members.length, "person", "people")} in ${teamName}`}>
         <Search q={q} onSearch={onSearch} label={tab === "tasks" ? "Search tasks" : "Search people"} />
         {tab === "tasks"
           ? <button type="button" className="btn pri addbtn" onClick={() => open("task", null, { day: end && end === start ? end : localDate(0), person_id: personId, client_id: clientId === "none" ? "" : clientId })}><Icon name="plus" />Add tasks</button>
@@ -351,41 +351,48 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
         </>
       )}
 
-      {tab === "members" && (
-        <div className={`card ptbl${group === "tech" ? " no-cl" : ""}`}>
-          <div className="pr th"><span>Name</span><span className="c-role">Team</span><span className="c-cl">Clients</span><span>Building</span><span>Status</span></div>
-          {list.length === 0 && (
-            <div className="cb"><div className="empty">
-              {q ? "Nobody matches your search." : `No one in ${teamName} yet.`}
-              {!q && <> <button type="button" className="clr" onClick={() => open("person", null, { role: team.role })}>Add person</button></>}
-            </div></div>
-          )}
-          {list.map((p) => {
-            const building = p.features.filter((f) => f.status !== "merged_prod");
-            return (
-              <button key={p.id} type="button" className="pr" onClick={() => open("person", p.id)}>
-                <span className="nm"><Avatar name={p.name} size="md" />
-                  <span><PersonName name={p.name} /></span>
-                </span>
-                <span className="c-role"><Tag tone={0}>{p.title || ROLE_LABEL[p.role]}</Tag></span>
-                <span className="c-cl lab" data-l="Clients">
-                  <span className="tags">
-                    {p.clients.length ? <span className="cmarks">{p.clients.map((c) => <ClientMark key={c.id} name={c.name} src={logoSrc(c)} />)}</span> : <span className="muted">—</span>}
+      {tab === "members" && (() => {
+        // Clients are for product and customer success; Building is for engineering.
+        const showClients = group !== "tech";
+        const showBuilding = group === "all" || group === "tech";
+        const cols = ["minmax(200px,1fr)", "230px", showClients && "minmax(0,1.3fr)", showBuilding && "minmax(0,1.6fr)"].filter(Boolean).join(" ");
+        return (
+          <div className="card ptbl" style={{ ["--cols" as string]: cols }}>
+            <div className="pr th"><span>Name</span><span className="c-role">Team</span>{showClients && <span>Clients</span>}{showBuilding && <span>Building</span>}</div>
+            {list.length === 0 && (
+              <div className="cb"><div className="empty">
+                {q ? "Nobody matches your search." : `No one in ${teamName} yet.`}
+                {!q && <> <button type="button" className="clr" onClick={() => open("person", null, { role: team.role })}>Add person</button></>}
+              </div></div>
+            )}
+            {list.map((p) => {
+              const building = p.role === "tech" ? p.features.filter((f) => f.status !== "merged_prod") : [];
+              return (
+                <button key={p.id} type="button" className="pr" onClick={() => open("person", p.id)}>
+                  <span className="nm"><Avatar name={p.name} size="md" />
+                    <span><PersonName name={p.name} /></span>
                   </span>
-                </span>
-                <span className="c-fe lab" data-l="Building">
-                  <span className="tags">
-                    {building.length ? building.map((f) => <span key={f.id} className="tg"><span>{f.name}</span></span>) : <span className="muted">{p.focus || "—"}</span>}
-                  </span>
-                </span>
-                <span className="c-st">
-                  {p.status === "blocked" ? <Tag tone={5}>Blocked</Tag> : p.status === "ooo" ? <Tag tone={1}>Away</Tag> : <Tag tone={0}>Active</Tag>}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+                  <span className="c-role"><Tag tone={0}>{p.title || ROLE_LABEL[p.role]}</Tag></span>
+                  {showClients && (
+                    <span className="c-cl lab" data-l="Clients">
+                      <span className="tags">
+                        {p.clients.length ? <span className="cmarks">{p.clients.map((c) => <ClientMark key={c.id} name={c.name} src={logoSrc(c)} />)}</span> : <span className="muted">—</span>}
+                      </span>
+                    </span>
+                  )}
+                  {showBuilding && (
+                    <span className="c-fe lab" data-l="Building">
+                      <span className="tags">
+                        {building.length ? building.map((f) => <span key={f.id} className="tg"><span>{f.name}</span></span>) : <span className="muted">{p.role === "tech" && p.focus ? p.focus : "—"}</span>}
+                      </span>
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        );
+      })()}
     </>
   );
 }
