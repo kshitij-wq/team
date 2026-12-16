@@ -239,7 +239,7 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
           <span className="lbl">{team.key === "all" ? "Everyone" : team.label}</span>
           <div className="seg sm" role="group" aria-label={`Show for ${teamName}`}>
             <button type="button" aria-pressed={tab === "members"} onClick={() => setTab("members")}>Members<em>{members.length}</em></button>
-            <button type="button" aria-pressed={tab === "tasks"} onClick={() => setTab("tasks")}>Daily tasks<em>{today.length} today</em></button>
+            <button type="button" aria-pressed={tab === "tasks"} onClick={() => setTab("tasks")}>Daily tasks</button>
           </div>
         </div>
       </div>

@@ -15,7 +15,7 @@ import type { TaskPatch } from "@/lib/types";
 
 export type Opener = (kind: "client" | "person" | "feature" | "task", id: string | null, preset?: TaskPreset) => void;
 
-const VIEWS = ["overview", "clients", "list", "people", "features"] as const;
+const VIEWS = ["overview", "list", "clients", "people", "features"] as const;
 const VIEW_LABEL: Record<(typeof VIEWS)[number], string> = {
   overview: "Overview", clients: "Clients", list: "Client list", people: "People", features: "Features",
 };
