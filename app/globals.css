@@ -378,3 +378,22 @@ a.kpi{display:block;color:var(--bandink)}
 .col{border-radius:6px;transition:background-color .15s ease}
 .col.drop{background:var(--sunk);outline:2px dashed var(--ink3);outline-offset:6px}
 @media (hover:hover) and (pointer:fine){.move select:hover{border-color:var(--ink)}}
+
+/* client list */
+.ltbl{overflow:hidden}
+.lr{display:grid;grid-template-columns:minmax(190px,1.3fr) 150px 124px 156px 164px minmax(180px,1.6fr) 96px;gap:12px;align-items:center;padding:10px 20px;border-top:1px solid var(--line);min-height:66px}
+.lr:first-child{border-top:0}
+.lr.th{min-height:44px;font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--ink3)}
+.lr-name{background:none;border:0;padding:0;margin:0;text-align:left;color:inherit;cursor:pointer;font:inherit}
+.lr-name b{font-size:16px}
+.lr-team{background:none;border:0;padding:0;cursor:pointer;justify-self:start;min-height:40px;font:inherit;color:inherit}
+.cell{width:100%;height:38px;border:1px solid var(--line);border-radius:4px;background-color:transparent;padding:0 10px;font:15px var(--sans);color:var(--ink)}
+select.cell{appearance:none;padding-right:28px;cursor:pointer;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2366728a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center/14px}
+.cell:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--lime);background-color:var(--card)}
+.cell::placeholder{color:var(--ink3)}
+.stage-sel{display:flex;align-items:center;gap:8px}
+.stage-sel::before{content:"";width:8px;height:8px;background:var(--c);flex:none}
+.cell.h-risk,.cell.h-watch{color:var(--coralink);font-weight:600}
+@media (hover:hover) and (pointer:fine){.cell:hover{border-color:var(--line2)}.lr-name:hover b{text-decoration:underline;text-underline-offset:3px}}
+@media(max-width:1180px){.lr{grid-template-columns:minmax(170px,1.2fr) 144px 120px 150px 150px minmax(160px,1.4fr)}.lr-team,.lr.th span:last-child{display:none}}
+@media(max-width:860px){.lr{grid-template-columns:1fr 1fr;gap:10px 12px;padding:14px 16px}.lr.th{display:none}.lr-name,.lr-update{grid-column:1/-1}.lr .lab::before{content:attr(data-l);display:block;font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--ink3);margin-bottom:4px}.cell{border-color:var(--line2);font-size:16px}}

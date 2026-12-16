@@ -6,7 +6,10 @@ import { deriveBoard } from "./derive";
 import { STAGE_LABEL, STATUS_LABEL, localDate } from "./format";
 import { sampleTables } from "./sample";
 import { getSupabase } from "./supabase";
-import type { Activity, ActivityInput, ClientInput, FeatureInput, FeatureStatus, Kind, PersonInput, Stage, Tables } from "./types";
+import type { Activity, ActivityInput, Client, ClientInput, FeatureInput, FeatureStatus, Kind, PersonInput, Stage, Tables } from "./types";
+
+/** Fields the client list edits in place. */
+export type ClientPatch = Partial<Pick<Client, "stage" | "health" | "go_live" | "product_owner_id" | "latest_update">>;
 
 export type Mode = "demo" | "live";
 export type LoadState = "loading" | "ready" | "error";
@@ -15,6 +18,7 @@ export interface RadarActions {
   saveClient(input: ClientInput): Promise<string>;
   deleteClient(id: string): Promise<void>;
   moveClient(id: string, stage: Stage): Promise<void>;
+  updateClient(id: string, patch: ClientPatch): Promise<void>;
   moveFeature(id: string, status: FeatureStatus): Promise<void>;
   savePerson(input: PersonInput): Promise<string>;
   deletePerson(id: string): Promise<void>;
@@ -163,6 +167,21 @@ export function useRadar() {
             return t;
           });
         },
+        async updateClient(id, patch) {
+          demo((t) => {
+            const c = t.clients.find((x) => x.id === id);
+            if (!c) return t;
+            const prev = { ...c };
+            Object.assign(c, patch);
+            if (patch.stage === "live" && !c.go_live) c.go_live = localDate(0);
+            c.updated_at = new Date().toISOString();
+            if (patch.stage && patch.stage !== prev.stage)
+              t.activity.unshift(systemNote(patch.stage === "live" ? "golive" : "milestone",
+                patch.stage === "live" ? `${c.name} went live` : `${c.name} moved to ${STAGE_LABEL[patch.stage]}`, id));
+            else if (patch.health === "risk" && prev.health !== "risk") t.activity.unshift(systemNote("blocker", `${c.name} flagged at risk`, id));
+            return t;
+          });
+        },
         async moveFeature(id, status) {
           demo((t) => {
             const f = t.features.find((x) => x.id === id);
@@ -261,6 +280,16 @@ export function useRadar() {
         // Show the move at once; the refresh below confirms it (or puts it back).
         setTables((t) => (t ? { ...t, clients: t.clients.map((c) => (c.id === id ? { ...c, ...patch } : c)) } : t));
         const r = await sb.from("clients").update(patch).eq("id", id);
+        await refresh();
+        if (r.error) throw friendly(r.error, "client");
+      },
+      async updateClient(id, patch) {
+        const cur = current.current?.clients.find((c) => c.id === id);
+        if (!cur) return;
+        const p: ClientPatch = { ...patch };
+        if (p.stage === "live" && !cur.go_live && p.go_live === undefined) p.go_live = localDate(0);
+        setTables((t) => (t ? { ...t, clients: t.clients.map((c) => (c.id === id ? { ...c, ...p } : c)) } : t));
+        const r = await sb.from("clients").update(p).eq("id", id);
         await refresh();
         if (r.error) throw friendly(r.error, "client");
       },

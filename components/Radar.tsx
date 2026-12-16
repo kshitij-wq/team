@@ -6,11 +6,16 @@ import { STAGE_LABEL, STATUS_LABEL, relativeTime } from "@/lib/format";
 import type { FeatureStatus, Stage } from "@/lib/types";
 import { Overview } from "./Overview";
 import { Clients, Features, People } from "./Boards";
+import { ClientList } from "./ClientList";
+import type { ClientPatch } from "@/lib/store";
 import { Drawer, type Panel } from "./Drawer";
 
 export type Opener = (kind: "client" | "person" | "feature", id: string | null) => void;
 
-const VIEWS = ["overview", "clients", "people", "features"] as const;
+const VIEWS = ["overview", "clients", "list", "people", "features"] as const;
+const VIEW_LABEL: Record<(typeof VIEWS)[number], string> = {
+  overview: "Overview", clients: "Clients", list: "Client list", people: "People", features: "Features",
+};
 type View = (typeof VIEWS)[number];
 
 function viewFromHash(): View {
@@ -70,6 +75,16 @@ export default function Radar() {
   );
   const open: Opener = (kind, id) => setPanel({ kind, id });
 
+  const saveClient = async (id: string, patch: ClientPatch) => {
+    const name = board?.clients.find((c) => c.id === id)?.name ?? "Client";
+    try {
+      await actions.updateClient(id, patch);
+      setToast({ msg: `${name} saved` });
+    } catch (e) {
+      setToast({ msg: e instanceof Error ? e.message : "Couldn't save. Try again.", err: true });
+    }
+  };
+
   const move = async (kind: "client" | "feature", id: string, to: string) => {
     const name = kind === "client" ? board?.clients.find((c) => c.id === id)?.name : board?.features.find((f) => f.id === id)?.name;
     const label = kind === "client" ? STAGE_LABEL[to as Stage] : STATUS_LABEL[to as FeatureStatus];
@@ -83,8 +98,8 @@ export default function Radar() {
   };
 
   const counts = board
-    ? { clients: board.clients.length, people: board.people.length, features: board.features.filter((f) => f.status !== "shipped").length }
-    : { clients: 0, people: 0, features: 0 };
+    ? { clients: board.clients.length, list: board.clients.length, people: board.people.length, features: board.features.filter((f) => f.status !== "shipped").length }
+    : { clients: 0, list: 0, people: 0, features: 0 };
 
   let status = "Loading";
   let statusClass = "";
@@ -113,7 +128,7 @@ export default function Radar() {
           <nav className="nav" aria-label="Views">
             {VIEWS.map((v) => (
               <a key={v} href={`#${v}`} aria-current={view === v ? "page" : undefined}>
-                {v[0].toUpperCase() + v.slice(1)}
+                {VIEW_LABEL[v]}
                 {v !== "overview" && <i> {counts[v]}</i>}
               </a>
             ))}
@@ -152,6 +167,7 @@ export default function Radar() {
             <Overview board={board} q={q} match={match} open={open} onSearch={setQ} onPost={() => setPanel({ kind: "update", id: null })} />
           )}
           {board && view === "clients" && <Clients board={board} q={q} match={match} open={open} onSearch={setQ} onMove={move} />}
+          {board && view === "list" && <ClientList board={board} q={q} match={match} open={open} onSearch={setQ} save={saveClient} />}
           {board && view === "people" && <People board={board} q={q} match={match} open={open} onSearch={setQ} />}
           {board && view === "features" && <Features board={board} q={q} match={match} open={open} onSearch={setQ} onMove={move} />}
         </div>
