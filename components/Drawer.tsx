@@ -6,12 +6,13 @@ import {
   localDate, logoSrc, longDate, relativeTime, shortDate,
 } from "@/lib/format";
 import { ClientTimeline } from "./Timeline";
+import { PostChooser, StandupForm, TrackerForm } from "./Imports";
 import type { RadarActions } from "@/lib/store";
 import { Avatar, Avatars, Icon, Logo, PersonName, Square, Tag } from "./ui";
 
 /** Values a new task starts with, e.g. the day and person of the list it was added from. */
 export type TaskPreset = { day?: string; person_id?: string; client_id?: string; role?: Role };
-export type Panel = { kind: "client" | "person" | "feature" | "update" | "task"; id: string | null; preset?: TaskPreset };
+export type Panel = { kind: "client" | "person" | "feature" | "update" | "task" | "post" | "standup" | "tracker"; id: string | null; preset?: TaskPreset };
 
 const ROLE_OPTIONS: Role[] = ["product", "tech", "cs", "leadership", "other"];
 
@@ -253,20 +254,33 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
     }
   }
 
+  const toMenu = () => onOpen({ kind: "post", id: null });
+  if (panel?.kind === "post") {
+    head = <div className="tt"><h2>Post an update</h2><p>What are you adding?</p></div>;
+    body = <PostChooser onPick={(kind) => onOpen({ kind, id: null })} />;
+  }
+  if (panel?.kind === "standup") {
+    head = <div className="tt"><h2>Daily standup</h2><p>Paste the standup from Slack. Every item becomes a daily task on the People page.</p></div>;
+    body = <StandupForm board={board} actions={actions} onDone={done} onBack={toMenu} />;
+  }
+  if (panel?.kind === "tracker") {
+    head = <div className="tt"><h2>Weekly feature tracker</h2><p>Update the Features board from the Product &amp; Engineering tracker.</p></div>;
+    body = <TrackerForm board={board} actions={actions} onDone={done} onBack={toMenu} />;
+  }
   if (panel?.kind === "update") {
     head = (
       <div className="tt">
-        <h2>Post an update</h2>
+        <h2>Post a note</h2>
         <p>Share a go-live, a release, a blocker or a status note. It shows in everyone&apos;s activity feed right away.</p>
       </div>
     );
-    body = <UpdateForm board={board} actions={actions} onDone={done} />;
+    body = <><button type="button" className="back" onClick={toMenu}>← All update types</button><UpdateForm board={board} actions={actions} onDone={done} /></>;
   }
 
   return (
     <>
       <div className={`scrim${panel ? " on" : ""}`} onClick={onClose} />
-      <div className={`drawer${panel ? " on" : ""}`} role="dialog" aria-modal="true" aria-label="Details" aria-hidden={!panel}>
+      <div className={`drawer${panel ? " on" : ""}${panel && ["standup", "tracker"].includes(panel.kind) ? " wide" : ""}`} role="dialog" aria-modal="true" aria-label="Details" aria-hidden={!panel}>
         {panel && (
           <>
             <div className="dh">

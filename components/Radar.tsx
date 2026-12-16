@@ -150,7 +150,7 @@ export default function Radar() {
           </nav>
           <div className="tools">
             <div className={`status ${statusClass}`} role="status"><span className="dot" /><span>{status}</span></div>
-            <button className="btn sync" type="button" onClick={() => setPanel({ kind: "update", id: null })} disabled={!board}>Post update</button>
+            <button className="btn sync" type="button" onClick={() => setPanel({ kind: "post", id: null })} disabled={!board}>Post update</button>
           </div>
         </div>
       </header>
@@ -179,7 +179,7 @@ export default function Radar() {
             </div>
           )}
           {board && view === "overview" && (
-            <Overview board={board} q={q} match={match} open={open} onSearch={setQ} onPost={() => setPanel({ kind: "update", id: null })} />
+            <Overview board={board} q={q} match={match} open={open} onSearch={setQ} onPost={() => setPanel({ kind: "post", id: null })} />
           )}
           {board && view === "list" && <ClientList board={board} q={q} match={match} open={open} onSearch={setQ} save={saveClient} />}
           {board && view === "people" && <People board={board} q={q} match={match} open={open} onSearch={setQ} onTask={saveTask} setTasksSince={setTasksSince} />}

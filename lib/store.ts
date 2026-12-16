@@ -6,9 +6,12 @@ import { deriveBoard } from "./derive";
 import { STAGE_LABEL, STATUS_LABEL, localDate } from "./format";
 import { sampleTables } from "./sample";
 import { getSupabase } from "./supabase";
+import type { TrackerRow } from "./tracker";
+
+export type NewTask = { day: string; person_id: string; client_id: string | null; status: TaskStatus; text: string };
 import type {
   Activity, ActivityInput, Client, ClientHistory, ClientInput, FeatureInput, FeatureStatus, Kind, PersonInput, Stage, Tables, Task,
-  TaskInput, TaskPatch,
+  TaskInput, TaskPatch, TaskStatus,
 } from "./types";
 
 /** Fields the client list edits in place. */
@@ -30,6 +33,10 @@ export interface RadarActions {
   postUpdate(input: ActivityInput): Promise<void>;
   deleteUpdate(id: string): Promise<void>;
   saveTasks(input: TaskInput): Promise<void>;
+  /** Many tasks at once, e.g. from a pasted standup. */
+  addTasks(rows: NewTask[]): Promise<void>;
+  /** Apply a week of the Product & Engineering tracker. */
+  importTracker(rows: TrackerRow[], movedOn: string): Promise<void>;
   updateTask(id: string, patch: TaskPatch): Promise<void>;
   deleteTask(id: string): Promise<void>;
   /** Every change and task recorded for one client, for its timeline. */
@@ -316,6 +323,28 @@ export function useRadar() {
             return t;
           });
         },
+        async addTasks(rows) {
+          const now = new Date().toISOString();
+          demo((t) => ({ ...t, tasks: [...rows.map((r) => ({ ...r, id: uid(), source: "slack" as const, created_at: now, updated_at: now })), ...(t.tasks ?? [])] }));
+        },
+        async importTracker(rows, movedOn) {
+          demo((t) => {
+            for (const r of rows) {
+              if (!r.status) continue;
+              let f = t.features.find((x) => x.name.toLowerCase() === r.name.toLowerCase());
+              if (!f) {
+                f = { id: uid(), name: r.name, status: r.status, client_id: r.client_id, eta: null, shipped_at: null, latest_update: r.notes, updated_at: new Date().toISOString() };
+                t.features.push(f);
+                t.activity.unshift(systemNote("update", `New feature: ${r.name} (${STATUS_LABEL[r.status]})`, r.client_id, f.id));
+              } else if (f.status !== r.status) {
+                t.activity.unshift(systemNote(r.status === "merged_prod" ? "ship" : "update", `${f.name}: ${STATUS_LABEL[f.status]} → ${STATUS_LABEL[r.status]}`, f.client_id, f.id));
+              }
+              Object.assign(f, { status: r.status, prev_status: r.prev_status, moved_on: movedOn, client_id: r.client_id ?? f.client_id, latest_update: r.notes || f.latest_update });
+              for (const person_id of r.devIds) if (!t.feature_owners.some((o) => o.feature_id === f!.id && o.person_id === person_id)) t.feature_owners.push({ feature_id: f.id, person_id });
+            }
+            return t;
+          });
+        },
         async updateTask(id, patch) {
           demo((t) => ({ ...t, tasks: (t.tasks ?? []).map((x) => (x.id === id ? { ...x, ...patch, updated_at: new Date().toISOString() } : x)) }));
         },
@@ -463,6 +492,40 @@ export function useRadar() {
           : await sb.from("tasks").insert(input.texts.map((text) => ({ ...row, text })));
         if (r.error) throw friendly(r.error, "task");
         setTasksSince(input.day);
+        await refresh();
+      },
+      async addTasks(rows) {
+        if (current.current && current.current.tasks == null)
+          throw new Error("Daily tasks aren't set up yet. Run the daily tasks migration in Supabase first.");
+        if (!rows.length) return;
+        const r = await sb.from("tasks").insert(rows.map((x) => ({ ...x, source: "slack" })));
+        if (r.error) throw friendly(r.error, "tasks");
+        const oldest = rows.map((x) => x.day).sort()[0];
+        if (oldest) setTasksSince(oldest);
+        await refresh();
+      },
+      async importTracker(rows, movedOn) {
+        const known = new Map((current.current?.features ?? []).map((f) => [f.name.toLowerCase(), f]));
+        for (const row of rows) {
+          if (!row.status) continue;
+          const data: Record<string, unknown> = { status: row.status, prev_status: row.prev_status, moved_on: movedOn };
+          if (row.client_id) data.client_id = row.client_id;
+          if (row.notes) data.latest_update = row.notes;
+          let id = known.get(row.name.toLowerCase())?.id;
+          if (id) {
+            const r = await sb.from("features").update(data).eq("id", id);
+            if (r.error) throw featureError(r.error);
+          } else {
+            const r = await sb.from("features").insert({ name: row.name, latest_update: row.notes, ...data }).select("id").single();
+            if (r.error) throw featureError(r.error);
+            id = r.data.id as string;
+          }
+          if (row.devIds.length) {
+            const r = await sb.from("feature_owners").upsert(row.devIds.map((person_id) => ({ feature_id: id as string, person_id })),
+              { onConflict: "feature_id,person_id", ignoreDuplicates: true });
+            if (r.error) throw friendly(r.error, "devs");
+          }
+        }
         await refresh();
       },
       async updateTask(id, patch) {
