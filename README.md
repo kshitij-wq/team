@@ -1,4 +1,4 @@
-# CompUp Team
+# Lineup
 
 One board for which clients are live, who in product and engineering works on each one, and what the team is building. Changes show up for everyone straight away.
 

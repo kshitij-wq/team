@@ -138,7 +138,7 @@ export default function Radar() {
               <path d="M45 11H85V38A20 20 0 0 1 45 38Z" fill="#EB6632" />
               <path d="M45 11H85V38A20 20 0 0 1 45 38Z" fill="#fff" clipPath="url(#lc)" />
             </svg>
-            CompUp Team
+            Lineup
           </a>
           <nav className="nav" aria-label="Views">
             {VIEWS.map((v) => (
