@@ -1,0 +1,157 @@
+export const STAGES = ["onboarding", "implementation", "uat", "live", "paused", "churned"] as const;
+export const HEALTHS = ["good", "watch", "risk"] as const;
+export const ROLES = ["product", "tech", "cs", "sales", "leadership", "other"] as const;
+export const PERSON_STATUSES = ["active", "blocked", "ooo"] as const;
+export const FEATURE_STATUSES = ["planned", "building", "review", "blocked", "shipped"] as const;
+export const KINDS = ["golive", "ship", "blocker", "milestone", "update"] as const;
+
+export type Stage = (typeof STAGES)[number];
+export type Health = (typeof HEALTHS)[number];
+export type Role = (typeof ROLES)[number];
+export type PersonStatus = (typeof PERSON_STATUSES)[number];
+export type FeatureStatus = (typeof FEATURE_STATUSES)[number];
+export type Kind = (typeof KINDS)[number];
+
+/** Rows exactly as they are stored in Supabase. */
+export interface Person {
+  id: string;
+  name: string;
+  role: Role;
+  title: string;
+  status: PersonStatus;
+  focus: string;
+  updated_at: string;
+}
+
+export interface Client {
+  id: string;
+  name: string;
+  stage: Stage;
+  health: Health;
+  go_live: string | null;
+  product_owner_id: string | null;
+  latest_update: string;
+  updated_at: string;
+}
+
+export interface ClientPerson {
+  client_id: string;
+  person_id: string;
+}
+
+export interface Feature {
+  id: string;
+  name: string;
+  status: FeatureStatus;
+  client_id: string | null;
+  eta: string | null;
+  shipped_at: string | null;
+  latest_update: string;
+  updated_at: string;
+}
+
+export interface FeatureOwner {
+  feature_id: string;
+  person_id: string;
+}
+
+export interface Activity {
+  id: string;
+  at: string;
+  person_id: string | null;
+  kind: Kind;
+  text: string;
+  client_id: string | null;
+  feature_id: string | null;
+  source: "manual" | "system" | "slack";
+}
+
+export interface Metric {
+  day: string;
+  live: number;
+  impl: number;
+  building: number;
+  blockers: number;
+}
+
+export interface Tables {
+  people: Person[];
+  clients: Client[];
+  client_people: ClientPerson[];
+  features: Feature[];
+  feature_owners: FeatureOwner[];
+  activity: Activity[];
+  metrics_daily: Metric[];
+}
+
+/** Joined shapes the views render. */
+export interface ClientView extends Client {
+  productOwner: Person | null;
+  team: Person[];
+  features: FeatureView[];
+}
+
+export interface PersonView extends Person {
+  clients: Client[];
+  features: Feature[];
+}
+
+export interface FeatureView extends Feature {
+  client: Client | null;
+  owners: Person[];
+}
+
+export interface ActivityView extends Activity {
+  person: Person | null;
+  client: Client | null;
+  feature: Feature | null;
+}
+
+export interface Board {
+  clients: ClientView[];
+  people: PersonView[];
+  features: FeatureView[];
+  activity: ActivityView[];
+  metrics: Metric[];
+}
+
+/** What the edit forms send. */
+export interface ClientInput {
+  id?: string;
+  name: string;
+  stage: Stage;
+  health: Health;
+  go_live: string | null;
+  product_owner_id: string | null;
+  latest_update: string;
+  team_ids: string[];
+}
+
+export interface PersonInput {
+  id?: string;
+  name: string;
+  role: Role;
+  title: string;
+  status: PersonStatus;
+  focus: string;
+  client_ids: string[];
+}
+
+export interface FeatureInput {
+  id?: string;
+  name: string;
+  status: FeatureStatus;
+  client_id: string | null;
+  eta: string | null;
+  shipped_at: string | null;
+  latest_update: string;
+  owner_ids: string[];
+}
+
+export interface ActivityInput {
+  person_id: string | null;
+  kind: Kind;
+  text: string;
+  client_id: string | null;
+  feature_id: string | null;
+}

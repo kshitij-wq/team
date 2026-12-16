@@ -1,0 +1,69 @@
+import type { ReactNode } from "react";
+import { initials, TONE_COLOR, type Tone } from "@/lib/format";
+
+export function Tag({ tone = 0, children }: { tone?: Tone; children: ReactNode }) {
+  return <span className={`bd t${tone}`}>{children}</span>;
+}
+
+export function Avatar({ name, size }: { name: string; size?: "md" | "lg" }) {
+  return (
+    <span className={`av${size ? ` ${size}` : ""}`} title={name}>
+      {initials(name)}
+    </span>
+  );
+}
+
+export function Avatars({ names, max = 4 }: { names: string[]; max?: number }) {
+  return (
+    <span className="avs">
+      {names.slice(0, max).map((n) => (
+        <Avatar key={n} name={n} />
+      ))}
+      {names.length > max && <em>+{names.length - max}</em>}
+    </span>
+  );
+}
+
+export function Logo({ name, size, children }: { name: string; size?: "lg"; children?: ReactNode }) {
+  return <span className={`logo${size ? ` ${size}` : ""}`}>{children ?? initials(name)}</span>;
+}
+
+export function Square() {
+  return <i className="sq" />;
+}
+
+export function Icon({ name }: { name: "search" | "cal" | "plus" | "x" | "layers" }) {
+  const paths: Record<string, ReactNode> = {
+    search: (<><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>),
+    cal: (<><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></>),
+    plus: <path d="M12 5v14M5 12h14" />,
+    x: <path d="M18 6 6 18M6 6l12 12" />,
+    layers: (<><path d="m12 2 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5" /><path d="m3 17 9 5 9-5" /></>),
+  };
+  return (
+    <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
+      {paths[name]}
+    </svg>
+  );
+}
+
+/** A small trend line: the last point is marked in the tone's colour. */
+export function Spark({ values, tone }: { values: number[]; tone: Tone }) {
+  if (values.length < 2) return null;
+  const w = 76, h = 26, mx = Math.max(...values), mn = Math.min(...values);
+  const pts = values.map((v, i) => [(i / (values.length - 1)) * w, h - ((v - mn) / (mx - mn || 1)) * h]);
+  const last = pts[pts.length - 1];
+  return (
+    <svg className="sp" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+      <polyline
+        points={pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ")}
+        fill="none" stroke="currentColor" strokeOpacity=".4" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"
+      />
+      <circle cx={last[0]} cy={last[1]} r="3" fill={TONE_COLOR[tone]} stroke="var(--band)" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <div className="empty">{children}</div>;
+}

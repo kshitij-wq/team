@@ -1,0 +1,415 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import type { Board, FeatureStatus, Health, Kind, PersonStatus, Role, Stage } from "@/lib/types";
+import { FEATURE_STATUSES, HEALTHS, KINDS, PERSON_STATUSES, STAGES } from "@/lib/types";
+import {
+  HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, ROLE_LABEL, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE,
+  localDate, relativeTime, shortDate,
+} from "@/lib/format";
+import type { RadarActions } from "@/lib/store";
+import { Avatar, Avatars, Icon, Logo, Square, Tag } from "./ui";
+
+export type Panel = { kind: "client" | "person" | "feature" | "update"; id: string | null };
+
+const ROLE_OPTIONS: Role[] = ["product", "tech", "cs", "leadership", "other"];
+
+function Field({ label, id, children }: { label: string; id: string; children: ReactNode }) {
+  return <div className="field"><label htmlFor={id}>{label}</label>{children}</div>;
+}
+
+/** Toggle chips for choosing several people or clients. */
+function Picks({ options, value, onChange, label }: {
+  options: { id: string; name: string }[]; value: string[]; onChange: (v: string[]) => void; label: string;
+}) {
+  if (!options.length) return <p className="note">Nothing to choose from yet.</p>;
+  return (
+    <div className="picks" role="group" aria-label={label}>
+      {options.map((o) => {
+        const on = value.includes(o.id);
+        return (
+          <button key={o.id} type="button" className="pick" aria-pressed={on}
+            onClick={() => onChange(on ? value.filter((x) => x !== o.id) : [...value, o.id])}>
+            {o.name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function useSubmit(onDone: (msg: string) => void) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const run = async (fn: () => Promise<unknown>, msg: string) => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await fn();
+      onDone(msg);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Something went wrong. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, err, run };
+}
+
+function Actions({ busy, err, isNew, saveLabel, onDelete, what }: {
+  busy: boolean; err: string | null; isNew: boolean; saveLabel: string; onDelete?: () => Promise<void>; what: string;
+}) {
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <>
+      {err && <p className="formerr" role="alert">{err}</p>}
+      <div className="row">
+        <button className="btn pri" type="submit" disabled={busy}>{busy ? "Saving…" : saveLabel}</button>
+        {!isNew && onDelete && !confirm && (
+          <button className="btn danger" type="button" disabled={busy} onClick={() => setConfirm(true)}>Delete</button>
+        )}
+      </div>
+      {confirm && onDelete && (
+        <div className="confirm" role="alert">
+          <span>Delete this {what} for everyone?</span>
+          <button className="btn danger" type="button" disabled={busy} onClick={onDelete}>Yes, delete</button>
+          <button className="btn" type="button" onClick={() => setConfirm(false)}>Keep it</button>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
+  panel: Panel | null; board: Board; actions: RadarActions; onClose: () => void;
+  onToast: (msg: string, err?: boolean) => void; onOpen: (p: Panel) => void;
+}) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (panel) setTimeout(() => closeRef.current?.focus(), 60);
+  }, [panel?.kind, panel?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const done = (msg: string) => {
+    onToast(msg);
+    onClose();
+  };
+
+  let body: ReactNode = null;
+  let head: ReactNode = null;
+
+  if (panel?.kind === "client") {
+    const c = panel.id ? board.clients.find((x) => x.id === panel.id) : null;
+    if (panel.id && !c) body = <p className="note">This client was removed.</p>;
+    else {
+      head = (
+        <>
+          <Logo name={c?.name || "New"} size="lg" />
+          <div className="tt">
+            <h2>{c?.name || "New client"}</h2>
+            <p>{c ? c.latest_update || "No update yet" : "Add a client and who works on it."}</p>
+            {c && <div className="row"><Tag tone={STAGE_TONE[c.stage]}>{STAGE_LABEL[c.stage]}</Tag><Tag tone={HEALTH_TONE[c.health]}>{HEALTH_LABEL[c.health]}</Tag></div>}
+          </div>
+        </>
+      );
+      body = (
+        <>
+          {c && (
+            <>
+              <div className="dsec">
+                <h4>Details</h4>
+                <dl className="kv">
+                  <dt>Go-live</dt><dd>{shortDate(c.go_live)}</dd>
+                  <dt>Product</dt><dd>{c.productOwner?.name ?? "—"}</dd>
+                  <dt>Team</dt><dd>{c.team.length ? <Avatars names={c.team.map((p) => p.name)} max={8} /> : "—"}</dd>
+                  <dt>Updated</dt><dd>{relativeTime(c.updated_at)}</dd>
+                </dl>
+              </div>
+              {c.features.length > 0 && (
+                <div className="dsec">
+                  <h4>Features</h4>
+                  <div className="tags">
+                    {c.features.map((f) => (
+                      <button key={f.id} type="button" className="tg" onClick={() => onOpen({ kind: "feature", id: f.id })}>
+                        <span>{f.name}</span><Tag tone={STATUS_TONE[f.status]}>{STATUS_LABEL[f.status]}</Tag>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+          <div className="dsec"><h4>{c ? "Edit" : "Details"}</h4><ClientForm key={c?.id ?? "new"} board={board} id={c?.id ?? null} actions={actions} onDone={done} /></div>
+        </>
+      );
+    }
+  }
+
+  if (panel?.kind === "person") {
+    const p = panel.id ? board.people.find((x) => x.id === panel.id) : null;
+    if (panel.id && !p) body = <p className="note">This person was removed.</p>;
+    else {
+      head = (
+        <>
+          <Avatar name={p?.name || "New"} size="lg" />
+          <div className="tt">
+            <h2>{p?.name || "New person"}</h2>
+            <p>{p ? p.title || ROLE_LABEL[p.role] : "Add someone to the team."}</p>
+            {p && (
+              <div className="row">
+                <Tag tone={0}>{ROLE_LABEL[p.role]}</Tag>
+                {p.status === "blocked" ? <Tag tone={5}>Blocked</Tag> : p.status === "ooo" ? <Tag tone={1}>Away</Tag> : <Tag tone={0}>Active</Tag>}
+              </div>
+            )}
+          </div>
+        </>
+      );
+      body = (
+        <>
+          {p && (
+            <>
+              <div className="dsec">
+                <h4>Working on</h4>
+                <div className="tags">
+                  {p.clients.length ? p.clients.map((c) => (
+                    <button key={c.id} type="button" className="tg" onClick={() => onOpen({ kind: "client", id: c.id })}><Square /><span>{c.name}</span></button>
+                  )) : <span className="muted">No clients</span>}
+                </div>
+              </div>
+              <div className="dsec">
+                <h4>Building</h4>
+                <div className="tags">
+                  {p.features.length ? p.features.map((f) => (
+                    <button key={f.id} type="button" className="tg" onClick={() => onOpen({ kind: "feature", id: f.id })}><span>{f.name}</span></button>
+                  )) : <span className="muted">No features</span>}
+                </div>
+              </div>
+            </>
+          )}
+          <div className="dsec"><h4>{p ? "Edit" : "Details"}</h4><PersonForm key={p?.id ?? "new"} board={board} id={p?.id ?? null} actions={actions} onDone={done} /></div>
+        </>
+      );
+    }
+  }
+
+  if (panel?.kind === "feature") {
+    const f = panel.id ? board.features.find((x) => x.id === panel.id) : null;
+    if (panel.id && !f) body = <p className="note">This feature was removed.</p>;
+    else {
+      head = (
+        <>
+          <Logo name="F" size="lg"><Icon name="layers" /></Logo>
+          <div className="tt">
+            <h2>{f?.name || "New feature"}</h2>
+            <p>{f ? f.latest_update || "No update yet" : "Track something the team is building."}</p>
+            {f && (
+              <div className="row">
+                <Tag tone={STATUS_TONE[f.status]}>{STATUS_LABEL[f.status]}</Tag>
+                {f.client && <span className="tg"><Square /><span>{f.client.name}</span></span>}
+              </div>
+            )}
+          </div>
+        </>
+      );
+      body = (
+        <>
+          {f && (
+            <div className="dsec">
+              <h4>Details</h4>
+              <dl className="kv">
+                <dt>Owners</dt><dd>{f.owners.map((o) => o.name).join(", ") || "—"}</dd>
+                <dt>{f.status === "shipped" ? "Shipped" : "ETA"}</dt><dd>{shortDate(f.status === "shipped" ? f.shipped_at : f.eta)}</dd>
+                <dt>Updated</dt><dd>{relativeTime(f.updated_at)}</dd>
+              </dl>
+            </div>
+          )}
+          <div className="dsec"><h4>{f ? "Edit" : "Details"}</h4><FeatureForm key={f?.id ?? "new"} board={board} id={f?.id ?? null} actions={actions} onDone={done} /></div>
+        </>
+      );
+    }
+  }
+
+  if (panel?.kind === "update") {
+    head = (
+      <div className="tt">
+        <h2>Post an update</h2>
+        <p>Share a go-live, a release, a blocker or a status note. It shows in everyone&apos;s activity feed right away.</p>
+      </div>
+    );
+    body = <UpdateForm board={board} actions={actions} onDone={done} />;
+  }
+
+  return (
+    <>
+      <div className={`scrim${panel ? " on" : ""}`} onClick={onClose} />
+      <div className={`drawer${panel ? " on" : ""}`} role="dialog" aria-modal="true" aria-label="Details" aria-hidden={!panel}>
+        {panel && (
+          <>
+            <div className="dh">
+              {head}
+              <button ref={closeRef} className="dclose" type="button" aria-label="Close" onClick={onClose}><Icon name="x" /></button>
+            </div>
+            <div className="db">{body}</div>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+type FormProps = { board: Board; id: string | null; actions: RadarActions; onDone: (msg: string) => void };
+
+function ClientForm({ board, id, actions, onDone }: FormProps) {
+  const c = id ? board.clients.find((x) => x.id === id) : null;
+  const [name, setName] = useState(c?.name ?? "");
+  const [stage, setStage] = useState<Stage>(c?.stage ?? "onboarding");
+  const [health, setHealth] = useState<Health>(c?.health ?? "good");
+  const [goLive, setGoLive] = useState(c?.go_live ?? "");
+  const [owner, setOwner] = useState(c?.product_owner_id ?? "");
+  const [team, setTeam] = useState<string[]>(c ? c.team.filter((p) => p.id !== c.product_owner_id).map((p) => p.id) : []);
+  const [update, setUpdate] = useState(c?.latest_update ?? "");
+  const { busy, err, run } = useSubmit(onDone);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    run(() => actions.saveClient({
+      id: id ?? undefined, name: name.trim(), stage, health, go_live: goLive || null,
+      product_owner_id: owner || null, latest_update: update.trim(), team_ids: team,
+    }), id ? "Client saved" : "Client added");
+  };
+
+  return (
+    <form className="form" onSubmit={submit}>
+      <Field label="Client name" id="f-name"><input className="in" id="f-name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" /></Field>
+      <div className="g">
+        <Field label="Stage" id="f-stage"><select className="in" id="f-stage" value={stage} onChange={(e) => setStage(e.target.value as Stage)}>{STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></Field>
+        <Field label="Health" id="f-health"><select className="in" id="f-health" value={health} onChange={(e) => setHealth(e.target.value as Health)}>{HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}</select></Field>
+      </div>
+      <div className="g">
+        <Field label={stage === "live" ? "Went live on" : "Go-live date"} id="f-golive"><input className="in" id="f-golive" type="date" value={goLive} onChange={(e) => setGoLive(e.target.value)} /></Field>
+        <Field label="Product owner" id="f-owner">
+          <select className="in" id="f-owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
+            <option value="">No one yet</option>
+            {board.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </Field>
+      </div>
+      <div className="field"><label>Team working on it</label>
+        <Picks label="Team" options={board.people.filter((p) => p.id !== owner)} value={team} onChange={setTeam} />
+      </div>
+      <Field label="Latest update" id="f-update"><textarea className="in" id="f-update" maxLength={500} style={{ height: 96 }} value={update} onChange={(e) => setUpdate(e.target.value)} /></Field>
+      <Actions busy={busy} err={err} isNew={!id} saveLabel={id ? "Save changes" : "Add client"} what="client"
+        onDelete={id ? () => run(() => actions.deleteClient(id), "Client deleted") : undefined} />
+    </form>
+  );
+}
+
+function PersonForm({ board, id, actions, onDone }: FormProps) {
+  const p = id ? board.people.find((x) => x.id === id) : null;
+  const [name, setName] = useState(p?.name ?? "");
+  const [role, setRole] = useState<Role>(p?.role ?? "tech");
+  const [title, setTitle] = useState(p?.title ?? "");
+  const [status, setStatus] = useState<PersonStatus>(p?.status ?? "active");
+  const [focus, setFocus] = useState(p?.focus ?? "");
+  const owned = new Set(board.clients.filter((c) => c.product_owner_id === id).map((c) => c.id));
+  const [clients, setClients] = useState<string[]>(p ? p.clients.filter((c) => !owned.has(c.id)).map((c) => c.id) : []);
+  const { busy, err, run } = useSubmit(onDone);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    run(() => actions.savePerson({ id: id ?? undefined, name: name.trim(), role, title: title.trim(), status, focus: focus.trim(), client_ids: clients }),
+      id ? "Person saved" : "Person added");
+  };
+
+  return (
+    <form className="form" onSubmit={submit}>
+      <Field label="Name" id="f-name"><input className="in" id="f-name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" /></Field>
+      <div className="g">
+        <Field label="Team" id="f-role"><select className="in" id="f-role" value={role} onChange={(e) => setRole(e.target.value as Role)}>{ROLE_OPTIONS.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select></Field>
+        <Field label="Status" id="f-status"><select className="in" id="f-status" value={status} onChange={(e) => setStatus(e.target.value as PersonStatus)}>{PERSON_STATUSES.map((s) => <option key={s} value={s}>{s === "ooo" ? "Away" : s === "blocked" ? "Blocked" : "Active"}</option>)}</select></Field>
+      </div>
+      <Field label="Title" id="f-title"><input className="in" id="f-title" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Backend engineer" /></Field>
+      <Field label="Current focus" id="f-focus"><input className="in" id="f-focus" maxLength={200} value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="What they're on this week" /></Field>
+      <div className="field"><label>Clients they work on</label>
+        <Picks label="Clients" options={board.clients.filter((c) => !owned.has(c.id))} value={clients} onChange={setClients} />
+        {owned.size > 0 && <p className="note">Also product owner for {board.clients.filter((c) => owned.has(c.id)).map((c) => c.name).join(", ")}. Change that on the client.</p>}
+      </div>
+      <Actions busy={busy} err={err} isNew={!id} saveLabel={id ? "Save changes" : "Add person"} what="person"
+        onDelete={id ? () => run(() => actions.deletePerson(id), "Person removed") : undefined} />
+    </form>
+  );
+}
+
+function FeatureForm({ board, id, actions, onDone }: FormProps) {
+  const f = id ? board.features.find((x) => x.id === id) : null;
+  const [name, setName] = useState(f?.name ?? "");
+  const [status, setStatus] = useState<FeatureStatus>(f?.status ?? "planned");
+  const [client, setClient] = useState(f?.client_id ?? "");
+  const [eta, setEta] = useState(f?.eta ?? "");
+  const [shipped, setShipped] = useState(f?.shipped_at ?? "");
+  const [owners, setOwners] = useState<string[]>(f ? f.owners.map((o) => o.id) : []);
+  const [update, setUpdate] = useState(f?.latest_update ?? "");
+  const { busy, err, run } = useSubmit(onDone);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    run(() => actions.saveFeature({
+      id: id ?? undefined, name: name.trim(), status, client_id: client || null, eta: eta || null,
+      shipped_at: status === "shipped" ? shipped || localDate(0) : null, latest_update: update.trim(), owner_ids: owners,
+    }), id ? "Feature saved" : "Feature added");
+  };
+
+  return (
+    <form className="form" onSubmit={submit}>
+      <Field label="Feature" id="f-name"><input className="in" id="f-name" required maxLength={160} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" /></Field>
+      <div className="g">
+        <Field label="Status" id="f-status"><select className="in" id="f-status" value={status} onChange={(e) => setStatus(e.target.value as FeatureStatus)}>{FEATURE_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</select></Field>
+        <Field label="Client" id="f-client">
+          <select className="in" id="f-client" value={client} onChange={(e) => setClient(e.target.value)}>
+            <option value="">Platform (no single client)</option>
+            {board.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </Field>
+      </div>
+      <div className="g">
+        <Field label="ETA" id="f-eta"><input className="in" id="f-eta" type="date" value={eta} onChange={(e) => setEta(e.target.value)} /></Field>
+        {status === "shipped" && <Field label="Shipped on" id="f-shipped"><input className="in" id="f-shipped" type="date" value={shipped} onChange={(e) => setShipped(e.target.value)} /></Field>}
+      </div>
+      <div className="field"><label>Owners</label><Picks label="Owners" options={board.people} value={owners} onChange={setOwners} /></div>
+      <Field label="Latest update" id="f-update"><textarea className="in" id="f-update" maxLength={500} style={{ height: 96 }} value={update} onChange={(e) => setUpdate(e.target.value)} /></Field>
+      <Actions busy={busy} err={err} isNew={!id} saveLabel={id ? "Save changes" : "Add feature"} what="feature"
+        onDelete={id ? () => run(() => actions.deleteFeature(id), "Feature deleted") : undefined} />
+    </form>
+  );
+}
+
+function UpdateForm({ board, actions, onDone }: Omit<FormProps, "id">) {
+  const [who, setWho] = useState("");
+  const [kind, setKind] = useState<Kind>("update");
+  const [text, setText] = useState("");
+  const [client, setClient] = useState("");
+  const [feature, setFeature] = useState("");
+  const { busy, err, run } = useSubmit(onDone);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    run(() => actions.postUpdate({ person_id: who || null, kind, text: text.trim(), client_id: client || null, feature_id: feature || null }), "Update posted");
+  };
+
+  return (
+    <form className="form" onSubmit={submit}>
+      <Field label="What happened" id="u-text"><textarea className="in" id="u-text" required maxLength={280} style={{ height: 110 }} value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. Kestrel signed off UAT round 2" /></Field>
+      <div className="g">
+        <Field label="Who" id="u-who"><select className="in" id="u-who" value={who} onChange={(e) => setWho(e.target.value)}><option value="">Choose a person</option>{board.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+        <Field label="Type" id="u-kind"><select className="in" id="u-kind" value={kind} onChange={(e) => setKind(e.target.value as Kind)}>{KINDS.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}</select></Field>
+      </div>
+      <div className="g">
+        <Field label="Client" id="u-client"><select className="in" id="u-client" value={client} onChange={(e) => setClient(e.target.value)}><option value="">None</option>{board.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+        <Field label="Feature" id="u-feature"><select className="in" id="u-feature" value={feature} onChange={(e) => setFeature(e.target.value)}><option value="">None</option>{board.features.filter((f) => !client || f.client_id === client).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></Field>
+      </div>
+      <p className="note">{text.length}/280</p>
+      <Actions busy={busy} err={err} isNew saveLabel="Post update" what="update" />
+    </form>
+  );
+}

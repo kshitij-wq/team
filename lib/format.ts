@@ -1,0 +1,132 @@
+import type { FeatureStatus, Health, Kind, Role, Stage } from "./types";
+
+export const STAGE_LABEL: Record<Stage, string> = {
+  onboarding: "Onboarding",
+  implementation: "Implementation",
+  uat: "UAT",
+  live: "Live",
+  paused: "Paused",
+  churned: "Churned",
+};
+
+export const STATUS_LABEL: Record<FeatureStatus, string> = {
+  planned: "Planned",
+  building: "Building",
+  review: "In review",
+  blocked: "Blocked",
+  shipped: "Shipped",
+};
+
+export const HEALTH_LABEL: Record<Health, string> = { good: "On track", watch: "Watch", risk: "At risk" };
+
+export const ROLE_LABEL: Record<Role, string> = {
+  product: "Product",
+  tech: "Engineering",
+  cs: "Client success",
+  sales: "Client success",
+  leadership: "Leadership",
+  other: "Other",
+};
+
+export const KIND_LABEL: Record<Kind, string> = {
+  golive: "Go-live",
+  ship: "Shipped",
+  blocker: "Blocker",
+  milestone: "Milestone",
+  update: "Update",
+};
+
+/**
+ * Tag tones, from quiet to loud:
+ * 0 outline · 1 light fill · 2 medium fill · 3 solid navy · 4 gold (live, shipped) · 5 orange (risk, blocked) · 6 orange outline (watch)
+ */
+export type Tone = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
+export const STAGE_TONE: Record<Stage, Tone> = {
+  onboarding: 1,
+  implementation: 2,
+  uat: 3,
+  live: 4,
+  paused: 0,
+  churned: 0,
+};
+
+export const STATUS_TONE: Record<FeatureStatus, Tone> = {
+  planned: 0,
+  building: 1,
+  review: 3,
+  blocked: 5,
+  shipped: 4,
+};
+
+export const HEALTH_TONE: Record<Health, Tone> = { good: 0, watch: 6, risk: 5 };
+
+export const KIND_TONE: Record<Kind, Tone> = { golive: 4, ship: 1, blocker: 5, milestone: 3, update: 0 };
+
+/** Mark colours for dots, bars and markers, by tone. */
+export const TONE_COLOR: Record<Tone, string> = {
+  0: "var(--line2)",
+  1: "var(--t1c)",
+  2: "var(--ink3)",
+  3: "var(--ink)",
+  4: "var(--limeink)",
+  5: "var(--coral)",
+  6: "var(--coral)",
+};
+
+export const DAY = 86_400_000;
+
+/** Parse a `YYYY-MM-DD` date as local midnight (not UTC), anything else with Date. */
+export function parseDate(s: string | null | undefined): number | null {
+  if (!s) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  const t = m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : Date.parse(s);
+  return Number.isNaN(t) ? null : t;
+}
+
+/** Days from today to a date: negative is in the past. */
+export function daysFromToday(s: string | null | undefined): number | null {
+  const t = parseDate(s);
+  if (t == null) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((t - today.getTime()) / DAY);
+}
+
+export function shortDate(s: string | null | undefined): string {
+  const t = parseDate(s);
+  return t == null ? "—" : new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+export function relativeTime(s: string | null | undefined, now = Date.now()): string {
+  const t = parseDate(s);
+  if (t == null) return "";
+  const sec = (now - t) / 1000;
+  if (sec < 60) return "just now";
+  if (sec < 3600) return `${Math.round(sec / 60)}m ago`;
+  if (sec < 86_400) return `${Math.round(sec / 3600)}h ago`;
+  const d = Math.round(sec / 86_400);
+  return d < 30 ? `${d}d ago` : shortDate(new Date(t).toISOString());
+}
+
+/** Local `YYYY-MM-DD` for today plus an offset. */
+export function localDate(offsetDays = 0): string {
+  const d = new Date(Date.now() + offsetDays * DAY);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function initials(name: string | null | undefined): string {
+  return (
+    String(name || "?")
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0] || "")
+      .join("")
+      .toUpperCase() || "?"
+  );
+}
+
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`;
+}

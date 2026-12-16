@@ -1,0 +1,68 @@
+import { countToday } from "./sample";
+import type { ActivityView, Board, ClientView, FeatureView, PersonView, Tables } from "./types";
+
+const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
+
+/** Join the raw tables into the shapes the screens render. */
+export function deriveBoard(t: Tables): Board {
+  const person = new Map(t.people.map((p) => [p.id, p]));
+  const client = new Map(t.clients.map((c) => [c.id, c]));
+  const feature = new Map(t.features.map((f) => [f.id, f]));
+
+  const features: FeatureView[] = t.features
+    .map((f) => ({
+      ...f,
+      client: f.client_id ? client.get(f.client_id) ?? null : null,
+      owners: t.feature_owners
+        .filter((o) => o.feature_id === f.id)
+        .map((o) => person.get(o.person_id))
+        .filter((p): p is NonNullable<typeof p> => Boolean(p))
+        .sort(byName),
+    }))
+    .sort(byName);
+
+  const clients: ClientView[] = t.clients
+    .map((c) => {
+      const owner = c.product_owner_id ? person.get(c.product_owner_id) ?? null : null;
+      const members = t.client_people
+        .filter((m) => m.client_id === c.id)
+        .map((m) => person.get(m.person_id))
+        .filter((p): p is NonNullable<typeof p> => Boolean(p))
+        .sort(byName);
+      const team = owner ? [owner, ...members.filter((m) => m.id !== owner.id)] : members;
+      return { ...c, productOwner: owner, team, features: features.filter((f) => f.client_id === c.id) };
+    })
+    .sort(byName);
+
+  const people: PersonView[] = t.people
+    .map((p) => {
+      const clientIds = new Set([
+        ...t.client_people.filter((m) => m.person_id === p.id).map((m) => m.client_id),
+        ...t.clients.filter((c) => c.product_owner_id === p.id).map((c) => c.id),
+      ]);
+      const featureIds = new Set(t.feature_owners.filter((o) => o.person_id === p.id).map((o) => o.feature_id));
+      return {
+        ...p,
+        clients: t.clients.filter((c) => clientIds.has(c.id)).sort(byName),
+        features: t.features.filter((f) => featureIds.has(f.id)).sort(byName),
+      };
+    })
+    .sort(byName);
+
+  const activity: ActivityView[] = [...t.activity]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .map((a) => ({
+      ...a,
+      person: a.person_id ? person.get(a.person_id) ?? null : null,
+      client: a.client_id ? client.get(a.client_id) ?? null : null,
+      feature: a.feature_id ? feature.get(a.feature_id) ?? null : null,
+    }));
+
+  // History from the database, with today's row always matching what's on screen.
+  const today = countToday(t);
+  const metrics = [...t.metrics_daily.filter((m) => m.day !== today.day), today].sort((a, b) =>
+    a.day.localeCompare(b.day),
+  );
+
+  return { clients, people, features, activity, metrics };
+}

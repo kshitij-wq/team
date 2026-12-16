@@ -1,0 +1,133 @@
+import { localDate } from "./format";
+import type { Activity, Client, Feature, FeatureStatus, Health, Kind, Person, PersonStatus, Role, Stage, Tables } from "./types";
+
+/**
+ * Made-up data for demo mode (no Supabase settings). Mirrors supabase/seed.sql.
+ * Built at load time so dates stay relative to today.
+ */
+export function sampleTables(): Tables {
+  const now = Date.now();
+  const stamp = new Date(now).toISOString();
+  const ago = (mins: number) => new Date(now - mins * 60_000).toISOString();
+
+  const P: [string, Role, string, PersonStatus, string][] = [
+    ["Meera Iyer", "product", "Product manager", "active", "Comp letters and Kestrel UAT"],
+    ["Ishita Rao", "product", "Product manager", "active", "Pay-band redesign"],
+    ["Priya Kulkarni", "product", "Implementation lead", "active", "Cost-center budgets"],
+    ["Anaya Sen", "cs", "Client success", "active", "Renewals and onboarding"],
+    ["Rohan Das", "tech", "Backend engineer", "active", "Bulk letter export"],
+    ["Kabir Shah", "tech", "Backend engineer", "active", "Cost-center budget engine"],
+    ["Arjun Nair", "tech", "Full-stack engineer", "active", "Band import currency fix"],
+    ["Dev Menon", "tech", "Platform engineer", "active", "SSO with Okta and Azure AD"],
+    ["Sana Qureshi", "tech", "Frontend engineer", "active", "Letter templating"],
+    ["Neel Joshi", "tech", "Data engineer", "active", "Migration scripts"],
+    ["Vikram Rao", "tech", "Integration engineer", "blocked", "Waiting on Orbit HR data"],
+    ["Tara Pillai", "tech", "Frontend engineer", "active", "Bell-curve card tweaks"],
+    ["Aditi Ghosh", "tech", "QA engineer", "ooo", "Regression suite for release 4.2"],
+    ["Karan Malhotra", "leadership", "Head of engineering", "active", "Release planning"],
+  ];
+  const people: Person[] = P.map(([name, role, title, status, focus], i) => ({
+    id: `p${i + 1}`, name, role, title, status, focus, updated_at: stamp,
+  }));
+  const pid = (name: string) => people.find((p) => p.name === name)?.id ?? null;
+
+  const C: [string, Stage, Health, number, string, string][] = [
+    ["Northwind Logistics", "live", "good", -42, "Meera Iyer", "Second payroll cycle closed clean; asked for a bulk letter export."],
+    ["Helio Pharma", "live", "watch", -18, "Ishita Rao", "Pay-band import fails for 14 employees; fix is in review."],
+    ["Kestrel Bank", "uat", "good", 9, "Meera Iyer", "UAT round 2 signed off on comp letters; SSO still pending."],
+    ["Brightline Retail", "implementation", "good", 26, "Priya Kulkarni", "Cost-center hierarchy mapped; data migration under way."],
+    ["Orbit Insurance", "implementation", "risk", 14, "Ishita Rao", "HRIS credentials still missing from the client; go-live date at risk."],
+    ["Tandem Health", "onboarding", "good", 55, "Priya Kulkarni", "Kickoff done; waiting on HRIS access."],
+    ["Lumen Telecom", "live", "good", -96, "Anaya Sen", "Q4 increment cycle running on CompUp."],
+    ["Cobalt Foods", "uat", "watch", 4, "Meera Iyer", "Asked to change bell-curve buckets during UAT."],
+    ["Vista Motors", "onboarding", "good", 48, "Anaya Sen", "Contract signed; implementation plan shared."],
+  ];
+  const clients: Client[] = C.map(([name, stage, health, days, owner, note], i) => ({
+    id: `c${i + 1}`, name, stage, health, go_live: localDate(days), product_owner_id: pid(owner), latest_update: note, updated_at: stamp,
+  }));
+  const cid = (name: string | null) => (name ? clients.find((c) => c.name === name)?.id ?? null : null);
+
+  const team: [string, string][] = [
+    ["Northwind Logistics", "Rohan Das"], ["Northwind Logistics", "Kabir Shah"], ["Helio Pharma", "Arjun Nair"],
+    ["Kestrel Bank", "Dev Menon"], ["Kestrel Bank", "Sana Qureshi"], ["Brightline Retail", "Kabir Shah"],
+    ["Brightline Retail", "Neel Joshi"], ["Orbit Insurance", "Vikram Rao"], ["Lumen Telecom", "Arjun Nair"],
+    ["Cobalt Foods", "Rohan Das"], ["Cobalt Foods", "Tara Pillai"], ["Vista Motors", "Neel Joshi"],
+  ];
+
+  const F: [string, FeatureStatus, string | null, number | null, string][] = [
+    ["Custom cost-center hierarchy", "building", "Brightline Retail", 10, "Parent-child budgets roll up; UI next."],
+    ["Bulk letter export", "building", "Northwind Logistics", 6, "PDF merge works; zip download next."],
+    ["Pay-band import validation", "review", "Helio Pharma", 2, "PR up for review."],
+    ["SAML SSO", "building", "Kestrel Bank", 7, "Okta works; Azure AD next."],
+    ["Performance bell-curve card", "review", "Cobalt Foods", 3, "Bucket edits from UAT in QA."],
+    ["Data migration toolkit", "building", "Brightline Retail", 12, "Employee and band tables migrated."],
+    ["Orbit HRIS connector", "blocked", "Orbit Insurance", null, "Waiting on API credentials from the client."],
+    ["Bulk import messaging", "shipped", null, -2, "Pending-on states now explain who to chase."],
+    ["EPF revision letters", "shipped", "Lumen Telecom", -5, "Live for Lumen."],
+    ["Budget 2x bug fix", "shipped", "Brightline Retail", -1, "Budgets no longer show double."],
+    ["Audit log v2", "planned", null, 30, "Spec agreed."],
+    ["Increment cycle analytics", "planned", "Lumen Telecom", 25, "Scoping with Lumen HR."],
+    ["Offer approval workflow", "planned", null, 40, "Discovery calls booked."],
+  ];
+  const features: Feature[] = F.map(([name, status, client, days, note], i) => ({
+    id: `f${i + 1}`, name, status, client_id: cid(client),
+    eta: status !== "shipped" && days != null ? localDate(days) : null,
+    shipped_at: status === "shipped" && days != null ? localDate(days) : null,
+    latest_update: note, updated_at: stamp,
+  }));
+  const fid = (name: string | null) => (name ? features.find((f) => f.name === name)?.id ?? null : null);
+
+  const owners: [string, string][] = [
+    ["Custom cost-center hierarchy", "Kabir Shah"], ["Bulk letter export", "Rohan Das"], ["Bulk letter export", "Sana Qureshi"],
+    ["Pay-band import validation", "Arjun Nair"], ["SAML SSO", "Dev Menon"], ["Performance bell-curve card", "Tara Pillai"],
+    ["Data migration toolkit", "Neel Joshi"], ["Orbit HRIS connector", "Vikram Rao"], ["Bulk import messaging", "Rohan Das"],
+    ["EPF revision letters", "Sana Qureshi"], ["Budget 2x bug fix", "Kabir Shah"], ["Audit log v2", "Aditi Ghosh"],
+    ["Increment cycle analytics", "Arjun Nair"], ["Offer approval workflow", "Ishita Rao"],
+  ];
+
+  const A: [number, string, Kind, string, string | null, string | null][] = [
+    [8, "Rohan Das", "update", "Bulk letter export: PDF merge working, picking up zip download next", null, "Bulk letter export"],
+    [24, "Meera Iyer", "milestone", "Kestrel signed off UAT round 2 on comp letters", "Kestrel Bank", null],
+    [60, "Vikram Rao", "blocker", "Still no HRIS API credentials from Orbit, flagging go-live risk", "Orbit Insurance", "Orbit HRIS connector"],
+    [120, "Kabir Shah", "ship", "Shipped the fix for cost-center budgets showing 2x", "Brightline Retail", "Budget 2x bug fix"],
+    [180, "Ishita Rao", "update", "Pay-band import validation PR is up for review", "Helio Pharma", "Pay-band import validation"],
+    [300, "Anaya Sen", "milestone", "Vista kickoff scheduled for Thursday", "Vista Motors", null],
+    [420, "Tara Pillai", "update", "Cobalt asked to tweak the bell-curve buckets during UAT", "Cobalt Foods", "Performance bell-curve card"],
+    [1440, "Arjun Nair", "blocker", "14 employees failing band import, root cause is the currency field", "Helio Pharma", "Pay-band import validation"],
+    [1500, "Karan Malhotra", "golive", "Lumen Telecom crossed 90 days live", "Lumen Telecom", null],
+    [2880, "Sana Qureshi", "ship", "EPF revision letters are live for Lumen", "Lumen Telecom", "EPF revision letters"],
+  ];
+  const activity: Activity[] = A.map(([mins, who, kind, text, client, feature], i) => ({
+    id: `a${i + 1}`, at: ago(mins), person_id: pid(who), kind, text, client_id: cid(client), feature_id: fid(feature), source: "manual",
+  }));
+
+  const H = [[2, 4, 3, 1], [2, 4, 4, 1], [2, 5, 4, 2], [3, 4, 4, 1], [3, 4, 5, 1], [3, 5, 5, 2], [3, 5, 6, 2], [3, 6, 5, 2], [3, 6, 6, 1]];
+  const metrics_daily = H.map(([live, impl, building, blockers], i) => ({
+    day: localDate(-(H.length - i)), live, impl, building, blockers,
+  }));
+
+  return {
+    people,
+    clients,
+    client_people: team.map(([c, p]) => ({ client_id: cid(c) as string, person_id: pid(p) as string })),
+    features,
+    feature_owners: owners.map(([f, p]) => ({ feature_id: fid(f) as string, person_id: pid(p) as string })),
+    activity,
+    metrics_daily,
+  };
+}
+
+/** Today's counts from the tables, as the database trigger computes them. */
+export function countToday(t: Tables) {
+  return {
+    day: localDate(0),
+    live: t.clients.filter((c) => c.stage === "live").length,
+    impl: t.clients.filter((c) => ["onboarding", "implementation", "uat"].includes(c.stage)).length,
+    building: t.features.filter((f) => f.status === "building" || f.status === "review").length,
+    blockers:
+      t.features.filter((f) => f.status === "blocked").length +
+      t.people.filter((p) => p.status === "blocked").length +
+      t.clients.filter((c) => c.health === "risk").length,
+  };
+}
+
