@@ -673,3 +673,7 @@ button.qt{cursor:pointer}
 .imp-head{display:none}
 }
 @media (hover:hover) and (pointer:fine){.choice:hover{border-color:var(--ink);background:var(--sunk)}.choice:hover i{transform:translate(4px,-50%);color:var(--ink)}.back:hover{text-decoration:underline;text-underline-offset:3px}}
+/* Engineering works on the product, not on clients: no Clients column */
+.ptbl.no-cl .pr{grid-template-columns:minmax(230px,1.3fr) 150px minmax(0,2.4fr) 100px}
+.ptbl.no-cl .c-cl{display:none}
+@media(max-width:1000px){.ptbl.no-cl .pr{grid-template-columns:minmax(0,1fr) auto}}

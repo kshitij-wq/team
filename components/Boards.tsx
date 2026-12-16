@@ -352,8 +352,8 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
       )}
 
       {tab === "members" && (
-        <div className="card ptbl">
-          <div className="pr th"><span>Name</span><span className="c-role">Team</span><span>Clients</span><span>Building</span><span>Status</span></div>
+        <div className={`card ptbl${group === "tech" ? " no-cl" : ""}`}>
+          <div className="pr th"><span>Name</span><span className="c-role">Team</span><span className="c-cl">Clients</span><span>Building</span><span>Status</span></div>
           {list.length === 0 && (
             <div className="cb"><div className="empty">
               {q ? "Nobody matches your search." : `No one in ${teamName} yet.`}
