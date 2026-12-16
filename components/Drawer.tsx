@@ -10,7 +10,7 @@ import type { RadarActions } from "@/lib/store";
 import { Avatar, Avatars, Icon, Logo, Square, Tag } from "./ui";
 
 /** Values a new task starts with, e.g. the day and person of the list it was added from. */
-export type TaskPreset = { day?: string; person_id?: string; client_id?: string };
+export type TaskPreset = { day?: string; person_id?: string; client_id?: string; role?: Role };
 export type Panel = { kind: "client" | "person" | "feature" | "update" | "task"; id: string | null; preset?: TaskPreset };
 
 const ROLE_OPTIONS: Role[] = ["product", "tech", "cs", "leadership", "other"];
@@ -194,7 +194,7 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
               </div>
             </>
           )}
-          <div className="dsec"><h4>{p ? "Edit" : "Details"}</h4><PersonForm key={p?.id ?? "new"} board={board} id={p?.id ?? null} actions={actions} onDone={done} /></div>
+          <div className="dsec"><h4>{p ? "Edit" : "Details"}</h4><PersonForm key={p?.id ?? "new"} board={board} id={p?.id ?? null} role={panel.preset?.role} actions={actions} onDone={done} /></div>
         </>
       );
     }
@@ -334,10 +334,10 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
   );
 }
 
-function PersonForm({ board, id, actions, onDone }: FormProps) {
+function PersonForm({ board, id, role: startRole, actions, onDone }: FormProps & { role?: Role }) {
   const p = id ? board.people.find((x) => x.id === id) : null;
   const [name, setName] = useState(p?.name ?? "");
-  const [role, setRole] = useState<Role>(p?.role ?? "tech");
+  const [role, setRole] = useState<Role>(p?.role ?? startRole ?? "tech");
   const [title, setTitle] = useState(p?.title ?? "");
   const [status, setStatus] = useState<PersonStatus>(p?.status ?? "active");
   const [focus, setFocus] = useState(p?.focus ?? "");

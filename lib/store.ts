@@ -46,7 +46,7 @@ function friendly(error: { code?: string; message?: string } | null, what: strin
 }
 
 const COLS = {
-  people: "id,name,role,title,status,focus,updated_at",
+  people: "id,name,role,title,status,focus,updated_at,created_at",
   clients: "*", // includes website and logo_url once that migration has run
   features: "id,name,status,client_id,eta,shipped_at,latest_update,updated_at",
   activity: "*", // includes field, old_value and new_value once the timeline migration has run

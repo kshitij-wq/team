@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { personColors } from "@/lib/colors";
+import { PeopleColors } from "./ui";
 import { useRadar } from "@/lib/store";
 import { STAGE_LABEL, STATUS_LABEL, relativeTime } from "@/lib/format";
 import type { FeatureStatus, Stage } from "@/lib/types";
@@ -69,6 +71,8 @@ export default function Radar() {
     document.body.style.overflow = panel ? "hidden" : "";
   }, [panel]);
 
+  const colors = useMemo(() => personColors(board?.people ?? []), [board?.people]);
+
   const term = q.trim().toLowerCase();
   const match = useCallback(
     (...xs: unknown[]) => !term || xs.flat().filter(Boolean).join(" ").toLowerCase().includes(term),
@@ -122,7 +126,7 @@ export default function Radar() {
   }
 
   return (
-    <>
+    <PeopleColors.Provider value={colors}>
       <header className="gnav">
         <div className="wrap">
           <a className="brand" href="#overview">
@@ -189,6 +193,6 @@ export default function Radar() {
           onToast={(msg, err) => setToast({ msg, err })} onOpen={setPanel} />
       )}
       {toast && <div className={`toast${toast.err ? " err" : ""}`} role="status">{toast.msg}</div>}
-    </>
+    </PeopleColors.Provider>
   );
 }

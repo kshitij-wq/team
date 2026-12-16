@@ -3,7 +3,7 @@ import { STAGE_LABEL, STAGE_TONE, TONE_COLOR, longDate, span } from "@/lib/forma
 import type { RadarActions } from "@/lib/store";
 import { stageStops, timelineEvents, type EventGroup } from "@/lib/timeline";
 import type { Board, ClientHistory, ClientView } from "@/lib/types";
-import { Tag } from "./ui";
+import { PersonName, Tag } from "./ui";
 
 const FILTERS: [EventGroup | "all", string][] = [["all", "All"], ["stage", "Stage changes"], ["work", "Tasks & updates"]];
 
@@ -74,7 +74,7 @@ export function ClientTimeline({ client, board, actions, onOpenTask }: {
                 <div className="te-body">
                   <p className="te-h">
                     <span className="pill">{e.badge}</span>
-                    <span>{e.who && <b>{e.who} </b>}{e.title}</span>
+                    <span>{e.who && <><PersonName name={e.who} />{" "}</>}{e.title}</span>
                   </p>
                   {e.change && (
                     <p className="chg">

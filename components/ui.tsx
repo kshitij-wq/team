@@ -1,16 +1,32 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { initials, TONE_COLOR, type Tone } from "@/lib/format";
 
 export function Tag({ tone = 0, children }: { tone?: Tone; children: ReactNode }) {
   return <span className={`bd t${tone}`}>{children}</span>;
 }
 
+/** Each person's colour, by name. Filled in by the app from the people on the board. */
+export const PeopleColors = createContext<Map<string, string>>(new Map());
+
+/** The colour for a person's name, as a style that sets `--pc`; empty for anyone who isn't on the team. */
+export function usePersonStyle(name: string | null | undefined): CSSProperties | undefined {
+  const color = useContext(PeopleColors).get(name ?? "");
+  return color ? ({ ["--pc" as string]: color } as CSSProperties) : undefined;
+}
+
 export function Avatar({ name, size }: { name: string; size?: "md" | "lg" }) {
+  const style = usePersonStyle(name);
   return (
-    <span className={`av${size ? ` ${size}` : ""}`} title={name}>
+    <span className={`av${size ? ` ${size}` : ""}${style ? " c" : ""}`} style={style} title={name}>
       {initials(name)}
     </span>
   );
+}
+
+/** A person's name in their colour. */
+export function PersonName({ name, as: Tag = "b", className = "" }: { name: string; as?: "b" | "span"; className?: string }) {
+  const style = usePersonStyle(name);
+  return <Tag className={`${className}${style ? " pname" : ""}`.trim() || undefined} style={style}>{name}</Tag>;
 }
 
 export function Avatars({ names, max = 4 }: { names: string[]; max?: number }) {

@@ -7,7 +7,7 @@ import {
   daysFromToday, localDate, logoSrc, longDate, parseDate, plural, shortDate, weekday,
 } from "@/lib/format";
 import { groupTasks } from "@/lib/timeline";
-import { Avatar, Avatars, Icon, Logo, Square, Tag } from "./ui";
+import { Avatar, Avatars, Icon, Logo, PersonName, Square, Tag, usePersonStyle } from "./ui";
 import type { Opener } from "./Radar";
 
 type Match = (...xs: unknown[]) => boolean;
@@ -143,12 +143,13 @@ export function Clients({ board, q, match, open, onSearch, onMove }: { board: Bo
   );
 }
 
-const GROUPS: { key: string; label: string; roles: Role[] | null }[] = [
+/** The teams on the People page, and the role a person added from each one starts with. */
+const GROUPS: { key: string; label: string; roles: Role[] | null; role?: Role }[] = [
   { key: "all", label: "All", roles: null },
-  { key: "product", label: "Product", roles: ["product"] },
-  { key: "tech", label: "Engineering", roles: ["tech"] },
-  { key: "cs", label: "Client success", roles: ["cs", "sales"] },
-  { key: "other", label: "Other", roles: ["leadership", "other"] },
+  { key: "product", label: "Product", roles: ["product"], role: "product" },
+  { key: "tech", label: "Engineering", roles: ["tech"], role: "tech" },
+  { key: "cs", label: "Client success", roles: ["cs", "sales"], role: "cs" },
+  { key: "other", label: "Other", roles: ["leadership", "other"], role: "other" },
 ];
 
 type DatePreset = "today" | "yesterday" | "7d" | "30d" | "month" | "all" | "custom";
@@ -176,19 +177,25 @@ export type TaskSaver = (id: string, patch: TaskPatch) => void;
 export function People({ board, q, match, open, onSearch, onTask, setTasksSince }: {
   board: Board; q: string; match: Match; open: Opener; onSearch: (v: string) => void; onTask: TaskSaver; setTasksSince: (day: string) => void;
 }) {
-  const [tab, setTab] = useState<"tasks" | "team">("tasks");
+  // A team first (All, Product, Engineering…), then either its members or its daily tasks.
+  const [group, setGroup] = useState("all");
+  const [tab, setTab] = useState<"members" | "tasks">("members");
   const [preset, setPreset] = useState<DatePreset>("7d");
   const [from, setFrom] = useState(localDate(-6));
   const [to, setTo] = useState(localDate(0));
   const [clientId, setClientId] = useState("");
   const [personId, setPersonId] = useState("");
   const [status, setStatus] = useState<"" | TaskStatus>("");
-  const [group, setGroup] = useState("all");
+  const team = GROUPS.find((g) => g.key === group) ?? GROUPS[0];
+  const roles = team.roles;
+  const members = board.people.filter((p) => !roles || roles.includes(p.role));
+  const inTeam = (t: { person: { role: Role } | null }) => !roles || (!!t.person && roles.includes(t.person.role));
+  const teamName = team.key === "all" ? "the whole team" : `the ${team.label} team`;
 
   const [start, end] = dateRange(preset, from, to);
   useEffect(() => setTasksSince(start ?? "2000-01-01"), [start, setTasksSince]);
 
-  const tasks = board.tasks.filter((t) =>
+  const tasks = board.tasks.filter((t) => inTeam(t) &&
     (!start || t.day >= start) && (!end || t.day <= end) &&
     (!clientId || (clientId === "none" ? !t.client_id : t.client_id === clientId)) &&
     (!personId || t.person_id === personId) && (!status || t.status === status) &&
@@ -197,11 +204,14 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
   const filtered = preset !== "7d" || clientId || personId || status;
   const clear = () => { setPreset("7d"); setClientId(""); setPersonId(""); setStatus(""); onSearch(""); };
 
-  const today = board.tasks.filter((t) => t.day === localDate(0));
-  const roles = GROUPS.find((g) => g.key === group)?.roles ?? null;
-  const list = board.people.filter(
-    (p) => (!roles || roles.includes(p.role)) && match(p.name, p.title, p.focus, p.clients.map((c) => c.name), p.features.map((f) => f.name)),
-  );
+  const today = board.tasks.filter((t) => t.day === localDate(0) && inTeam(t));
+  const list = members.filter((p) => match(p.name, p.title, p.focus, p.clients.map((c) => c.name), p.features.map((f) => f.name)));
+  const pickTeam = (key: string) => {
+    setGroup(key);
+    // A name from another team would hide everything.
+    const r = GROUPS.find((g) => g.key === key)?.roles;
+    if (r && personId && !board.people.some((p) => p.id === personId && r.includes(p.role))) setPersonId("");
+  };
   const clientsWithTasks = new Set(board.tasks.map((t) => t.client_id));
   const clientOptions = [...board.clients].sort((a, b) => Number(clientsWithTasks.has(b.id)) - Number(clientsWithTasks.has(a.id)) || a.name.localeCompare(b.name));
 
@@ -210,27 +220,28 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
       <PageHead label="Team" title="People."
         sub={tab === "tasks"
           ? `${plural(today.length, "task")} today from ${plural(new Set(today.map((t) => t.person_id)).size, "person", "people")}, ${today.filter((t) => t.status === "blocked").length} blocked`
-          : `${board.people.filter((p) => p.status !== "ooo").length} active, ${board.people.filter((p) => p.status === "blocked").length} blocked, ${board.people.filter((p) => p.status === "ooo").length} away`}>
+          : `${plural(members.length, "person", "people")} in ${teamName}: ${members.filter((p) => p.status !== "ooo").length} active, ${members.filter((p) => p.status === "blocked").length} blocked, ${members.filter((p) => p.status === "ooo").length} away`}>
         <Search q={q} onSearch={onSearch} label={tab === "tasks" ? "Search tasks" : "Search people"} />
         {tab === "tasks"
           ? <button type="button" className="btn pri addbtn" onClick={() => open("task", null, { day: end && end === start ? end : localDate(0), person_id: personId, client_id: clientId === "none" ? "" : clientId })}><Icon name="plus" />Add tasks</button>
-          : <button type="button" className="btn pri addbtn" onClick={() => open("person", null)}><Icon name="plus" />Add person</button>}
+          : <button type="button" className="btn pri addbtn" onClick={() => open("person", null, { role: team.role })}><Icon name="plus" />Add person</button>}
       </PageHead>
 
       <div className="ptabs">
-        <div className="seg" role="group" aria-label="Show">
-          <button type="button" aria-pressed={tab === "tasks"} onClick={() => setTab("tasks")}>Daily tasks</button>
-          <button type="button" aria-pressed={tab === "team"} onClick={() => setTab("team")}>Team<em>{board.people.length}</em></button>
+        <div className="seg" role="group" aria-label="Team">
+          {GROUPS.map((g) => (
+            <button key={g.key} type="button" aria-pressed={g.key === group} onClick={() => pickTeam(g.key)}>
+              {g.label}<em>{g.roles ? board.people.filter((p) => g.roles!.includes(p.role)).length : board.people.length}</em>
+            </button>
+          ))}
         </div>
-        {tab === "team" && (
-          <div className="seg" role="group" aria-label="Team">
-            {GROUPS.map((g) => (
-              <button key={g.key} type="button" aria-pressed={g.key === group} onClick={() => setGroup(g.key)}>
-                {g.label}<em>{g.roles ? board.people.filter((p) => g.roles!.includes(p.role)).length : board.people.length}</em>
-              </button>
-            ))}
+        <div className="psub">
+          <span className="lbl">{team.key === "all" ? "Everyone" : team.label}</span>
+          <div className="seg sm" role="group" aria-label={`Show for ${teamName}`}>
+            <button type="button" aria-pressed={tab === "members"} onClick={() => setTab("members")}>Members<em>{members.length}</em></button>
+            <button type="button" aria-pressed={tab === "tasks"} onClick={() => setTab("tasks")}>Daily tasks<em>{today.length} today</em></button>
           </div>
-        )}
+        </div>
       </div>
 
       {tab === "tasks" && (
@@ -257,8 +268,8 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
             </label>
             <label className="flt"><span>Name</span>
               <select value={personId} onChange={(e) => setPersonId(e.target.value)}>
-                <option value="">Everyone</option>
-                {board.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                <option value="">{team.key === "all" ? "Everyone" : `Everyone in ${team.label}`}</option>
+                {members.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </label>
             <label className="flt"><span>Status</span>
@@ -278,11 +289,13 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
             </div>
           ) : days.length === 0 ? (
             <div className="empty-state">
-              <h3>{filtered || q ? "No tasks match these filters" : "No tasks in the last 7 days"}</h3>
-              <p>{filtered || q ? "Try another date, client or name." : "Add what each person is working on, one task per line."}</p>
+              <h3>{filtered || q ? "No tasks match these filters" : members.length ? `No tasks from ${teamName} in the last 7 days` : `No one in ${teamName} yet`}</h3>
+              <p>{filtered || q ? "Try another date, client or name." : members.length ? "Add what each person is working on, one task per line." : "Add people to this team first, then their daily tasks show here."}</p>
               {filtered || q
                 ? <button type="button" className="btn" onClick={clear}>Clear filters</button>
-                : <button type="button" className="btn pri" onClick={() => open("task", null)}>Add tasks</button>}
+                : members.length
+                  ? <button type="button" className="btn pri" onClick={() => open("task", null)}>Add tasks</button>
+                  : <button type="button" className="btn pri" onClick={() => open("person", null, { role: team.role })}>Add person</button>}
             </div>
           ) : (
             <div className="days">
@@ -304,7 +317,7 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
                           <div key={ts[0].person_id} className="card pcard">
                             <div className="pcard-h">
                               <Avatar name={p?.name ?? "?"} />
-                              <button type="button" className="who" onClick={() => setPersonId(ts[0].person_id)} title={`Only show ${p?.name}`}>{p?.name ?? "Someone"}</button>
+                              <PersonFilter name={p?.name ?? "Someone"} onClick={() => setPersonId(ts[0].person_id)} />
                               {p && <small>{ROLE_LABEL[p.role]}</small>}
                               <span className="cnt">{plural(ts.length, "task")}</span>
                               <button type="button" className="add" aria-label={`Add a task for ${p?.name} on ${longDate(d.day)}`}
@@ -338,16 +351,21 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
         </>
       )}
 
-      {tab === "team" && (
+      {tab === "members" && (
         <div className="card ptbl">
           <div className="pr th"><span>Name</span><span className="c-role">Team</span><span>Clients</span><span>Building</span><span>Status</span></div>
-          {list.length === 0 && <div className="cb"><div className="empty">{q ? "Nobody matches your search." : "Nobody here yet."}</div></div>}
+          {list.length === 0 && (
+            <div className="cb"><div className="empty">
+              {q ? "Nobody matches your search." : `No one in ${teamName} yet.`}
+              {!q && <> <button type="button" className="clr" onClick={() => open("person", null, { role: team.role })}>Add person</button></>}
+            </div></div>
+          )}
           {list.map((p) => {
             const building = p.features.filter((f) => f.status !== "shipped");
             return (
               <button key={p.id} type="button" className="pr" onClick={() => open("person", p.id)}>
                 <span className="nm"><Avatar name={p.name} size="md" />
-                  <span><b title={p.name}>{p.name}</b><small>{p.title || ROLE_LABEL[p.role]}{p.focus ? ` · ${p.focus}` : ""}</small></span>
+                  <span><PersonName name={p.name} /><small>{p.title || ROLE_LABEL[p.role]}{p.focus ? ` · ${p.focus}` : ""}</small></span>
                 </span>
                 <span className="c-role"><Tag tone={0}>{ROLE_LABEL[p.role]}</Tag></span>
                 <span className="c-cl lab" data-l="Clients">
@@ -369,6 +387,15 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
         </div>
       )}
     </>
+  );
+}
+
+/** A person's name in their colour; clicking it shows only their tasks. */
+function PersonFilter({ name, onClick }: { name: string; onClick: () => void }) {
+  return (
+    <button type="button" className={`who${usePersonStyle(name) ? " pname" : ""}`} style={usePersonStyle(name)} onClick={onClick} title={`Only show ${name}`}>
+      {name}
+    </button>
   );
 }
 

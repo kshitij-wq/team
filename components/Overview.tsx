@@ -3,7 +3,7 @@ import {
   HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, KIND_TONE, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, TONE_COLOR,
   daysFromToday, logoSrc, parseDate, plural, relativeTime, shortDate, type Tone,
 } from "@/lib/format";
-import { Avatar, Avatars, Empty, Icon, Logo, Spark, Tag } from "./ui";
+import { Avatar, Avatars, Empty, Icon, Logo, PersonName, Spark, Tag } from "./ui";
 import type { Opener } from "./Radar";
 
 const inFlight = (c: ClientView) => c.stage === "onboarding" || c.stage === "implementation" || c.stage === "uat";
@@ -180,7 +180,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
                   <Avatar name={a.person?.name ?? (a.source === "system" ? "Board" : "?")} size="md" />
                   <span>
                     <span className="who">
-                      <b>{a.person?.name ?? (a.source === "system" ? "Board change" : "Someone")}</b>
+                      {a.person ? <PersonName name={a.person.name} /> : <b>{a.source === "system" ? "Board change" : "Someone"}</b>}
                       <small>{[a.client?.name, relativeTime(a.at)].filter(Boolean).join(" · ")}</small>
                     </span>
                     <p>{a.text}</p>

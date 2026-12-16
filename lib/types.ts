@@ -23,6 +23,7 @@ export interface Person {
   status: PersonStatus;
   focus: string;
   updated_at: string;
+  created_at?: string;
 }
 
 export interface Client {
