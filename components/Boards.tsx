@@ -370,7 +370,7 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
                 <span className="c-role"><Tag tone={0}>{ROLE_LABEL[p.role]}</Tag></span>
                 <span className="c-cl lab" data-l="Clients">
                   <span className="tags">
-                    {p.clients.length ? p.clients.map((c) => <span key={c.id} className="tg"><Square /><span>{c.name}</span></span>) : <span className="muted">—</span>}
+                    {p.clients.length ? <span className="cmarks">{p.clients.map((c) => <ClientMark key={c.id} name={c.name} src={logoSrc(c)} />)}</span> : <span className="muted">—</span>}
                   </span>
                 </span>
                 <span className="c-fe lab" data-l="Building">

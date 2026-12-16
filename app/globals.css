@@ -617,3 +617,5 @@ button.qt{cursor:pointer}
 .brand svg{width:34px;height:34px;border-radius:8px}
 .gnav .wrap{min-height:72px}
 @media(max-width:600px){.brand{font-size:22px;gap:10px}.brand svg{width:30px;height:30px}}
+.cmarks{display:flex;flex-wrap:wrap;gap:8px}
+.cmarks .logo{width:36px;height:36px;font-size:12px;border-radius:7px}
