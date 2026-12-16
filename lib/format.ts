@@ -1,3 +1,4 @@
+import { bundledLogo } from "./logos";
 import type { FeatureStatus, Health, Kind, Role, Stage } from "./types";
 
 export const STAGE_LABEL: Record<Stage, string> = {
@@ -140,11 +141,16 @@ export function domainOf(website: string | null | undefined): string {
   return s.replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0];
 }
 
-/** The image to show for a client: its own logo URL if set, else the icon from its website. */
-export function logoSrc(c: { website?: string | null; logo_url?: string | null } | null | undefined): string | null {
+/**
+ * The image to show for a client, in order: its own logo URL, the bundled logo for its name,
+ * then the icon from its website.
+ */
+export function logoSrc(c: { name?: string; website?: string | null; logo_url?: string | null } | null | undefined): string | null {
   if (!c) return null;
   const own = String(c.logo_url || "").trim();
-  if (/^https:\/\//i.test(own)) return own;
+  if (/^https:\/\//i.test(own) || /^\/[\w./-]+$/.test(own)) return own;
+  const bundled = bundledLogo(c.name);
+  if (bundled) return bundled;
   const domain = domainOf(c.website);
   if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return null;
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
