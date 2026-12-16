@@ -7,7 +7,7 @@ import {
 } from "@/lib/format";
 import { ClientTimeline } from "./Timeline";
 import type { RadarActions } from "@/lib/store";
-import { Avatar, Avatars, Icon, Logo, Square, Tag } from "./ui";
+import { Avatar, Avatars, Icon, Logo, PersonName, Square, Tag } from "./ui";
 
 /** Values a new task starts with, e.g. the day and person of the list it was added from. */
 export type TaskPreset = { day?: string; person_id?: string; client_id?: string; role?: Role };
@@ -225,7 +225,8 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
             <div className="dsec">
               <h4>Details</h4>
               <dl className="kv">
-                <dt>Owners</dt><dd>{f.owners.map((o) => o.name).join(", ") || "—"}</dd>
+                <dt>Product owner</dt><dd>{f.productOwner ? <span className="who-line"><Avatar name={f.productOwner.name} /><PersonName name={f.productOwner.name} as="span" /></span> : "—"}</dd>
+                <dt>Devs</dt><dd>{f.owners.length ? <span className="who-list">{f.owners.map((o) => <span key={o.id} className="who-line"><Avatar name={o.name} /><PersonName name={o.name} as="span" /></span>)}</span> : "—"}</dd>
                 <dt>{f.status === "shipped" ? "Shipped" : "ETA"}</dt><dd>{shortDate(f.status === "shipped" ? f.shipped_at : f.eta)}</dd>
                 <dt>Updated</dt><dd>{relativeTime(f.updated_at)}</dd>
               </dl>
@@ -379,6 +380,11 @@ function FeatureForm({ board, id, actions, onDone }: FormProps) {
   const [eta, setEta] = useState(f?.eta ?? "");
   const [shipped, setShipped] = useState(f?.shipped_at ?? "");
   const [owners, setOwners] = useState<string[]>(f ? f.owners.map((o) => o.id) : []);
+  const [po, setPo] = useState(f?.product_owner_id ?? "");
+  const productPeople = board.people.filter((p) => p.role === "product");
+  const otherPeople = board.people.filter((p) => p.role !== "product");
+  // Engineers first in the devs list.
+  const devOptions = [...board.people.filter((p) => p.role === "tech"), ...board.people.filter((p) => p.role !== "tech")].filter((p) => p.id !== po);
   const [update, setUpdate] = useState(f?.latest_update ?? "");
   const { busy, err, run } = useSubmit(onDone);
 
@@ -387,7 +393,7 @@ function FeatureForm({ board, id, actions, onDone }: FormProps) {
     if (!name.trim()) return;
     run(() => actions.saveFeature({
       id: id ?? undefined, name: name.trim(), status, client_id: client || null, eta: eta || null,
-      shipped_at: status === "shipped" ? shipped || localDate(0) : null, latest_update: update.trim(), owner_ids: owners,
+      shipped_at: status === "shipped" ? shipped || localDate(0) : null, latest_update: update.trim(), owner_ids: owners.filter((o) => o !== po), product_owner_id: po || null,
     }), id ? "Feature saved" : "Feature added");
   };
 
@@ -407,7 +413,14 @@ function FeatureForm({ board, id, actions, onDone }: FormProps) {
         <Field label="ETA" id="f-eta"><input className="in" id="f-eta" type="date" value={eta} onChange={(e) => setEta(e.target.value)} /></Field>
         {status === "shipped" && <Field label="Shipped on" id="f-shipped"><input className="in" id="f-shipped" type="date" value={shipped} onChange={(e) => setShipped(e.target.value)} /></Field>}
       </div>
-      <div className="field"><label>Owners</label><Picks label="Owners" options={board.people} value={owners} onChange={setOwners} /></div>
+      <Field label="Product owner" id="f-po">
+        <select className="in" id="f-po" value={po} onChange={(e) => setPo(e.target.value)}>
+          <option value="">No one yet</option>
+          {productPeople.length > 0 && <optgroup label="Product">{productPeople.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>}
+          {otherPeople.length > 0 && <optgroup label="Everyone else">{otherPeople.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>}
+        </select>
+      </Field>
+      <div className="field"><label>Devs working on it</label><Picks label="Devs" options={devOptions} value={owners} onChange={setOwners} /></div>
       <Field label="Latest update" id="f-update"><textarea className="in" id="f-update" maxLength={500} style={{ height: 96 }} value={update} onChange={(e) => setUpdate(e.target.value)} /></Field>
       <Actions busy={busy} err={err} isNew={!id} saveLabel={id ? "Save changes" : "Add feature"} what="feature"
         onDelete={id ? () => run(() => actions.deleteFeature(id), "Feature deleted") : undefined} />

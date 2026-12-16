@@ -619,3 +619,14 @@ button.qt{cursor:pointer}
 @media(max-width:600px){.brand{font-size:22px;gap:10px}.brand svg{width:30px;height:30px}}
 .cmarks{display:flex;flex-wrap:wrap;gap:8px}
 .cmarks .logo{width:36px;height:36px;font-size:12px;border-radius:7px}
+
+/* feature cards and panel: product owner and devs */
+.fpeople{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px;margin:0;padding:10px 12px;border-radius:6px;background:var(--sunk);border:1px solid var(--line)}
+.fpeople dt{font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--ink3)}
+.fpeople dd{margin:0;min-width:0;display:flex;align-items:center;min-height:30px}
+.who-line{display:inline-flex;align-items:center;gap:8px;min-width:0;font-size:15px}
+.who-line .av{width:26px;height:26px;font-size:11px}
+.who-line .pname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who-list{display:flex;flex-wrap:wrap;gap:8px 16px}
+.fpeople .avs-tip{left:-6px;right:auto}.fpeople .avs-tip::after{left:18px;right:auto}
+@container (max-width:230px){.fpeople{padding:8px 10px;gap:6px 8px}.who-line{font-size:14px}}

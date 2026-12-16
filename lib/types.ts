@@ -56,6 +56,8 @@ export interface Feature {
   shipped_at: string | null;
   latest_update: string;
   updated_at: string;
+  /** Who owns it on the product side. Missing until the feature owner migration runs. */
+  product_owner_id?: string | null;
 }
 
 export interface FeatureOwner {
@@ -125,7 +127,9 @@ export interface PersonView extends Person {
 
 export interface FeatureView extends Feature {
   client: Client | null;
+  /** The devs building it. */
   owners: Person[];
+  productOwner: Person | null;
 }
 
 export interface TaskView extends Task {
@@ -182,7 +186,9 @@ export interface FeatureInput {
   eta: string | null;
   shipped_at: string | null;
   latest_update: string;
+  /** The devs building it. */
   owner_ids: string[];
+  product_owner_id: string | null;
 }
 
 export interface ActivityInput {

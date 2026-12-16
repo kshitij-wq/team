@@ -74,6 +74,7 @@ export function sampleTables(): Tables {
     eta: status !== "shipped" && days != null ? localDate(days) : null,
     shipped_at: status === "shipped" && days != null ? localDate(days) : null,
     latest_update: note, updated_at: stamp,
+    product_owner_id: pid(["Meera Iyer", "Ishita Rao", "Priya Kulkarni"][i % 3]),
   }));
   const fid = (name: string | null) => (name ? features.find((f) => f.name === name)?.id ?? null : null);
 

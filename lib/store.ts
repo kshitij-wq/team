@@ -45,10 +45,17 @@ function friendly(error: { code?: string; message?: string } | null, what: strin
   return new Error(`Couldn't save the ${what}: ${error.message ?? "unknown error"}.`);
 }
 
+/** Picking a product owner before the column exists gets a clear next step. */
+function featureError(error: { code?: string; message?: string }): Error {
+  if (error.code === "PGRST204" || /product_owner_id/.test(error.message ?? ""))
+    return new Error("Product owners need one database step: run the feature product owner migration in Supabase, then try again.");
+  return friendly(error, "feature");
+}
+
 const COLS = {
   people: "id,name,role,title,status,focus,updated_at,created_at",
   clients: "*", // includes website and logo_url once that migration has run
-  features: "id,name,status,client_id,eta,shipped_at,latest_update,updated_at",
+  features: "*", // includes product_owner_id once the feature owner migration has run
   activity: "*", // includes field, old_value and new_value once the timeline migration has run
 };
 
@@ -271,7 +278,8 @@ export function useRadar() {
           demo((t) => {
             const prev = t.features.find((f) => f.id === id);
             const row = { id, name: input.name, status: input.status, client_id: input.client_id, eta: input.eta,
-              shipped_at: input.shipped_at, latest_update: input.latest_update, updated_at: new Date().toISOString() };
+              shipped_at: input.shipped_at, latest_update: input.latest_update, updated_at: new Date().toISOString(),
+              product_owner_id: input.product_owner_id };
             t.features = prev ? t.features.map((f) => (f.id === id ? row : f)) : [...t.features, row];
             t.feature_owners = t.feature_owners.filter((o) => o.feature_id !== id).concat(input.owner_ids.map((person_id) => ({ feature_id: id, person_id })));
             if (!prev) t.activity.unshift(systemNote("update", `New feature: ${row.name} (${STATUS_LABEL[row.status]})`, row.client_id, id));
@@ -411,15 +419,18 @@ export function useRadar() {
         await refresh();
       },
       async saveFeature(input) {
-        const row = { name: input.name, status: input.status, client_id: input.client_id, eta: input.eta,
+        const row: Record<string, unknown> = { name: input.name, status: input.status, client_id: input.client_id, eta: input.eta,
           shipped_at: input.shipped_at, latest_update: input.latest_update };
+        // product_owner_id exists only after the feature owner migration; don't send it before then unless one was picked.
+        const hasColumn = current.current?.features.some((f) => "product_owner_id" in f);
+        if (hasColumn || input.product_owner_id) row.product_owner_id = input.product_owner_id;
         let id = input.id;
         if (id) {
           const r = await sb.from("features").update(row).eq("id", id);
-          if (r.error) throw friendly(r.error, "feature");
+          if (r.error) throw featureError(r.error);
         } else {
           const r = await sb.from("features").insert(row).select("id").single();
-          if (r.error) throw friendly(r.error, "feature");
+          if (r.error) throw featureError(r.error);
           id = r.data.id as string;
         }
         await replaceLinks("feature_owners", "feature_id", id, input.owner_ids.map((person_id) => ({ feature_id: id as string, person_id })));

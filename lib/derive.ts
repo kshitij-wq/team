@@ -13,6 +13,7 @@ export function deriveBoard(t: Tables): Board {
     .map((f) => ({
       ...f,
       client: f.client_id ? client.get(f.client_id) ?? null : null,
+      productOwner: f.product_owner_id ? person.get(f.product_owner_id) ?? null : null,
       owners: t.feature_owners
         .filter((o) => o.feature_id === f.id)
         .map((o) => person.get(o.person_id))
@@ -40,7 +41,10 @@ export function deriveBoard(t: Tables): Board {
         ...t.client_people.filter((m) => m.person_id === p.id).map((m) => m.client_id),
         ...t.clients.filter((c) => c.product_owner_id === p.id).map((c) => c.id),
       ]);
-      const featureIds = new Set(t.feature_owners.filter((o) => o.person_id === p.id).map((o) => o.feature_id));
+      const featureIds = new Set([
+        ...t.feature_owners.filter((o) => o.person_id === p.id).map((o) => o.feature_id),
+        ...t.features.filter((f) => f.product_owner_id === p.id).map((f) => f.id),
+      ]);
       return {
         ...p,
         clients: t.clients.filter((c) => clientIds.has(c.id)).sort(byName),

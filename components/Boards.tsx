@@ -401,7 +401,7 @@ function PersonFilter({ name, onClick }: { name: string; onClick: () => void }) 
 
 export function Features({ board, q, match, open, onSearch, onMove }: { board: Board; q: string; match: Match; open: Opener; onSearch: (v: string) => void; onMove: Mover }) {
   const drag = useDrag();
-  const list = board.features.filter((f) => match(f.name, f.client?.name, f.owners.map((o) => o.name), f.latest_update));
+  const list = board.features.filter((f) => match(f.name, f.client?.name, f.owners.map((o) => o.name), f.productOwner?.name, f.latest_update));
   const count = (s: string) => board.features.filter((f) => f.status === s).length;
   return (
     <>
@@ -424,13 +424,18 @@ export function Features({ board, q, match, open, onSearch, onMove }: { board: B
                   <button type="button" className="open" onClick={() => open("feature", f.id)}>
                   <div className="t"><b>{f.name}</b>{f.client && <ClientMark name={f.client.name} src={logoSrc(f.client)} />}</div>
                   {f.latest_update && <p>{f.latest_update}</p>}
+                  <dl className="fpeople">
+                    <dt>Product</dt>
+                    <dd>{f.productOwner ? <span className="who-line"><Avatar name={f.productOwner.name} bare /><PersonName name={f.productOwner.name} as="span" /></span> : <span className="muted">Not set</span>}</dd>
+                    <dt>Devs</dt>
+                    <dd>{f.owners.length ? <Avatars names={f.owners.map((o) => o.name)} max={4} /> : <span className="muted">None yet</span>}</dd>
+                  </dl>
                   <div className="ft">
                     <span className="meta"><Icon name="cal" />
                       <span className="mt">
                         {s === "shipped" ? (f.shipped_at ? <>Shipped <b>{shortDate(f.shipped_at)}</b></> : "Shipped") : f.eta ? <b>{shortDate(f.eta)}</b> : "No ETA"}
                       </span>
                     </span>
-                    <Avatars names={f.owners.map((o) => o.name)} max={3} />
                   </div>
                   </button>
                   <MoveTo value={f.status} options={FEATURE_STATUSES} labels={STATUS_LABEL} name={f.name} onChange={(to) => onMove("feature", f.id, to)} />
