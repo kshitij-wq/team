@@ -217,8 +217,11 @@ main{padding:0 0 96px}
 @media(max-width:700px){.rk{display:none}.rw,.ticks{grid-template-columns:104px minmax(0,1fr);padding-left:18px;padding-right:18px}.rw .logo{display:none}.ticks div span:nth-child(2),.ticks div span:nth-child(4){display:none}}
 
 /* boards */
-.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(min(250px,84vw),1fr);gap:20px;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:24px;scroll-snap-type:x mandatory;scrollbar-width:thin}
-.col{scroll-snap-align:start;display:flex;flex-direction:column;gap:12px}
+/* every stage column shares the width so the whole pipeline is on screen;
+   only when a column would get narrower than --min does the board scroll sideways */
+.board{--n:5;--gap:16px;--min:156px;display:grid;grid-auto-flow:column;grid-auto-columns:max(var(--min),calc((100% - (var(--n) - 1) * var(--gap)) / var(--n)));gap:var(--gap);overflow-x:auto;overscroll-behavior-x:contain;margin:0 -8px;padding:8px 8px 24px;scroll-padding-inline:8px;scroll-snap-type:x mandatory;scrollbar-width:thin}
+@media(max-width:700px){.board{--min:min(280px,80vw)}}
+.col{scroll-snap-align:start;display:flex;flex-direction:column;gap:12px;container-type:inline-size}
 .colh{display:flex;align-items:center;gap:10px;padding:0 0 12px;border-bottom:2px solid var(--ink);margin-bottom:4px}
 .colh h3{font-size:22px}
 .colh .cnt{margin-left:auto;font-family:var(--mono);font-size:13px;color:var(--ink3)}
@@ -238,6 +241,22 @@ main{padding:0 0 96px}
 .ctag span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .empty{padding:20px;text-align:center;color:var(--ink3);font-family:var(--mono);font-size:13px;text-transform:uppercase;border:1px dashed var(--line2);border-radius:6px}
 .edited{font-size:13px;color:var(--ink3)}
+
+/* narrow columns: tighter cards, stage menu takes the full width */
+@container (max-width:230px){
+.colh h3{font-size:18px}
+.tile{padding:14px;gap:10px}
+.tile .open{gap:10px}
+.tile .t{gap:10px;flex-wrap:wrap}
+.tile .t b{flex:1 1 80px;font-size:15px}
+.tile p{font-size:14px;-webkit-line-clamp:2}
+.tile .ft{padding-top:10px}
+.move{padding-top:10px}
+.move>span{display:none}
+.move select{flex:1 1 auto;width:100%}
+.empty{padding:16px 12px}
+}
+@container (max-width:184px){.colh h3{font-size:16px}}
 
 /* segmented */
 .seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--ink);border-radius:4px;overflow:hidden}
@@ -373,7 +392,8 @@ a.kpi{display:block;color:var(--bandink)}
 .tile.dragging{opacity:.45}
 .tile .open{display:grid;gap:12px;width:100%;padding:0;margin:0;background:none;border:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
 .move{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--line);font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--ink3);cursor:default}
-.move select{appearance:none;min-height:36px;min-width:0;flex:0 1 auto;padding:0 30px 0 10px;border:1px solid var(--line2);border-radius:3px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2366728a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center/14px;font:14px var(--sans);text-transform:none;color:var(--ink);cursor:pointer}
+.move select{appearance:none;min-height:36px;min-width:0;flex:1 1 auto;padding:0 30px 0 10px;border:1px solid var(--line2);border-radius:3px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2366728a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center/14px;font:14px var(--sans);text-transform:none;color:var(--ink);cursor:pointer}
+.move>span{flex:none;white-space:nowrap}
 .move select:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--lime)}
 .col{border-radius:6px;transition:background-color .15s ease}
 .col.drop{background:var(--sunk);outline:2px dashed var(--ink3);outline-offset:6px}

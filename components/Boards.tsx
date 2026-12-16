@@ -99,7 +99,7 @@ export function Clients({ board, q, match, open, onSearch, onMove }: { board: Bo
         <div className="empty-state"><h3>No clients yet</h3><p>Add the first client to start the pipeline.</p>
           <button type="button" className="btn pri" onClick={() => open("client", null)}>Add client</button></div>
       ) : (
-        <div className="board">
+        <div className="board" style={{ ["--n" as string]: cols.length, ["--gap" as string]: cols.length > 5 ? "12px" : "16px" }}>
           {cols.map((s) => {
             const cs = list.filter((c) => c.stage === s).sort((a, b) => (parseDate(a.go_live) ?? 9e15) - (parseDate(b.go_live) ?? 9e15));
             return (
@@ -215,7 +215,7 @@ export function Features({ board, q, match, open, onSearch, onMove }: { board: B
         <Search q={q} onSearch={onSearch} label="Search features" />
         <button type="button" className="btn pri addbtn" onClick={() => open("feature", null)}><Icon name="plus" />Add feature</button>
       </PageHead>
-      <div className="board" style={{ gridAutoColumns: "minmax(min(220px,84vw),1fr)", gap: 16 }}>
+      <div className="board" style={{ ["--n" as string]: 5 }}>
         {(["planned", "building", "review", "blocked", "shipped"] as const).map((s) => {
           const fs = list.filter((f) => f.status === s);
           return (
