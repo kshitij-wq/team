@@ -65,6 +65,16 @@ export function Logo({ name, size, src, children }: { name: string; size?: "lg";
   return <span className={`logo${size ? ` ${size}` : ""}`}>{children ?? initials(name)}</span>;
 }
 
+/** A client's logo, small; hovering it shows the client's name. */
+export function ClientMark({ name, src }: { name: string; src?: string | null }) {
+  return (
+    <span className="cmark" role="img" aria-label={`Client: ${name}`}>
+      <Logo name={name} src={src} />
+      <span className="cmark-tip" aria-hidden="true">{name}</span>
+    </span>
+  );
+}
+
 export function Square() {
   return <i className="sq" />;
 }

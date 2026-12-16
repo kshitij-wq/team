@@ -7,7 +7,7 @@ import {
   daysFromToday, localDate, logoSrc, longDate, parseDate, plural, shortDate, weekday,
 } from "@/lib/format";
 import { groupTasks } from "@/lib/timeline";
-import { Avatar, Avatars, Icon, Logo, PersonName, Square, Tag, usePersonStyle } from "./ui";
+import { Avatar, Avatars, ClientMark, Icon, Logo, PersonName, Square, Tag, usePersonStyle } from "./ui";
 import type { Opener } from "./Radar";
 
 type Match = (...xs: unknown[]) => boolean;
@@ -422,8 +422,7 @@ export function Features({ board, q, match, open, onSearch, onMove }: { board: B
               {fs.map((f) => (
                 <div key={f.id} className={`card tile${drag.dragId === f.id ? " dragging" : ""}`} {...drag.card(f.id)}>
                   <button type="button" className="open" onClick={() => open("feature", f.id)}>
-                  <div className="t"><b>{f.name}</b></div>
-                  {f.client && <span className="ctag"><Square /><span>{f.client.name}</span></span>}
+                  <div className="t"><b>{f.name}</b>{f.client && <ClientMark name={f.client.name} src={logoSrc(f.client)} />}</div>
                   {f.latest_update && <p>{f.latest_update}</p>}
                   <div className="ft">
                     <span className="meta"><Icon name="cal" />
