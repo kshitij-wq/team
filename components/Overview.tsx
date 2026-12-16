@@ -70,7 +70,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
         <div className="wrap">
           <div className="hero">
             <div>
-              <span className="lbl">CompUp · client radar</span>
+              <span className="lbl">CompUp · team</span>
               <h1>
                 {plural(live.length, "client")} live.
                 <br />
@@ -177,7 +177,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
               {feed.map((a) => (
                 <button key={a.id} type="button" className="ev"
                   onClick={() => (a.feature ? open("feature", a.feature.id) : a.client ? open("client", a.client.id) : a.person ? open("person", a.person.id) : undefined)}>
-                  <Avatar name={a.person?.name ?? (a.source === "system" ? "Radar" : "?")} size="md" />
+                  <Avatar name={a.person?.name ?? (a.source === "system" ? "Board" : "?")} size="md" />
                   <span>
                     <span className="who">
                       <b>{a.person?.name ?? (a.source === "system" ? "Board change" : "Someone")}</b>

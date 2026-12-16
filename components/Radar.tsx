@@ -95,7 +95,7 @@ export default function Radar() {
               <path d="M45 11H85V38A20 20 0 0 1 45 38Z" fill="#EB6632" />
               <path d="M45 11H85V38A20 20 0 0 1 45 38Z" fill="#fff" clipPath="url(#lc)" />
             </svg>
-            CompUp Radar
+            CompUp Team
           </a>
           <nav className="nav" aria-label="Views">
             {VIEWS.map((v) => (
@@ -144,15 +144,6 @@ export default function Radar() {
         </div>
       </main>
 
-      <footer>
-        <div className="wrap">
-          <div className="big">CompUp Radar.</div>
-          <div className="row">
-            <span>[ Who&apos;s on what, live ]</span>
-            <span>{mode === "live" ? "Saved to Supabase · updates in real time" : "Demo mode · nothing is saved"}</span>
-          </div>
-        </div>
-      </footer>
 
       {board && (
         <Drawer panel={panel} board={board} actions={actions} onClose={() => setPanel(null)}

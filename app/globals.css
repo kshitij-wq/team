@@ -325,9 +325,6 @@ main{padding:0 0 96px}
 .form{display:grid;gap:16px}
 .form .g{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:480px){.form .g{grid-template-columns:1fr}}
-footer{background:var(--band);color:var(--bandink);padding:56px 0 40px;margin-top:0}
-footer .big{font-family:var(--display);font-weight:800;font-size:clamp(52px,12vw,190px);line-height:.9;letter-spacing:-.06em}
-footer .row{justify-content:space-between;margin-top:28px;font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--bandink2)}
 @media (hover:hover) and (pointer:fine){
 .nav a:hover{color:var(--bandink)}
 .btn:hover{background:var(--ink);color:var(--bg)}
