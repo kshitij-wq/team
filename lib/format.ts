@@ -38,7 +38,7 @@ export const KIND_LABEL: Record<Kind, string> = {
 
 /**
  * Tag tones, from quiet to loud:
- * 0 outline · 1 light fill · 2 medium fill · 3 solid navy · 4 gold (live, shipped) · 5 orange (risk, blocked) · 6 orange outline (watch)
+ * 0 grey · 1 blue · 2 purple · 3 solid navy · 4 green (live, shipped) · 5 red (risk, blocked) · 6 amber (watch)
  */
 export type Tone = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -67,11 +67,11 @@ export const KIND_TONE: Record<Kind, Tone> = { golive: 4, ship: 1, blocker: 5, m
 export const TONE_COLOR: Record<Tone, string> = {
   0: "var(--line2)",
   1: "var(--t1c)",
-  2: "var(--ink3)",
-  3: "var(--ink)",
+  2: "var(--t2c)",
+  3: "var(--char)",
   4: "var(--limeink)",
   5: "var(--coral)",
-  6: "var(--coral)",
+  6: "var(--warn)",
 };
 
 export const DAY = 86_400_000;
