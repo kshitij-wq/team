@@ -162,8 +162,6 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
             <p>{p ? p.title || ROLE_LABEL[p.role] : "Add someone to the team."}</p>
             {p && (
               <div className="row">
-                <Tag tone={0}>{ROLE_LABEL[p.role]}</Tag>
-                {p.title && <Tag tone={1}>{p.title}</Tag>}
                 {p.status === "blocked" ? <Tag tone={5}>Blocked</Tag> : p.status === "ooo" ? <Tag tone={1}>Away</Tag> : <Tag tone={0}>Active</Tag>}
               </div>
             )}

@@ -689,3 +689,8 @@ button.qt{cursor:pointer}
 .c-why{display:flex;flex-wrap:wrap;gap:6px}
 @container (max-width:960px){.tr.att{grid-template-columns:minmax(180px,1.3fr) 130px minmax(160px,1.4fr) 120px}.tr.att>.c-team{display:none}}
 @container (max-width:640px){.tr.att{grid-template-columns:minmax(0,1fr) auto}.tr.att>.c-why{grid-column:1/-1;grid-row:2}.tr.att>.c-date{display:none}.tr.att{padding-top:12px;padding-bottom:12px}}
+/* Members: the title shows once, in the Team column, in full */
+.pr{grid-template-columns:minmax(200px,1fr) 230px minmax(0,1.4fr) minmax(0,1.4fr) 100px}
+.ptbl.no-cl .pr{grid-template-columns:minmax(200px,1fr) 230px minmax(0,2.4fr) 100px}
+.pr .c-role .bd{height:auto;min-height:24px;padding:4px 8px;line-height:1.3;white-space:normal;text-align:left}
+@media(max-width:1000px){.pr,.ptbl.no-cl .pr{grid-template-columns:minmax(0,1fr) auto}}

@@ -365,7 +365,7 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
             return (
               <button key={p.id} type="button" className="pr" onClick={() => open("person", p.id)}>
                 <span className="nm"><Avatar name={p.name} size="md" />
-                  <span><PersonName name={p.name} /><small>{p.title || ROLE_LABEL[p.role]}{p.focus ? ` · ${p.focus}` : ""}</small></span>
+                  <span><PersonName name={p.name} /></span>
                 </span>
                 <span className="c-role"><Tag tone={0}>{p.title || ROLE_LABEL[p.role]}</Tag></span>
                 <span className="c-cl lab" data-l="Clients">
