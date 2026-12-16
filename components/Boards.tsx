@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type React from "react";
 import type { Board, Role, TaskPatch, TaskStatus } from "@/lib/types";
-import { FEATURE_STATUSES, STAGES, TASK_STATUSES } from "@/lib/types";
+import { FEATURE_GROUPS, FEATURE_STATUSES, STAGES, TASK_STATUSES, featureGroup } from "@/lib/types";
 import {
-  HEALTH_LABEL, HEALTH_TONE, ROLE_LABEL, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, TASK_STATUS_LABEL, TONE_COLOR,
+  GROUP_TONE, HEALTH_LABEL, HEALTH_TONE, ROLE_LABEL, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, TASK_STATUS_LABEL, TONE_COLOR,
   daysFromToday, localDate, logoSrc, longDate, parseDate, plural, shortDate, weekday,
 } from "@/lib/format";
 import { groupTasks } from "@/lib/timeline";
@@ -111,7 +111,7 @@ export function Clients({ board, q, match, open, onSearch, onMove }: { board: Bo
                 {cs.length === 0 && <div className="empty">{s === "unsorted" ? "All clients are sorted" : `No clients in ${STAGE_LABEL[s].toLowerCase()}`}</div>}
                 {cs.map((c) => {
                   const d = daysFromToday(c.go_live);
-                  const open_ = c.features.filter((f) => f.status !== "shipped").length;
+                  const open_ = c.features.filter((f) => f.status !== "merged_prod").length;
                   return (
                     <div key={c.id} className={`card tile${drag.dragId === c.id ? " dragging" : ""}`} {...drag.card(c.id)}>
                       <button type="button" className="open" onClick={() => open("client", c.id)}>
@@ -361,7 +361,7 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
             </div></div>
           )}
           {list.map((p) => {
-            const building = p.features.filter((f) => f.status !== "shipped");
+            const building = p.features.filter((f) => f.status !== "merged_prod");
             return (
               <button key={p.id} type="button" className="pr" onClick={() => open("person", p.id)}>
                 <span className="nm"><Avatar name={p.name} size="md" />
@@ -401,46 +401,70 @@ function PersonFilter({ name, onClick }: { name: string; onClick: () => void }) 
 
 export function Features({ board, q, match, open, onSearch, onMove }: { board: Board; q: string; match: Match; open: Opener; onSearch: (v: string) => void; onMove: Mover }) {
   const drag = useDrag();
-  const list = board.features.filter((f) => match(f.name, f.client?.name, f.owners.map((o) => o.name), f.productOwner?.name, f.latest_update));
-  const count = (s: string) => board.features.filter((f) => f.status === s).length;
+  const [movedOnly, setMovedOnly] = useState(false);
+  // The latest week anything moved in, e.g. the 10 Dec tracker update.
+  const lastMove = board.features.map((f) => f.moved_on ?? "").sort().pop() || null;
+  const list = board.features.filter((f) =>
+    (!movedOnly || (lastMove && f.moved_on === lastMove)) &&
+    match(f.name, f.client?.name, f.owners.map((o) => o.name), f.productOwner?.name, f.latest_update, STATUS_LABEL[f.status]));
+  const inGroup = (key: string) => board.features.filter((f) => featureGroup(f.status).key === key).length;
+  const movedCount = lastMove ? board.features.filter((f) => f.moved_on === lastMove).length : 0;
   return (
     <>
       <PageHead label="Delivery" title="Features."
-        sub={`${count("building")} building, ${count("review")} in review, ${count("blocked")} blocked, ${count("shipped")} shipped`}>
+        sub={`${inGroup("build")} building, ${inGroup("demo")} on demo, ${inGroup("ready")} ready for prod, ${inGroup("prod")} on prod${lastMove ? `. ${movedCount} moved on ${shortDate(lastMove)}` : ""}`}>
         <Search q={q} onSearch={onSearch} label="Search features" />
         <button type="button" className="btn pri addbtn" onClick={() => open("feature", null)}><Icon name="plus" />Add feature</button>
       </PageHead>
-      <div className="board" style={{ ["--n" as string]: 5 }}>
-        {(["planned", "building", "review", "blocked", "shipped"] as const).map((s) => {
-          const fs = list.filter((f) => f.status === s);
+      {lastMove && (
+        <div className="ptabs">
+          <div className="seg sm" role="group" aria-label="Show">
+            <button type="button" aria-pressed={!movedOnly} onClick={() => setMovedOnly(false)}>All features<em>{board.features.length}</em></button>
+            <button type="button" aria-pressed={movedOnly} onClick={() => setMovedOnly(true)}>Moved on {shortDate(lastMove)}<em>{movedCount}</em></button>
+          </div>
+        </div>
+      )}
+      <div className="board" style={{ ["--n" as string]: FEATURE_GROUPS.length, ["--gap" as string]: "12px" }}>
+        {FEATURE_GROUPS.map((g) => {
+          const fs = list.filter((f) => g.statuses.includes(f.status))
+            .sort((x, y) => (y.moved_on ?? "").localeCompare(x.moved_on ?? "") || x.name.localeCompare(y.name));
           return (
-            <div key={s} {...drag.column(s, (id) => { if (board.features.find((f) => f.id === id)?.status !== s) onMove("feature", id, s); })}>
-              <div className="colh" style={{ ["--c" as string]: TONE_COLOR[STATUS_TONE[s]] }}>
-                <h3>{STATUS_LABEL[s]}</h3><span className="cnt">{fs.length}</span>
+            <div key={g.key} {...drag.column(g.key, (id) => { const f = board.features.find((x) => x.id === id); if (f && !g.statuses.includes(f.status)) onMove("feature", id, g.drop); })}>
+              <div className="colh" style={{ ["--c" as string]: TONE_COLOR[GROUP_TONE[g.key]] }}>
+                <h3>{g.label}</h3><span className="cnt">{fs.length}</span>
               </div>
-              {fs.length === 0 && <div className="empty">Nothing {s === "review" ? "in review" : s} right now</div>}
-              {fs.map((f) => (
-                <div key={f.id} className={`card tile${drag.dragId === f.id ? " dragging" : ""}`} {...drag.card(f.id)}>
-                  <button type="button" className="open" onClick={() => open("feature", f.id)}>
-                  <div className="t"><b>{f.name}</b>{f.client && <ClientMark name={f.client.name} src={logoSrc(f.client)} />}</div>
-                  {f.latest_update && <p>{f.latest_update}</p>}
-                  <dl className="fpeople">
-                    <dt>Product</dt>
-                    <dd>{f.productOwner ? <span className="who-line"><Avatar name={f.productOwner.name} bare /><PersonName name={f.productOwner.name} as="span" /></span> : <span className="muted">Not set</span>}</dd>
-                    <dt>Devs</dt>
-                    <dd>{f.owners.length ? <Avatars names={f.owners.map((o) => o.name)} max={4} /> : <span className="muted">None yet</span>}</dd>
-                  </dl>
-                  <div className="ft">
-                    <span className="meta"><Icon name="cal" />
-                      <span className="mt">
-                        {s === "shipped" ? (f.shipped_at ? <>Shipped <b>{shortDate(f.shipped_at)}</b></> : "Shipped") : f.eta ? <b>{shortDate(f.eta)}</b> : "No ETA"}
-                      </span>
-                    </span>
+              {fs.length === 0 && <div className="empty">Nothing here{movedOnly ? " this week" : ""}</div>}
+              {fs.map((f) => {
+                const moved = f.moved_on && f.moved_on === lastMove;
+                return (
+                  <div key={f.id} className={`card tile${drag.dragId === f.id ? " dragging" : ""}`} {...drag.card(f.id)}>
+                    <button type="button" className="open" onClick={() => open("feature", f.id)}>
+                      <div className="t"><b>{f.name}</b>{f.client && <ClientMark name={f.client.name} src={logoSrc(f.client)} />}</div>
+                      <div className="fstat">
+                        <Tag tone={STATUS_TONE[f.status]}>{STATUS_LABEL[f.status]}</Tag>
+                        {moved && (
+                          <span className="fmove">
+                            {f.prev_status && f.prev_status !== f.status
+                              ? <>from <s>{STATUS_LABEL[f.prev_status]}</s></>
+                              : <b>New this week</b>}
+                            <small>{shortDate(f.moved_on)}</small>
+                          </span>
+                        )}
+                      </div>
+                      {f.latest_update && <p>{f.latest_update}</p>}
+                      {f.productOwner || f.owners.length ? (
+                        <dl className="fpeople">
+                          <dt>Product</dt>
+                          <dd>{f.productOwner ? <span className="who-line"><Avatar name={f.productOwner.name} bare /><PersonName name={f.productOwner.name} as="span" /></span> : <span className="muted">Not set</span>}</dd>
+                          <dt>Devs</dt>
+                          <dd>{f.owners.length ? <Avatars names={f.owners.map((o) => o.name)} max={4} /> : <span className="muted">None yet</span>}</dd>
+                        </dl>
+                      ) : <p className="fnone">No owners yet</p>}
+                    </button>
+                    <MoveTo value={f.status} options={FEATURE_STATUSES} labels={STATUS_LABEL} name={f.name} onChange={(to) => onMove("feature", f.id, to)} />
                   </div>
-                  </button>
-                  <MoveTo value={f.status} options={FEATURE_STATUSES} labels={STATUS_LABEL} name={f.name} onChange={(to) => onMove("feature", f.id, to)} />
-                </div>
-              ))}
+                );
+              })}
             </div>
           );
         })}

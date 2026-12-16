@@ -630,3 +630,13 @@ button.qt{cursor:pointer}
 .who-list{display:flex;flex-wrap:wrap;gap:8px 16px}
 .fpeople .avs-tip{left:-6px;right:auto}.fpeople .avs-tip::after{left:18px;right:auto}
 @container (max-width:230px){.fpeople{padding:8px 10px;gap:6px 8px}.who-line{font-size:14px}}
+
+/* feature cards: exact tracker status, and how it moved this week */
+.fstat{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.fmove{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:13px;color:var(--ink2)}
+.fmove s{color:var(--ink3)}
+.fmove b{font-weight:700;color:var(--ink)}
+.fmove small{font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--ink3)}
+.fmove small::before{content:"· "}
+.fmove s{margin-left:2px}
+.tile p.fnone{font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--ink3)}

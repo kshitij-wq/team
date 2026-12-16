@@ -12,11 +12,18 @@ export const STAGE_LABEL: Record<Stage, string> = {
 };
 
 export const STATUS_LABEL: Record<FeatureStatus, string> = {
-  planned: "Planned",
-  building: "Building",
-  review: "In review",
-  blocked: "Blocked",
-  shipped: "Shipped",
+  not_picked: "Not picked",
+  discussion: "Needs discussion",
+  discussion_done: "Discussion done",
+  ready_dev: "Ready for dev",
+  in_progress: "In progress",
+  dev_review: "Dev review pending",
+  merged_dev: "Merged to dev",
+  ready_demo: "Ready for demo",
+  merged_demo: "Merged to demo",
+  ready_prod: "Ready for prod",
+  merged_prod: "Merged to prod",
+  on_hold: "On hold",
 };
 
 export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
@@ -62,12 +69,16 @@ export const STAGE_TONE: Record<Stage, Tone> = {
 };
 
 export const STATUS_TONE: Record<FeatureStatus, Tone> = {
-  planned: 0,
-  building: 1,
-  review: 3,
-  blocked: 5,
-  shipped: 4,
+  not_picked: 0, discussion: 0, discussion_done: 0,
+  ready_dev: 1, in_progress: 1, dev_review: 1, merged_dev: 1,
+  ready_demo: 2, merged_demo: 2,
+  ready_prod: 3,
+  merged_prod: 4,
+  on_hold: 6,
 };
+
+/** Board column colours, by group key. */
+export const GROUP_TONE: Record<string, Tone> = { pick: 0, build: 1, demo: 2, ready: 3, prod: 4, hold: 6 };
 
 export const HEALTH_TONE: Record<Health, Tone> = { good: 0, watch: 6, risk: 5 };
 

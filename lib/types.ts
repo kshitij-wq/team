@@ -2,7 +2,11 @@ export const STAGES = ["unsorted", "onboarding", "implementation", "uat", "live"
 export const HEALTHS = ["good", "watch", "risk"] as const;
 export const ROLES = ["product", "tech", "cs", "sales", "leadership", "other"] as const;
 export const PERSON_STATUSES = ["active", "blocked", "ooo"] as const;
-export const FEATURE_STATUSES = ["planned", "building", "review", "blocked", "shipped"] as const;
+/** The statuses from the weekly Product & Engineering tracker, in the order work moves through them. */
+export const FEATURE_STATUSES = [
+  "not_picked", "discussion", "discussion_done", "ready_dev", "in_progress", "dev_review", "merged_dev",
+  "ready_demo", "merged_demo", "ready_prod", "merged_prod", "on_hold",
+] as const;
 export const KINDS = ["golive", "ship", "blocker", "milestone", "update"] as const;
 export const TASK_STATUSES = ["todo", "doing", "done", "blocked"] as const;
 
@@ -11,6 +15,19 @@ export type Health = (typeof HEALTHS)[number];
 export type Role = (typeof ROLES)[number];
 export type PersonStatus = (typeof PERSON_STATUSES)[number];
 export type FeatureStatus = (typeof FEATURE_STATUSES)[number];
+
+/** Board columns for features: each groups a few tracker statuses. `drop` is the status a card gets when dragged in. */
+export const FEATURE_GROUPS: { key: string; label: string; statuses: FeatureStatus[]; drop: FeatureStatus }[] = [
+  { key: "pick", label: "To pick up", statuses: ["not_picked", "discussion", "discussion_done"], drop: "not_picked" },
+  { key: "build", label: "Building", statuses: ["ready_dev", "in_progress", "dev_review", "merged_dev"], drop: "in_progress" },
+  { key: "demo", label: "Demo", statuses: ["ready_demo", "merged_demo"], drop: "merged_demo" },
+  { key: "ready", label: "Ready for prod", statuses: ["ready_prod"], drop: "ready_prod" },
+  { key: "prod", label: "On prod", statuses: ["merged_prod"], drop: "merged_prod" },
+  { key: "hold", label: "On hold", statuses: ["on_hold"], drop: "on_hold" },
+];
+export const featureGroup = (s: FeatureStatus) => FEATURE_GROUPS.find((g) => g.statuses.includes(s)) ?? FEATURE_GROUPS[0];
+/** Being worked on: building, on demo, or waiting for prod. */
+export const inFlightFeature = (s: FeatureStatus) => ["build", "demo", "ready"].includes(featureGroup(s).key);
 export type Kind = (typeof KINDS)[number];
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 
@@ -58,6 +75,9 @@ export interface Feature {
   updated_at: string;
   /** Who owns it on the product side. Missing until the feature owner migration runs. */
   product_owner_id?: string | null;
+  /** Where it was before its last move, and the day it moved. */
+  prev_status?: FeatureStatus | null;
+  moved_on?: string | null;
 }
 
 export interface FeatureOwner {

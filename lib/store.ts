@@ -243,12 +243,13 @@ export function useRadar() {
           demo((t) => {
             const f = t.features.find((x) => x.id === id);
             if (!f || f.status === status) return t;
+            f.prev_status = f.status;
+            f.moved_on = localDate(0);
             f.status = status;
-            if (status === "shipped" && !f.shipped_at) f.shipped_at = localDate(0);
+            if (status === "merged_prod" && !f.shipped_at) f.shipped_at = localDate(0);
             f.updated_at = new Date().toISOString();
-            t.activity.unshift(systemNote(status === "shipped" ? "ship" : status === "blocked" ? "blocker" : "update",
-              status === "shipped" ? `${f.name} shipped` : status === "blocked" ? `${f.name} is blocked` : `${f.name} moved to ${STATUS_LABEL[status]}`,
-              f.client_id, id));
+            t.activity.unshift(systemNote(status === "merged_prod" ? "ship" : "update",
+              `${f.name}: ${STATUS_LABEL[f.prev_status]} → ${STATUS_LABEL[status]}`, f.client_id, id));
             return t;
           });
         },
@@ -283,10 +284,11 @@ export function useRadar() {
             t.features = prev ? t.features.map((f) => (f.id === id ? row : f)) : [...t.features, row];
             t.feature_owners = t.feature_owners.filter((o) => o.feature_id !== id).concat(input.owner_ids.map((person_id) => ({ feature_id: id, person_id })));
             if (!prev) t.activity.unshift(systemNote("update", `New feature: ${row.name} (${STATUS_LABEL[row.status]})`, row.client_id, id));
-            else if (prev.status !== row.status)
-              t.activity.unshift(systemNote(row.status === "shipped" ? "ship" : row.status === "blocked" ? "blocker" : "update",
-                row.status === "shipped" ? `${row.name} shipped` : row.status === "blocked" ? `${row.name} is blocked` : `${row.name} moved to ${STATUS_LABEL[row.status]}`,
-                row.client_id, id));
+            else if (prev.status !== row.status) {
+              Object.assign(t.features.find((f) => f.id === id) ?? {}, { prev_status: prev.status, moved_on: localDate(0) });
+              t.activity.unshift(systemNote(row.status === "merged_prod" ? "ship" : "update",
+                `${row.name}: ${STATUS_LABEL[prev.status]} → ${STATUS_LABEL[row.status]}`, row.client_id, id));
+            }
             return t;
           });
           return id;
@@ -387,7 +389,7 @@ export function useRadar() {
         const cur = current.current?.features.find((f) => f.id === id);
         if (!cur || cur.status === status) return;
         const patch: { status: FeatureStatus; shipped_at?: string } = { status };
-        if (status === "shipped" && !cur.shipped_at) patch.shipped_at = localDate(0);
+        if (status === "merged_prod" && !cur.shipped_at) patch.shipped_at = localDate(0);
         setTables((t) => (t ? { ...t, features: t.features.map((f) => (f.id === id ? { ...f, ...patch } : f)) } : t));
         const r = await sb.from("features").update(patch).eq("id", id);
         await refresh();

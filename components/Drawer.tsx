@@ -227,7 +227,8 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
               <dl className="kv">
                 <dt>Product owner</dt><dd>{f.productOwner ? <span className="who-line"><Avatar name={f.productOwner.name} /><PersonName name={f.productOwner.name} as="span" /></span> : "—"}</dd>
                 <dt>Devs</dt><dd>{f.owners.length ? <span className="who-list">{f.owners.map((o) => <span key={o.id} className="who-line"><Avatar name={o.name} /><PersonName name={o.name} as="span" /></span>)}</span> : "—"}</dd>
-                <dt>{f.status === "shipped" ? "Shipped" : "ETA"}</dt><dd>{shortDate(f.status === "shipped" ? f.shipped_at : f.eta)}</dd>
+                <dt>Status</dt><dd>{STATUS_LABEL[f.status]}{f.prev_status && f.prev_status !== f.status ? <span className="muted"> · from {STATUS_LABEL[f.prev_status]}{f.moved_on ? ` on ${shortDate(f.moved_on)}` : ""}</span> : null}</dd>
+                <dt>{f.status === "merged_prod" ? "On prod" : "ETA"}</dt><dd>{shortDate(f.status === "merged_prod" ? f.shipped_at : f.eta)}</dd>
                 <dt>Updated</dt><dd>{relativeTime(f.updated_at)}</dd>
               </dl>
             </div>
@@ -375,7 +376,7 @@ function PersonForm({ board, id, role: startRole, actions, onDone }: FormProps &
 function FeatureForm({ board, id, actions, onDone }: FormProps) {
   const f = id ? board.features.find((x) => x.id === id) : null;
   const [name, setName] = useState(f?.name ?? "");
-  const [status, setStatus] = useState<FeatureStatus>(f?.status ?? "planned");
+  const [status, setStatus] = useState<FeatureStatus>(f?.status ?? "not_picked");
   const [client, setClient] = useState(f?.client_id ?? "");
   const [eta, setEta] = useState(f?.eta ?? "");
   const [shipped, setShipped] = useState(f?.shipped_at ?? "");
@@ -393,7 +394,7 @@ function FeatureForm({ board, id, actions, onDone }: FormProps) {
     if (!name.trim()) return;
     run(() => actions.saveFeature({
       id: id ?? undefined, name: name.trim(), status, client_id: client || null, eta: eta || null,
-      shipped_at: status === "shipped" ? shipped || localDate(0) : null, latest_update: update.trim(), owner_ids: owners.filter((o) => o !== po), product_owner_id: po || null,
+      shipped_at: status === "merged_prod" ? shipped || localDate(0) : null, latest_update: update.trim(), owner_ids: owners.filter((o) => o !== po), product_owner_id: po || null,
     }), id ? "Feature saved" : "Feature added");
   };
 
@@ -411,7 +412,7 @@ function FeatureForm({ board, id, actions, onDone }: FormProps) {
       </div>
       <div className="g">
         <Field label="ETA" id="f-eta"><input className="in" id="f-eta" type="date" value={eta} onChange={(e) => setEta(e.target.value)} /></Field>
-        {status === "shipped" && <Field label="Shipped on" id="f-shipped"><input className="in" id="f-shipped" type="date" value={shipped} onChange={(e) => setShipped(e.target.value)} /></Field>}
+        {status === "merged_prod" && <Field label="Merged to prod on" id="f-shipped"><input className="in" id="f-shipped" type="date" value={shipped} onChange={(e) => setShipped(e.target.value)} /></Field>}
       </div>
       <Field label="Product owner" id="f-po">
         <select className="in" id="f-po" value={po} onChange={(e) => setPo(e.target.value)}>

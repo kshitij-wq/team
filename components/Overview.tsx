@@ -1,8 +1,9 @@
 import type { Board, ClientView, Metric } from "@/lib/types";
 import {
-  HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, KIND_TONE, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, TONE_COLOR,
+  GROUP_TONE, HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, KIND_TONE, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, TONE_COLOR,
   daysFromToday, logoSrc, parseDate, plural, relativeTime, shortDate, type Tone,
 } from "@/lib/format";
+import { FEATURE_GROUPS, FEATURE_STATUSES, inFlightFeature } from "@/lib/types";
 import { Avatar, Avatars, Empty, Icon, Logo, PersonName, Spark, Tag } from "./ui";
 import type { Opener } from "./Radar";
 
@@ -22,7 +23,7 @@ function summary(b: Board): string {
   if (soon.length) parts.push(`${listNames(soon.map((c) => c.name))} ${soon.length === 1 ? "goes" : "go"} live in the next two weeks`);
   if (risk.length) parts.push(`${listNames(risk.map((c) => c.name))} ${risk.length === 1 ? "is" : "are"} at risk`);
   const lead = parts.length ? `${parts.join("; ")}. ` : "";
-  const building = b.features.filter((f) => f.status === "building" || f.status === "review").length;
+  const building = b.features.filter((f) => inFlightFeature(f.status)).length;
   return `${lead}${plural(b.people.length, "person", "people")} across product and engineering, ${plural(building, "feature")} in flight.`;
 }
 
@@ -32,9 +33,8 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
   const live = board.clients.filter((c) => c.stage === "live");
   const progress = board.clients.filter(inFlight);
   const soon = progress.filter((c) => { const d = daysFromToday(c.go_live); return d != null && d >= 0 && d <= 30; });
-  const building = board.features.filter((f) => f.status === "building" || f.status === "review");
+  const building = board.features.filter((f) => inFlightFeature(f.status));
   const blockers =
-    board.features.filter((f) => f.status === "blocked").length +
     board.people.filter((p) => p.status === "blocked").length +
     board.clients.filter((c) => c.health === "risk").length;
 
@@ -60,8 +60,8 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
 
   const total = board.features.length || 1;
   const next = board.features
-    .filter((f) => ["building", "review", "blocked"].includes(f.status) && match(f.name, f.client?.name, f.owners.map((o) => o.name)))
-    .sort((a, b) => (a.status === "blocked" ? -1 : 0) - (b.status === "blocked" ? -1 : 0) || (parseDate(a.eta) ?? 9e15) - (parseDate(b.eta) ?? 9e15))
+    .filter((f) => inFlightFeature(f.status) && match(f.name, f.client?.name, f.owners.map((o) => o.name)))
+    .sort((a, b) => FEATURE_STATUSES.indexOf(b.status) - FEATURE_STATUSES.indexOf(a.status) || (parseDate(a.eta) ?? 9e15) - (parseDate(b.eta) ?? 9e15))
     .slice(0, 5);
 
   return (
@@ -197,16 +197,16 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
             </div>
             <div className="cb">
               <div className="stackbar">
-                {(["planned", "building", "review", "blocked", "shipped"] as const).map((s) => {
-                  const n = board.features.filter((f) => f.status === s).length;
-                  return n ? <i key={s} style={{ width: `${(n / total) * 100}%`, ["--c" as string]: TONE_COLOR[STATUS_TONE[s]] }} title={`${STATUS_LABEL[s]}: ${n}`} /> : null;
+                {FEATURE_GROUPS.map((g) => {
+                  const n = board.features.filter((f) => g.statuses.includes(f.status)).length;
+                  return n ? <i key={g.key} style={{ width: `${(n / total) * 100}%`, ["--c" as string]: TONE_COLOR[GROUP_TONE[g.key]] }} title={`${g.label}: ${n}`} /> : null;
                 })}
               </div>
               <div className="legend">
-                {(["planned", "building", "review", "blocked", "shipped"] as const).map((s) => (
-                  <div key={s}>
-                    <b>{board.features.filter((f) => f.status === s).length}</b>
-                    <span><i style={{ ["--c" as string]: TONE_COLOR[STATUS_TONE[s]] }} />{STATUS_LABEL[s]}</span>
+                {FEATURE_GROUPS.map((g) => (
+                  <div key={g.key}>
+                    <b>{board.features.filter((f) => g.statuses.includes(f.status)).length}</b>
+                    <span><i style={{ ["--c" as string]: TONE_COLOR[GROUP_TONE[g.key]] }} />{g.label}</span>
                   </div>
                 ))}
               </div>
@@ -220,7 +220,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
                         <b title={f.name}>{f.name}</b>
                         <small>{f.client?.name ?? "Platform"} · {f.owners[0]?.name ?? "Unassigned"}</small>
                       </span>
-                      {f.status === "blocked" ? <Tag tone={5}>Blocked</Tag> : <em>{f.eta ? shortDate(f.eta) : "No ETA"}</em>}
+                      <Tag tone={STATUS_TONE[f.status]}>{STATUS_LABEL[f.status]}</Tag>
                     </button>
                   ))}
                 </div>

@@ -1,4 +1,5 @@
 import { STAGE_LABEL, localDate } from "./format";
+import { inFlightFeature } from "./types";
 import type { Activity, Client, Feature, FeatureStatus, Health, Kind, Person, PersonStatus, Role, Stage, Tables, Task, TaskStatus } from "./types";
 
 /**
@@ -55,26 +56,27 @@ export function sampleTables(): Tables {
   ];
 
   const F: [string, FeatureStatus, string | null, number | null, string][] = [
-    ["Custom cost-center hierarchy", "building", "Brightline Retail", 10, "Parent-child budgets roll up; UI next."],
-    ["Bulk letter export", "building", "Northwind Logistics", 6, "PDF merge works; zip download next."],
-    ["Pay-band import validation", "review", "Helio Pharma", 2, "PR up for review."],
-    ["SAML SSO", "building", "Kestrel Bank", 7, "Okta works; Azure AD next."],
-    ["Performance bell-curve card", "review", "Cobalt Foods", 3, "Bucket edits from UAT in QA."],
-    ["Data migration toolkit", "building", "Brightline Retail", 12, "Employee and band tables migrated."],
-    ["Orbit HRIS connector", "blocked", "Orbit Insurance", null, "Waiting on API credentials from the client."],
-    ["Bulk import messaging", "shipped", null, -2, "Pending-on states now explain who to chase."],
-    ["EPF revision letters", "shipped", "Lumen Telecom", -5, "Live for Lumen."],
-    ["Budget 2x bug fix", "shipped", "Brightline Retail", -1, "Budgets no longer show double."],
-    ["Audit log v2", "planned", null, 30, "Spec agreed."],
-    ["Increment cycle analytics", "planned", "Lumen Telecom", 25, "Scoping with Lumen HR."],
-    ["Offer approval workflow", "planned", null, 40, "Discovery calls booked."],
+    ["Custom cost-center hierarchy", "in_progress", "Brightline Retail", 10, "Parent-child budgets roll up; UI next."],
+    ["Bulk letter export", "merged_dev", "Northwind Logistics", 6, "PDF merge works; zip download next."],
+    ["Pay-band import validation", "merged_demo", "Helio Pharma", 2, "PR up for review."],
+    ["SAML SSO", "in_progress", "Kestrel Bank", 7, "Okta works; Azure AD next."],
+    ["Performance bell-curve card", "ready_prod", "Cobalt Foods", 3, "Bucket edits from UAT in QA."],
+    ["Data migration toolkit", "dev_review", "Brightline Retail", 12, "Employee and band tables migrated."],
+    ["Orbit HRIS connector", "on_hold", "Orbit Insurance", null, "Waiting on API credentials from the client."],
+    ["Bulk import messaging", "merged_prod", null, -2, "Pending-on states now explain who to chase."],
+    ["EPF revision letters", "merged_prod", "Lumen Telecom", -5, "Live for Lumen."],
+    ["Budget 2x bug fix", "merged_prod", "Brightline Retail", -1, "Budgets no longer show double."],
+    ["Audit log v2", "not_picked", null, 30, "Spec agreed."],
+    ["Increment cycle analytics", "discussion", "Lumen Telecom", 25, "Scoping with Lumen HR."],
+    ["Offer approval workflow", "discussion_done", null, 40, "Discovery calls booked."],
   ];
   const features: Feature[] = F.map(([name, status, client, days, note], i) => ({
     id: `f${i + 1}`, name, status, client_id: cid(client),
-    eta: status !== "shipped" && days != null ? localDate(days) : null,
-    shipped_at: status === "shipped" && days != null ? localDate(days) : null,
+    eta: status !== "merged_prod" && days != null ? localDate(days) : null,
+    shipped_at: status === "merged_prod" && days != null ? localDate(days) : null,
     latest_update: note, updated_at: stamp,
     product_owner_id: pid(["Meera Iyer", "Ishita Rao", "Priya Kulkarni"][i % 3]),
+    ...(i % 3 === 0 ? { prev_status: (["not_picked", "in_progress", "merged_dev", "merged_demo"] as const)[i % 4], moved_on: localDate(-1) } : {}),
   }));
   const fid = (name: string | null) => (name ? features.find((f) => f.name === name)?.id ?? null : null);
 
@@ -165,9 +167,8 @@ export function countToday(t: Tables) {
     day: localDate(0),
     live: t.clients.filter((c) => c.stage === "live").length,
     impl: t.clients.filter((c) => ["onboarding", "implementation", "uat"].includes(c.stage)).length,
-    building: t.features.filter((f) => f.status === "building" || f.status === "review").length,
+    building: t.features.filter((f) => inFlightFeature(f.status)).length,
     blockers:
-      t.features.filter((f) => f.status === "blocked").length +
       t.people.filter((p) => p.status === "blocked").length +
       t.clients.filter((c) => c.health === "risk").length,
   };

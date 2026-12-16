@@ -113,7 +113,7 @@ export default function Radar() {
   };
 
   const counts = board
-    ? { list: board.clients.length, people: board.people.length, features: board.features.filter((f) => f.status !== "shipped").length }
+    ? { list: board.clients.length, people: board.people.length, features: board.features.filter((f) => f.status !== "merged_prod").length }
     : { list: 0, people: 0, features: 0 };
 
   let status = "Loading";
