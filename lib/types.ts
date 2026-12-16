@@ -1,4 +1,4 @@
-export const STAGES = ["onboarding", "implementation", "uat", "live", "paused", "churned"] as const;
+export const STAGES = ["unsorted", "onboarding", "implementation", "uat", "live", "paused", "churned"] as const;
 export const HEALTHS = ["good", "watch", "risk"] as const;
 export const ROLES = ["product", "tech", "cs", "sales", "leadership", "other"] as const;
 export const PERSON_STATUSES = ["active", "blocked", "ooo"] as const;

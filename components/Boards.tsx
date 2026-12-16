@@ -85,13 +85,13 @@ function Search({ q, onSearch, label }: { q: string; onSearch: (v: string) => vo
 export function Clients({ board, q, match, open, onSearch, onMove }: { board: Board; q: string; match: Match; open: Opener; onSearch: (v: string) => void; onMove: Mover }) {
   const drag = useDrag();
   const list = board.clients.filter((c) => match(c.name, c.team.map((p) => p.name), c.latest_update, STAGE_LABEL[c.stage]));
-  const cols = (["onboarding", "implementation", "uat", "live", "paused", "churned"] as const).filter(
+  const cols = (["unsorted", "onboarding", "implementation", "uat", "live", "paused", "churned"] as const).filter(
     (s) => !["paused", "churned"].includes(s) || list.some((c) => c.stage === s),
   );
   return (
     <>
       <PageHead label="Pipeline" title="Clients."
-        sub={`${board.clients.filter((c) => c.stage === "live").length} live, ${board.clients.filter((c) => ["onboarding", "implementation", "uat"].includes(c.stage)).length} in progress, ${board.clients.filter((c) => c.health === "risk").length} at risk`}>
+        sub={`${board.clients.filter((c) => c.stage === "unsorted").length} to sort, ${board.clients.filter((c) => c.stage === "live").length} live, ${board.clients.filter((c) => ["onboarding", "implementation", "uat"].includes(c.stage)).length} in progress, ${board.clients.filter((c) => c.health === "risk").length} at risk`}>
         <Search q={q} onSearch={onSearch} label="Search clients" />
         <button type="button" className="btn pri addbtn" onClick={() => open("client", null)}><Icon name="plus" />Add client</button>
       </PageHead>
@@ -107,7 +107,7 @@ export function Clients({ board, q, match, open, onSearch, onMove }: { board: Bo
                 <div className="colh" style={{ ["--c" as string]: TONE_COLOR[STAGE_TONE[s]] }}>
                   <h3>{STAGE_LABEL[s]}</h3><span className="cnt">{cs.length}</span>
                 </div>
-                {cs.length === 0 && <div className="empty">No clients in {STAGE_LABEL[s].toLowerCase()}</div>}
+                {cs.length === 0 && <div className="empty">{s === "unsorted" ? "All clients are sorted" : `No clients in ${STAGE_LABEL[s].toLowerCase()}`}</div>}
                 {cs.map((c) => {
                   const d = daysFromToday(c.go_live);
                   const open_ = c.features.filter((f) => f.status !== "shipped").length;

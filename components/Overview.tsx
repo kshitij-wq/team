@@ -7,7 +7,7 @@ import { Avatar, Avatars, Empty, Icon, Logo, Spark, Tag } from "./ui";
 import type { Opener } from "./Radar";
 
 const inFlight = (c: ClientView) => c.stage === "onboarding" || c.stage === "implementation" || c.stage === "uat";
-const STAGE_ORDER = ["uat", "implementation", "onboarding", "live", "paused", "churned"];
+const STAGE_ORDER = ["uat", "implementation", "onboarding", "live", "unsorted", "paused", "churned"];
 
 function listNames(names: string[]): string {
   if (names.length <= 1) return names.join("");

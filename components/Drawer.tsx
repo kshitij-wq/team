@@ -259,7 +259,7 @@ type FormProps = { board: Board; id: string | null; actions: RadarActions; onDon
 function ClientForm({ board, id, actions, onDone }: FormProps) {
   const c = id ? board.clients.find((x) => x.id === id) : null;
   const [name, setName] = useState(c?.name ?? "");
-  const [stage, setStage] = useState<Stage>(c?.stage ?? "onboarding");
+  const [stage, setStage] = useState<Stage>(c?.stage ?? "unsorted");
   const [health, setHealth] = useState<Health>(c?.health ?? "good");
   const [goLive, setGoLive] = useState(c?.go_live ?? "");
   const [owner, setOwner] = useState(c?.product_owner_id ?? "");

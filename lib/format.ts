@@ -1,6 +1,7 @@
 import type { FeatureStatus, Health, Kind, Role, Stage } from "./types";
 
 export const STAGE_LABEL: Record<Stage, string> = {
+  unsorted: "Clients",
   onboarding: "Onboarding",
   implementation: "Implementation",
   uat: "UAT",
@@ -43,6 +44,7 @@ export const KIND_LABEL: Record<Kind, string> = {
 export type Tone = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export const STAGE_TONE: Record<Stage, Tone> = {
+  unsorted: 0,
   onboarding: 1,
   implementation: 2,
   uat: 3,
