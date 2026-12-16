@@ -53,8 +53,8 @@ function Row({ c, board, save, open }: { c: ClientView; board: Board; save: Save
       <label className="lab" data-l={c.stage === "live" ? "Went live" : "Go-live"}>
         <SaveOnBlur type="date" value={c.go_live ?? ""} label={`Go-live date for ${c.name}`} onSave={(v) => save(c.id, { go_live: v || null })} />
       </label>
-      <label className="lab" data-l="Product owner">
-        <select className="cell" value={c.product_owner_id ?? ""} aria-label={`Product owner for ${c.name}`}
+      <label className="lab" data-l="Implementation owner">
+        <select className="cell" value={c.product_owner_id ?? ""} aria-label={`Implementation owner for ${c.name}`}
           onChange={(e) => save(c.id, { product_owner_id: e.target.value || null })}>
           <option value="">No one yet</option>
           {board.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -102,7 +102,7 @@ export function ClientList({ board, q, match, open, onSearch, save }: {
 
       <div className="card ltbl">
         <div className="lr th">
-          <span>Client</span><span>Stage</span><span>Health</span><span>Go-live</span><span>Product owner</span>
+          <span>Client</span><span>Stage</span><span>Health</span><span>Go-live</span><span>Implementation owner</span>
         </div>
         {list.length === 0 && <div className="cb"><div className="empty">{q ? "No clients match your search." : "No clients in this stage."}</div></div>}
         {list.map((c) => <Row key={c.id} c={c} board={board} save={save} open={open} />)}

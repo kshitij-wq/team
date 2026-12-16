@@ -152,8 +152,8 @@ export function timelineEvents(
     } else if (c?.field === "owner") {
       out.push({
         ...base, group: "stage", tone: 2, badge: "Owner",
-        title: c.new ? `${c.new} is now the product owner` : "No product owner now",
-        change: { label: "Product owner", from: c.old, to: c.new ?? "No one" }, source: "Client details",
+        title: c.new ? `${c.new} is now the implementation owner` : "No implementation owner now",
+        change: { label: "Implementation owner", from: c.old, to: c.new ?? "No one" }, source: "Client details",
       });
     } else if (a.source !== "system") {
       const p = a.person_id ? person.get(a.person_id) : null;

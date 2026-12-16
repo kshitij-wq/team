@@ -120,7 +120,7 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
                 <h4>Details</h4>
                 <dl className="kv">
                   <dt>Go-live</dt><dd>{shortDate(c.go_live)}</dd>
-                  <dt>Product</dt><dd>{c.productOwner?.name ?? "—"}</dd>
+                  <dt>Owner</dt><dd>{c.productOwner?.name ?? "—"}</dd>
                   <dt>Team</dt><dd>{c.team.length ? <Avatars names={c.team.map((p) => p.name)} max={8} /> : "—"}</dd>
                   <dt>Updated</dt><dd>{relativeTime(c.updated_at)}</dd>
                 </dl>
@@ -313,7 +313,7 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
       </div>
       <div className="g">
         <Field label={stage === "live" ? "Went live on" : "Go-live date"} id="f-golive"><input className="in" id="f-golive" type="date" value={goLive} onChange={(e) => setGoLive(e.target.value)} /></Field>
-        <Field label="Product owner" id="f-owner">
+        <Field label="Implementation owner" id="f-owner">
           <select className="in" id="f-owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
             <option value="">No one yet</option>
             {board.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -363,7 +363,7 @@ function PersonForm({ board, id, role: startRole, actions, onDone }: FormProps &
       <Field label="Current focus" id="f-focus"><input className="in" id="f-focus" maxLength={200} value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="What they're on this week" /></Field>
       <div className="field"><label>Clients they work on</label>
         <Picks label="Clients" options={board.clients.filter((c) => !owned.has(c.id))} value={clients} onChange={setClients} />
-        {owned.size > 0 && <p className="note">Also product owner for {board.clients.filter((c) => owned.has(c.id)).map((c) => c.name).join(", ")}. Change that on the client.</p>}
+        {owned.size > 0 && <p className="note">Also implementation owner for {board.clients.filter((c) => owned.has(c.id)).map((c) => c.name).join(", ")}. Change that on the client.</p>}
       </div>
       <Actions busy={busy} err={err} isNew={!id} saveLabel={id ? "Save changes" : "Add person"} what="person"
         onDelete={id ? () => run(() => actions.deletePerson(id), "Person removed") : undefined} />
