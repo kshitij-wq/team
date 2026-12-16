@@ -133,10 +133,10 @@ export default function Radar() {
           <a className="brand" href="#overview">
             <svg viewBox="0 0 100 100" aria-hidden="true">
               <defs><clipPath id="lc"><circle cx="38" cy="65" r="24" /></clipPath></defs>
-              <rect width="100" height="100" rx="22" fill="#10223C" />
+              <rect width="100" height="100" rx="22" fill="#fff" />
               <circle cx="38" cy="65" r="24" fill="#F0B941" />
               <path d="M45 11H85V38A20 20 0 0 1 45 38Z" fill="#EB6632" />
-              <path d="M45 11H85V38A20 20 0 0 1 45 38Z" fill="#fff" clipPath="url(#lc)" />
+              <path d="M45 11H85V38A20 20 0 0 1 45 38Z" fill="#10223C" clipPath="url(#lc)" />
             </svg>
             Lineup
           </a>
