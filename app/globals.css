@@ -225,7 +225,6 @@ main{padding:0 0 96px}
 .colh::before{content:"";width:10px;height:10px;background:var(--c,var(--ink3))}
 .colh.g::before{background:var(--line2)}
 .tile{padding:18px;text-align:left;width:100%;color:var(--ink);cursor:pointer;display:grid;gap:12px;transition:border-color .15s ease,transform 160ms var(--ease)}
-.tile:active{transform:scale(.985)}
 .tile .t{display:flex;align-items:center;gap:12px}
 .tile .t b{flex:1;min-width:0;font-weight:600;font-size:17px;line-height:1.25}
 .tile p{font-size:15px;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -369,3 +368,13 @@ main{padding:0 0 96px}
 select.in[multiple]{height:auto;min-height:44px}
 @media (hover:hover) and (pointer:fine){.pick:hover:not([aria-pressed=true]){border-color:var(--ink);color:var(--ink)}.evx:hover{color:var(--coralink)}.btn.danger:hover{background:var(--coral);border-color:var(--coral);color:#10223c}}
 a.kpi{display:block;color:var(--bandink)}
+.tile{cursor:default}
+.tile[draggable=true]{cursor:grab}
+.tile.dragging{opacity:.45}
+.tile .open{display:grid;gap:12px;width:100%;padding:0;margin:0;background:none;border:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.move{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--line);font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--ink3);cursor:default}
+.move select{appearance:none;min-height:36px;min-width:0;flex:0 1 auto;padding:0 30px 0 10px;border:1px solid var(--line2);border-radius:3px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2366728a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center/14px;font:14px var(--sans);text-transform:none;color:var(--ink);cursor:pointer}
+.move select:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--lime)}
+.col{border-radius:6px;transition:background-color .15s ease}
+.col.drop{background:var(--sunk);outline:2px dashed var(--ink3);outline-offset:6px}
+@media (hover:hover) and (pointer:fine){.move select:hover{border-color:var(--ink)}}

@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { deriveBoard } from "./derive";
-import { STAGE_LABEL, STATUS_LABEL } from "./format";
+import { STAGE_LABEL, STATUS_LABEL, localDate } from "./format";
 import { sampleTables } from "./sample";
 import { getSupabase } from "./supabase";
-import type { Activity, ActivityInput, ClientInput, FeatureInput, Kind, PersonInput, Tables } from "./types";
+import type { Activity, ActivityInput, ClientInput, FeatureInput, FeatureStatus, Kind, PersonInput, Stage, Tables } from "./types";
 
 export type Mode = "demo" | "live";
 export type LoadState = "loading" | "ready" | "error";
@@ -14,6 +14,8 @@ export type LoadState = "loading" | "ready" | "error";
 export interface RadarActions {
   saveClient(input: ClientInput): Promise<string>;
   deleteClient(id: string): Promise<void>;
+  moveClient(id: string, stage: Stage): Promise<void>;
+  moveFeature(id: string, status: FeatureStatus): Promise<void>;
   savePerson(input: PersonInput): Promise<string>;
   deletePerson(id: string): Promise<void>;
   saveFeature(input: FeatureInput): Promise<string>;
@@ -149,6 +151,31 @@ export function useRadar() {
           });
           return id;
         },
+        async moveClient(id, stage) {
+          demo((t) => {
+            const c = t.clients.find((x) => x.id === id);
+            if (!c || c.stage === stage) return t;
+            c.stage = stage;
+            if (stage === "live" && !c.go_live) c.go_live = localDate(0);
+            c.updated_at = new Date().toISOString();
+            t.activity.unshift(systemNote(stage === "live" ? "golive" : "milestone",
+              stage === "live" ? `${c.name} went live` : `${c.name} moved to ${STAGE_LABEL[stage]}`, id));
+            return t;
+          });
+        },
+        async moveFeature(id, status) {
+          demo((t) => {
+            const f = t.features.find((x) => x.id === id);
+            if (!f || f.status === status) return t;
+            f.status = status;
+            if (status === "shipped" && !f.shipped_at) f.shipped_at = localDate(0);
+            f.updated_at = new Date().toISOString();
+            t.activity.unshift(systemNote(status === "shipped" ? "ship" : status === "blocked" ? "blocker" : "update",
+              status === "shipped" ? `${f.name} shipped` : status === "blocked" ? `${f.name} is blocked` : `${f.name} moved to ${STATUS_LABEL[status]}`,
+              f.client_id, id));
+            return t;
+          });
+        },
         async deleteClient(id) {
           demo((t) => ({ ...t, clients: t.clients.filter((c) => c.id !== id), client_people: t.client_people.filter((m) => m.client_id !== id),
             features: t.features.map((f) => (f.client_id === id ? { ...f, client_id: null } : f)) }));
@@ -225,6 +252,27 @@ export function useRadar() {
           input.team_ids.filter((p) => p !== input.product_owner_id).map((person_id) => ({ client_id: id as string, person_id })));
         await refresh();
         return id;
+      },
+      async moveClient(id, stage) {
+        const cur = current.current?.clients.find((c) => c.id === id);
+        if (!cur || cur.stage === stage) return;
+        const patch: { stage: Stage; go_live?: string } = { stage };
+        if (stage === "live" && !cur.go_live) patch.go_live = localDate(0);
+        // Show the move at once; the refresh below confirms it (or puts it back).
+        setTables((t) => (t ? { ...t, clients: t.clients.map((c) => (c.id === id ? { ...c, ...patch } : c)) } : t));
+        const r = await sb.from("clients").update(patch).eq("id", id);
+        await refresh();
+        if (r.error) throw friendly(r.error, "client");
+      },
+      async moveFeature(id, status) {
+        const cur = current.current?.features.find((f) => f.id === id);
+        if (!cur || cur.status === status) return;
+        const patch: { status: FeatureStatus; shipped_at?: string } = { status };
+        if (status === "shipped" && !cur.shipped_at) patch.shipped_at = localDate(0);
+        setTables((t) => (t ? { ...t, features: t.features.map((f) => (f.id === id ? { ...f, ...patch } : f)) } : t));
+        const r = await sb.from("features").update(patch).eq("id", id);
+        await refresh();
+        if (r.error) throw friendly(r.error, "feature");
       },
       async deleteClient(id) {
         const r = await sb.from("clients").delete().eq("id", id);

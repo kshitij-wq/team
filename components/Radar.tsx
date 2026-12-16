@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRadar } from "@/lib/store";
-import { relativeTime } from "@/lib/format";
+import { STAGE_LABEL, STATUS_LABEL, relativeTime } from "@/lib/format";
+import type { FeatureStatus, Stage } from "@/lib/types";
 import { Overview } from "./Overview";
 import { Clients, Features, People } from "./Boards";
 import { Drawer, type Panel } from "./Drawer";
@@ -68,6 +69,18 @@ export default function Radar() {
     [term],
   );
   const open: Opener = (kind, id) => setPanel({ kind, id });
+
+  const move = async (kind: "client" | "feature", id: string, to: string) => {
+    const name = kind === "client" ? board?.clients.find((c) => c.id === id)?.name : board?.features.find((f) => f.id === id)?.name;
+    const label = kind === "client" ? STAGE_LABEL[to as Stage] : STATUS_LABEL[to as FeatureStatus];
+    try {
+      if (kind === "client") await actions.moveClient(id, to as Stage);
+      else await actions.moveFeature(id, to as FeatureStatus);
+      setToast({ msg: `${name ?? "Moved"} → ${label}` });
+    } catch (e) {
+      setToast({ msg: e instanceof Error ? e.message : "Couldn't move it. Try again.", err: true });
+    }
+  };
 
   const counts = board
     ? { clients: board.clients.length, people: board.people.length, features: board.features.filter((f) => f.status !== "shipped").length }
@@ -138,9 +151,9 @@ export default function Radar() {
           {board && view === "overview" && (
             <Overview board={board} q={q} match={match} open={open} onSearch={setQ} onPost={() => setPanel({ kind: "update", id: null })} />
           )}
-          {board && view === "clients" && <Clients board={board} q={q} match={match} open={open} onSearch={setQ} />}
+          {board && view === "clients" && <Clients board={board} q={q} match={match} open={open} onSearch={setQ} onMove={move} />}
           {board && view === "people" && <People board={board} q={q} match={match} open={open} onSearch={setQ} />}
-          {board && view === "features" && <Features board={board} q={q} match={match} open={open} onSearch={setQ} />}
+          {board && view === "features" && <Features board={board} q={q} match={match} open={open} onSearch={setQ} onMove={move} />}
         </div>
       </main>
 

@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from "react";
+import type React from "react";
 import type { Board, Role } from "@/lib/types";
+import { FEATURE_STATUSES, STAGES } from "@/lib/types";
 import {
   HEALTH_LABEL, HEALTH_TONE, ROLE_LABEL, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, TONE_COLOR,
   daysFromToday, parseDate, shortDate,
@@ -8,6 +10,59 @@ import { Avatar, Avatars, Icon, Logo, Square, Tag } from "./ui";
 import type { Opener } from "./Radar";
 
 type Match = (...xs: unknown[]) => boolean;
+export type Mover = (kind: "client" | "feature", id: string, to: string) => void;
+
+/** A small "Move to" menu on each card; works with touch and keyboard, where dragging doesn't. */
+function MoveTo<T extends string>({ value, options, labels, name, onChange }: {
+  value: T; options: readonly T[]; labels: Record<T, string>; name: string; onChange: (v: T) => void;
+}) {
+  return (
+    <label className="move">
+      <span>Move to</span>
+      <select value={value} aria-label={`Move ${name} to`} onChange={(e) => onChange(e.target.value as T)}>
+        {options.map((o) => <option key={o} value={o}>{labels[o]}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/** Drag state shared by a board: which card is moving and which column it is over. */
+function useDrag() {
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const column = (key: string, onDrop: (id: string) => void) => ({
+    className: `col${over === key ? " drop" : ""}`,
+    onDragOver: (e: React.DragEvent) => {
+      if (!dragId) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      if (over !== key) setOver(key);
+    },
+    onDragLeave: (e: React.DragEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver((o) => (o === key ? null : o));
+    },
+    onDrop: (e: React.DragEvent) => {
+      e.preventDefault();
+      const id = dragId;
+      setDragId(null);
+      setOver(null);
+      if (id) onDrop(id);
+    },
+  });
+  const card = (id: string) => ({
+    draggable: true,
+    onDragStart: (e: React.DragEvent) => {
+      e.dataTransfer.setData("text/plain", id);
+      e.dataTransfer.effectAllowed = "move";
+      setDragId(id);
+    },
+    onDragEnd: () => {
+      setDragId(null);
+      setOver(null);
+    },
+  });
+  return { dragId, column, card };
+}
 
 function PageHead({ label, title, sub, children }: { label: string; title: string; sub: string; children?: ReactNode }) {
   return (
@@ -27,7 +82,8 @@ function Search({ q, onSearch, label }: { q: string; onSearch: (v: string) => vo
   );
 }
 
-export function Clients({ board, q, match, open, onSearch }: { board: Board; q: string; match: Match; open: Opener; onSearch: (v: string) => void }) {
+export function Clients({ board, q, match, open, onSearch, onMove }: { board: Board; q: string; match: Match; open: Opener; onSearch: (v: string) => void; onMove: Mover }) {
+  const drag = useDrag();
   const list = board.clients.filter((c) => match(c.name, c.team.map((p) => p.name), c.latest_update, STAGE_LABEL[c.stage]));
   const cols = (["onboarding", "implementation", "uat", "live", "paused", "churned"] as const).filter(
     (s) => !["paused", "churned"].includes(s) || list.some((c) => c.stage === s),
@@ -47,7 +103,7 @@ export function Clients({ board, q, match, open, onSearch }: { board: Board; q: 
           {cols.map((s) => {
             const cs = list.filter((c) => c.stage === s).sort((a, b) => (parseDate(a.go_live) ?? 9e15) - (parseDate(b.go_live) ?? 9e15));
             return (
-              <div key={s} className="col">
+              <div key={s} {...drag.column(s, (id) => { if (board.clients.find((c) => c.id === id)?.stage !== s) onMove("client", id, s); })}>
                 <div className="colh" style={{ ["--c" as string]: TONE_COLOR[STAGE_TONE[s]] }}>
                   <h3>{STAGE_LABEL[s]}</h3><span className="cnt">{cs.length}</span>
                 </div>
@@ -56,7 +112,8 @@ export function Clients({ board, q, match, open, onSearch }: { board: Board; q: 
                   const d = daysFromToday(c.go_live);
                   const open_ = c.features.filter((f) => f.status !== "shipped").length;
                   return (
-                    <button key={c.id} type="button" className="card tile" onClick={() => open("client", c.id)}>
+                    <div key={c.id} className={`card tile${drag.dragId === c.id ? " dragging" : ""}`} {...drag.card(c.id)}>
+                      <button type="button" className="open" onClick={() => open("client", c.id)}>
                       <div className="t">
                         <Logo name={c.name} /><b>{c.name}</b>
                         {c.health !== "good" && <Tag tone={HEALTH_TONE[c.health]}>{HEALTH_LABEL[c.health]}</Tag>}
@@ -71,7 +128,9 @@ export function Clients({ board, q, match, open, onSearch }: { board: Board; q: 
                         </span>
                         <Avatars names={c.team.map((p) => p.name)} max={3} />
                       </div>
-                    </button>
+                      </button>
+                      <MoveTo value={c.stage} options={STAGES} labels={STAGE_LABEL} name={c.name} onChange={(to) => onMove("client", c.id, to)} />
+                    </div>
                   );
                 })}
               </div>
@@ -145,7 +204,8 @@ export function People({ board, q, match, open, onSearch }: { board: Board; q: s
   );
 }
 
-export function Features({ board, q, match, open, onSearch }: { board: Board; q: string; match: Match; open: Opener; onSearch: (v: string) => void }) {
+export function Features({ board, q, match, open, onSearch, onMove }: { board: Board; q: string; match: Match; open: Opener; onSearch: (v: string) => void; onMove: Mover }) {
+  const drag = useDrag();
   const list = board.features.filter((f) => match(f.name, f.client?.name, f.owners.map((o) => o.name), f.latest_update));
   const count = (s: string) => board.features.filter((f) => f.status === s).length;
   return (
@@ -159,13 +219,14 @@ export function Features({ board, q, match, open, onSearch }: { board: Board; q:
         {(["planned", "building", "review", "blocked", "shipped"] as const).map((s) => {
           const fs = list.filter((f) => f.status === s);
           return (
-            <div key={s} className="col">
+            <div key={s} {...drag.column(s, (id) => { if (board.features.find((f) => f.id === id)?.status !== s) onMove("feature", id, s); })}>
               <div className="colh" style={{ ["--c" as string]: TONE_COLOR[STATUS_TONE[s]] }}>
                 <h3>{STATUS_LABEL[s]}</h3><span className="cnt">{fs.length}</span>
               </div>
               {fs.length === 0 && <div className="empty">Nothing {s === "review" ? "in review" : s} right now</div>}
               {fs.map((f) => (
-                <button key={f.id} type="button" className="card tile" onClick={() => open("feature", f.id)}>
+                <div key={f.id} className={`card tile${drag.dragId === f.id ? " dragging" : ""}`} {...drag.card(f.id)}>
+                  <button type="button" className="open" onClick={() => open("feature", f.id)}>
                   <div className="t"><b>{f.name}</b></div>
                   {f.client && <span className="ctag"><Square /><span>{f.client.name}</span></span>}
                   {f.latest_update && <p>{f.latest_update}</p>}
@@ -177,7 +238,9 @@ export function Features({ board, q, match, open, onSearch }: { board: Board; q:
                     </span>
                     <Avatars names={f.owners.map((o) => o.name)} max={3} />
                   </div>
-                </button>
+                  </button>
+                  <MoveTo value={f.status} options={FEATURE_STATUSES} labels={STATUS_LABEL} name={f.name} onChange={(to) => onMove("feature", f.id, to)} />
+                </div>
               ))}
             </div>
           );
