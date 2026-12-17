@@ -91,7 +91,6 @@ const GROUPS: { key: string; label: string; roles: Role[] | null; role?: Role }[
   { key: "sales", label: "Sales & marketing", roles: ["sales"], role: "sales" },
   { key: "operations", label: "Operations", roles: ["operations"], role: "operations" },
   { key: "leadership", label: "Leadership", roles: ["leadership"], role: "leadership" },
-  { key: "other", label: "Other", roles: ["other"], role: "other" },
 ];
 
 type DatePreset = "today" | "yesterday" | "7d" | "30d" | "month" | "all" | "custom";
