@@ -41,7 +41,6 @@ function SaveOnBlur({ value, onSave, type = "text", label, placeholder, maxLengt
 function Row({ c, board, save, open, kids = 0, expanded, onToggle, sub }: {
   c: ClientView; board: Board; save: Saver; open: Opener; kids?: number; expanded?: boolean; onToggle?: () => void; sub?: boolean;
 }) {
-  const team = c.team.length ? `${c.team.length} on the team` : "No team yet";
   return (
     <div className={`lr${sub ? " sub" : ""}`}>
       <div className="lr-first">
@@ -51,7 +50,7 @@ function Row({ c, board, save, open, kids = 0, expanded, onToggle, sub }: {
         )}
         <button type="button" className="nm lr-name" onClick={() => open("client", c.id)} title="Open details">
           <Logo name={c.name} src={logoSrc(c)} />
-          <span><b title={c.name}>{c.name}</b><small>{kids > 0 ? `${kids} sub-clients · ${team}` : team}</small></span>
+          <span><b title={c.name}>{c.name}</b>{kids > 0 && <small>{kids} sub-clients</small>}</span>
         </button>
       </div>
       <button type="button" className="lab lr-prods" data-l="Products" onClick={() => open("client", c.id)}
