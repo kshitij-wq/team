@@ -1,99 +1,85 @@
 import { useState, type CSSProperties } from "react";
 import type { ClientView } from "@/lib/types";
 import { isLiveStage } from "@/lib/types";
-import { HEALTH_LABEL, HEALTH_TONE, MONTH_COLORS, STAGE_LABEL, STAGE_TONE, localDate, logoSrc, shortDate } from "@/lib/format";
+import { HEALTH_LABEL, HEALTH_TONE, MONTH_COLORS, STAGE_LABEL, STAGE_TONE, cycleMonths, localDate, logoSrc, shortDate } from "@/lib/format";
 import { Empty, Icon, Logo, Tag } from "./ui";
 import type { Opener } from "./Radar";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const ym = (y: number, m: number) => `${y}-${String(m + 1).padStart(2, "0")}`;
-const byDate = (a: ClientView, b: ClientView) => (a.go_live ?? "").localeCompare(b.go_live ?? "") || a.name.localeCompare(b.name);
-const utc = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)));
 
-/** A span of time on a track: where a date sits in it (%), and the labels along the bottom. */
-type Span = { weeks?: boolean; from: number; to: number; lines: number[]; ticks: { at: number; label: string; short?: string; sub?: string; color: string; now?: boolean }[] };
-const pct = (s: Span, d: string) => ((utc(d) + 43_200_000 - s.from) / (s.to - s.from)) * 100; // the middle of the day
-
-function yearSpan(y: number, today: string): Span {
-  const from = Date.UTC(y, 0, 1), to = Date.UTC(y + 1, 0, 1), now = today.startsWith(`${y}-`) ? Number(today.slice(5, 7)) - 1 : -1;
-  const lines = MONTHS.slice(1).map((_, i) => ((Date.UTC(y, i + 1, 1) - from) / (to - from)) * 100);
-  return { from, to, lines, ticks: MONTHS.map((label, m) => ({ at: ((Date.UTC(y, m, 1) - from + (Date.UTC(y, m + 1, 1) - Date.UTC(y, m, 1)) / 2) / (to - from)) * 100, label, color: MONTH_COLORS[m], now: m === now })) };
+/**
+ * When a client goes live, as month marks: its go-live date if it has one (that day), otherwise its cycle month(s)
+ * ("May & October" gives two). Most live clients have a cycle month but no go-live date.
+ */
+type Mark = { m: number; day?: number; date?: string };
+function marks(c: ClientView): Mark[] {
+  if (c.go_live) return [{ m: Number(c.go_live.slice(5, 7)) - 1, day: Number(c.go_live.slice(8, 10)), date: c.go_live }];
+  return cycleMonths(c.cycle_month).map((m) => ({ m }));
 }
-
-/** A month split into weeks of 7 days: 1–7, 8–14, 15–21, 22–28, 29–end. */
-function monthSpan(y: number, m: number, today: string): Span {
-  const from = Date.UTC(y, m, 1), to = Date.UTC(y, m + 1, 1), days = (to - from) / 86_400_000;
-  const nowDay = today.startsWith(ym(y, m)) ? Number(today.slice(8, 10)) : 0;
-  const ticks = [], lines = [];
-  for (let start = 1, w = 1; start <= days; start += 7, w++) {
-    if (start > 1) lines.push(((start - 1) / days) * 100);
-    const end = Math.min(start + 6, days);
-    ticks.push({ at: (((start - 1 + end) / 2) / days) * 100, label: `Week ${w}`, short: `W${w}`, sub: `${start}–${end}`, color: MONTH_COLORS[m], now: nowDay >= start && nowDay <= end });
-  }
-  return { weeks: true, from, to, lines, ticks };
-}
+const firstMonth = (c: ClientView) => Math.min(...marks(c).map((k) => k.m + (k.day ?? 0) / 32), 99);
+const label = (k: Mark, year: number) => (k.date ? `${shortDate(k.date)}${k.date.startsWith(`${year}-`) ? "" : ` ${k.date.slice(0, 4)}`}` : MONTHS[k.m]);
+const daysIn = (m: number, y: number) => new Date(y, m + 1, 0).getDate();
 
 /** "Live" for clients in Cycle live or Bonus cycle, otherwise the stage they're in on the way. */
 const StateTag = ({ c }: { c: ClientView }) =>
   isLiveStage(c.stage) ? <Tag tone={4}>Live</Tag> : <Tag tone={STAGE_TONE[c.stage]}>{STAGE_LABEL[c.stage]}</Tag>;
 
 /**
- * Go-lives by go-live date, for clients live now and clients on their way (Onboarding to Prod refresh).
- * Annual: a chart of the year by month, then the list. Monthly: a chart of the month by week, then the list.
+ * Go-lives for clients live now and on their way. Annual: every client on a Jan-Dec track, marked in the month
+ * it goes live. Monthly: that month's cohort, on a track by week, then the list.
  */
 export function GoLives({ clients, open, q }: { clients: ClientView[]; open: Opener; q: string }) {
   const today = localDate(0);
-  const thisYear = Number(today.slice(0, 4)), thisMonth = Number(today.slice(5, 7)) - 1;
+  const year = Number(today.slice(0, 4)), thisMonth = Number(today.slice(5, 7)) - 1;
   const [mode, setMode] = useState<"year" | "month">("year");
-  const [year, setYear] = useState(thisYear);
-  const [at, setAt] = useState({ y: thisYear, m: thisMonth });
-  const stepMonth = (d: number) => setAt(({ y, m }) => { const t = y * 12 + m + d; return { y: Math.floor(t / 12), m: ((t % 12) + 12) % 12 }; });
-  const isNow = mode === "year" ? year === thisYear : at.y === thisYear && at.m === thisMonth;
-
-  const prefix = mode === "year" ? `${year}-` : ym(at.y, at.m);
-  const shown = clients.filter((c) => c.go_live?.startsWith(prefix)).sort(byDate);
-  const span = mode === "year" ? yearSpan(year, today) : monthSpan(at.y, at.m, today);
-  const period = mode === "year" ? String(year) : `${MONTH_NAMES[at.m]} ${at.y}`;
-  const undated = clients.filter((c) => !c.go_live && isLiveStage(c.stage)).sort((a, b) => a.name.localeCompare(b.name));
-  const liveN = shown.filter((c) => isLiveStage(c.stage)).length;
+  const [m, setM] = useState(thisMonth);
+  const placed = clients.filter((c) => marks(c).length).sort((a, b) => firstMonth(a) - firstMonth(b) || a.name.localeCompare(b.name));
+  const unplaced = clients.filter((c) => !marks(c).length).sort((a, b) => a.name.localeCompare(b.name));
+  const cohort = placed.filter((c) => marks(c).some((k) => k.m === m));
+  const rows = mode === "year" ? placed : cohort;
+  const liveN = rows.filter((c) => isLiveStage(c.stage)).length;
+  const where = mode === "year" ? "the year" : MONTH_NAMES[m];
 
   return (
     <>
       <div className="gl2-bar">
         <div className="seg sm" role="group" aria-label="Go-lives view">
-          <button type="button" aria-pressed={mode === "year"} onClick={() => { setMode("year"); setYear(thisYear); }}>Annual</button>
-          <button type="button" aria-pressed={mode === "month"} onClick={() => { setMode("month"); setAt({ y: thisYear, m: thisMonth }); }}>Monthly</button>
+          <button type="button" aria-pressed={mode === "year"} onClick={() => setMode("year")}>Annual</button>
+          <button type="button" aria-pressed={mode === "month"} onClick={() => { setMode("month"); setM(thisMonth); }}>Monthly</button>
         </div>
-        <div className="gl2-step" style={{ ["--c" as string]: mode === "month" ? MONTH_COLORS[at.m] : "#1D4ED8" } as CSSProperties}>
-          <button type="button" className="gl2-arrow prev" onClick={() => (mode === "year" ? setYear((y) => y - 1) : stepMonth(-1))}
-            aria-label={mode === "year" ? "Previous year" : "Previous month"}><Icon name="chev" /></button>
-          <b aria-live="polite">{period}{isNow && <em>{mode === "year" ? "This year" : "This month"}</em>}</b>
-          <button type="button" className="gl2-arrow" onClick={() => (mode === "year" ? setYear((y) => y + 1) : stepMonth(1))}
-            aria-label={mode === "year" ? "Next year" : "Next month"}><Icon name="chev" /></button>
-        </div>
+        {mode === "month" && (
+          <div className="gl2-step" style={{ ["--c" as string]: MONTH_COLORS[m] } as CSSProperties}>
+            <button type="button" className="gl2-arrow prev" onClick={() => setM((x) => (x + 11) % 12)} aria-label="Previous month"><Icon name="chev" /></button>
+            <b aria-live="polite">{MONTH_NAMES[m]}{m === thisMonth && <em>This month</em>}</b>
+            <button type="button" className="gl2-arrow" onClick={() => setM((x) => (x + 1) % 12)} aria-label="Next month"><Icon name="chev" /></button>
+          </div>
+        )}
         <div className="gl2-key" aria-label="Key">
           <span><i className="live" />Live</span>
           <span><i />Going live</span>
+          {mode === "month" && <span><i className="cyc" />Cycle month, no date</span>}
           <span><i className="today" />Today</span>
         </div>
       </div>
 
       <div className="card">
-        {shown.length === 0
-          ? <div className="cb"><Empty>{q ? "No client matches your search." : `No client went live or is due to go live in ${period}.`}</Empty></div>
+        {rows.length === 0
+          ? <div className="cb"><Empty>{q ? "No client matches your search." : mode === "year" ? "No client has a go-live date or cycle month yet." : `No client goes live in ${MONTH_NAMES[m]}.`}</Empty></div>
           : (
             <>
-              <Chart rows={shown} span={span} today={today} open={open} />
-              <div className="gl2-sum">{liveN} live · {shown.length - liveN} going live in {period}</div>
-              <List rows={shown} open={open} />
+              {mode === "year"
+                ? <YearChart rows={rows} year={year} today={today} open={open} />
+                : <MonthChart rows={rows} m={m} year={year} today={today} open={open} />}
+              <div className="gl2-sum">{liveN} live · {rows.length - liveN} going live in {where}</div>
+              {mode === "month" && <List rows={rows} m={m} year={year} open={open} />}
             </>
           )}
-        {undated.length > 0 && (
+        {unplaced.length > 0 && (
           <div className="gl2-undated">
-            <span>Live, no go-live date yet</span>
+            <span>No go-live date or cycle month yet</span>
             <div>
-              {undated.map((c) => (
+              {unplaced.map((c) => (
                 <button key={c.id} type="button" className="gl2-chip" onClick={() => open("client", c.id)}>
                   <Logo name={c.name} src={logoSrc(c)} />{c.name}
                 </button>
@@ -106,29 +92,81 @@ export function GoLives({ clients, open, q }: { clients: ClientView[]; open: Ope
   );
 }
 
-/** A row per client on the span's track: a mark on its go-live day (filled once live), the dashed line is today. */
-function Chart({ rows, span, today, open }: { rows: ClientView[]; span: Span; today: string; open: Opener }) {
-  const t = utc(today);
-  const nowX = t >= span.from && t < span.to ? pct(span, today) : null;
+/** A client's name, logo and health, opening the client. */
+function Who({ c, open }: { c: ClientView; open: Opener }) {
+  return (
+    <button type="button" className="gl2-who" onClick={() => open("client", c.id)}>
+      <Logo name={c.name} src={logoSrc(c)} />
+      <span>{c.name}</span>
+      {c.health !== "good" && <Tag tone={HEALTH_TONE[c.health]}>{HEALTH_LABEL[c.health]}</Tag>}
+    </button>
+  );
+}
+
+/** Every client on a Jan-Dec track: a mark on the go-live day, or in the middle of each cycle month. */
+function YearChart({ rows, year, today, open }: { rows: ClientView[]; year: number; today: string; open: Opener }) {
+  const thisMonth = Number(today.slice(5, 7)) - 1;
+  const at = (k: Mark) => ((k.m + (k.day != null ? (k.day - 0.5) / daysIn(k.m, year) : 0.5)) / 12) * 100;
+  const now = ((thisMonth + (Number(today.slice(8, 10)) - 0.5) / daysIn(thisMonth, year)) / 12) * 100;
+  return (
+    <>
+      <div className="gl2">
+        {rows.map((c) => (
+          <div key={c.id} className="gl2-row">
+            <Who c={c} open={open} />
+            <div className="gl2-trk">
+              {MONTHS.slice(1).map((_, i) => <span key={i} className="gl2-grid" style={{ left: `${((i + 1) / 12) * 100}%` }} />)}
+              <span className="gl2-now" style={{ left: `${now}%` }} />
+              {marks(c).map((k) => {
+                const x = at(k);
+                return (
+                  <span key={`${k.m}-${k.day ?? ""}`} className={`gl2-mk${x > 70 ? " r" : ""}${isLiveStage(c.stage) ? " live" : ""}`}
+                    style={{ left: `${x}%`, ["--c" as string]: MONTH_COLORS[k.m] } as CSSProperties}>
+                    <i /><em>{label(k, year)}</em>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="gl2-ticks" aria-hidden="true">
+        <span />
+        <div>
+          {MONTHS.map((n, i) => (
+            <span key={n} className={i === thisMonth ? "now" : undefined} style={{ left: `${((i + 0.5) / 12) * 100}%`, ["--c" as string]: MONTH_COLORS[i] } as CSSProperties}>{n}</span>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** One month's cohort on a track by week: dated clients on their day, cycle-month clients as a band across the month. */
+function MonthChart({ rows, m, year, today, open }: { rows: ClientView[]; m: number; year: number; today: string; open: Opener }) {
+  const days = daysIn(m, year);
+  const weeks: { start: number; end: number }[] = [];
+  for (let s = 1; s <= days; s += 7) weeks.push({ start: s, end: Math.min(s + 6, days) });
+  const nowDay = Number(today.slice(5, 7)) - 1 === m ? Number(today.slice(8, 10)) : 0;
+  const x = (day: number) => ((day - 0.5) / days) * 100;
   return (
     <>
       <div className="gl2">
         {rows.map((c) => {
-          const x = pct(span, c.go_live!);
-          const m = Number(c.go_live!.slice(5, 7)) - 1;
+          const k = marks(c).find((mk) => mk.m === m)!;
           return (
             <div key={c.id} className="gl2-row">
-              <button type="button" className="gl2-who" onClick={() => open("client", c.id)}>
-                <Logo name={c.name} src={logoSrc(c)} />
-                <span>{c.name}</span>
-                {c.health !== "good" && <Tag tone={HEALTH_TONE[c.health]}>{HEALTH_LABEL[c.health]}</Tag>}
-              </button>
+              <Who c={c} open={open} />
               <div className="gl2-trk">
-                {span.lines.map((l) => <span key={l} className="gl2-grid" style={{ left: `${l}%` }} />)}
-                {nowX != null && <span className="gl2-now" style={{ left: `${nowX}%` }} />}
-                <span className={`gl2-mk${x > 70 ? " r" : ""}${isLiveStage(c.stage) ? " live" : ""}`} style={{ left: `${x}%`, ["--c" as string]: MONTH_COLORS[m] } as CSSProperties}>
-                  <i /><em>{shortDate(c.go_live)}</em>
-                </span>
+                {weeks.slice(1).map((w) => <span key={w.start} className="gl2-grid" style={{ left: `${((w.start - 1) / days) * 100}%` }} />)}
+                {nowDay > 0 && <span className="gl2-now" style={{ left: `${x(nowDay)}%` }} />}
+                {k.day != null
+                  ? (
+                    <span className={`gl2-mk${x(k.day) > 70 ? " r" : ""}${isLiveStage(c.stage) ? " live" : ""}`} style={{ left: `${x(k.day)}%`, ["--c" as string]: MONTH_COLORS[m] } as CSSProperties}>
+                      <i /><em>{label(k, year)}</em>
+                    </span>
+                  )
+                  : <span className={`gl2-band${isLiveStage(c.stage) ? " live" : ""}`} style={{ ["--c" as string]: MONTH_COLORS[m] } as CSSProperties}><em>Cycle in {MONTHS[m]}</em></span>}
               </div>
             </div>
           );
@@ -136,11 +174,12 @@ function Chart({ rows, span, today, open }: { rows: ClientView[]; span: Span; to
       </div>
       <div className="gl2-ticks" aria-hidden="true">
         <span />
-        <div className={span.weeks ? "weeks" : undefined}>
-          {span.ticks.map((k) => (
-            <span key={k.label} className={k.now ? "now" : undefined} style={{ left: `${k.at}%`, ["--c" as string]: k.color } as CSSProperties}>
-              {k.short ? <><b className="wk-l">{k.label}</b><b className="wk-s">{k.short}</b></> : k.label}
-              {k.sub && <small>{k.sub}</small>}
+        <div className="weeks">
+          {weeks.map((w, i) => (
+            <span key={w.start} className={nowDay >= w.start && nowDay <= w.end ? "now" : undefined}
+              style={{ left: `${(((w.start - 1 + w.end) / 2) / days) * 100}%`, ["--c" as string]: MONTH_COLORS[m] } as CSSProperties}>
+              <b className="wk-l">Week {i + 1}</b><b className="wk-s">W{i + 1}</b>
+              <small>{w.start}–{w.end}</small>
             </span>
           ))}
         </div>
@@ -149,19 +188,21 @@ function Chart({ rows, span, today, open }: { rows: ClientView[]; span: Span; to
   );
 }
 
-/** The same clients as a list, by date: day badge, name, owner and CSM, live or the stage on the way. */
-function List({ rows, open }: { rows: ClientView[]; open: Opener }) {
+/** The cohort as a list: day badge (or the month), name, owner and CSM, live or the stage on the way. */
+function List({ rows, m, year, open }: { rows: ClientView[]; m: number; year: number; open: Opener }) {
   return (
     <div className="gl2-list">
       {rows.map((c) => {
-        const m = Number(c.go_live!.slice(5, 7)) - 1;
+        const k = marks(c).find((mk) => mk.m === m)!;
         return (
           <button key={c.id} type="button" className="gl2-item" onClick={() => open("client", c.id)} style={{ ["--c" as string]: MONTH_COLORS[m] } as CSSProperties}>
-            <span className={`gl2-day${isLiveStage(c.stage) ? " live" : ""}`}><b>{Number(c.go_live!.slice(8, 10))}</b><small>{MONTHS[m]}</small></span>
+            <span className={`gl2-day${isLiveStage(c.stage) ? " live" : ""}`}>
+              {k.day != null ? <><b>{k.day}</b><small>{MONTHS[m]}{k.date && !k.date.startsWith(`${year}-`) ? ` ${k.date.slice(2, 4)}` : ""}</small></> : <><b className="mo">{MONTHS[m]}</b><small>cycle</small></>}
+            </span>
             <Logo name={c.name} src={logoSrc(c)} />
             <span className="gl2-it-main">
               <b>{c.name}</b>
-              <small>{[c.productOwner && `Implementation: ${c.productOwner.name}`, c.csm && `CSM: ${c.csm.name}`].filter(Boolean).join(" · ") || "No owner or CSM yet"}</small>
+              <small>{[c.productOwner && `Implementation: ${c.productOwner.name}`, c.csm && `CSM: ${c.csm.name}`, c.cycle_month && `Cycle: ${c.cycle_month}`].filter(Boolean).join(" · ") || "No owner or CSM yet"}</small>
             </span>
             <span className="gl2-it-tags">
               <StateTag c={c} />

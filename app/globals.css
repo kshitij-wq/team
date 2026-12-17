@@ -785,3 +785,9 @@ button.tg{background:transparent;font:inherit;cursor:pointer}
 .ptbl div.pr:not(.th):hover{background:none}
 .ev.nolink{cursor:default}
 .ev.nolink:hover{background:none}
+/* Go-lives Monthly: a client known only by its cycle month is a band across the whole month. */
+.gl2-band{--cc:light-dark(var(--c),color-mix(in srgb,var(--c) 68%,#fff));position:absolute;left:1%;right:1%;top:50%;height:24px;transform:translateY(-50%);z-index:2;display:flex;align-items:center;justify-content:center;border-radius:6px;border:1.5px dashed color-mix(in srgb,var(--c) 55%,transparent);background:light-dark(color-mix(in srgb,var(--c) 6%,var(--card)),color-mix(in srgb,var(--c) 12%,var(--card)))}
+.gl2-band.live{border-style:solid;background:light-dark(color-mix(in srgb,var(--c) 14%,var(--card)),color-mix(in srgb,var(--c) 22%,var(--card)))}
+.gl2-band em{font-style:normal;font-size:12px;font-weight:600;color:light-dark(color-mix(in srgb,var(--c) 90%,#000),color-mix(in srgb,var(--c) 68%,#fff))}
+.gl2-key i.cyc{width:22px;height:10px;border-radius:3px;box-shadow:none;border:1.5px dashed var(--ink3)}
+.gl2-day b.mo{font-size:14px}
