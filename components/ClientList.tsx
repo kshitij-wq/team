@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import type { Board, ClientView, Health, Product, Stage } from "@/lib/types";
-import { HEALTHS, PRODUCTS, STAGES, isLiveStage } from "@/lib/types";
-import { HEALTH_COLOR, HEALTH_LABEL, PRODUCT_COLOR, PRODUCT_LABEL, PRODUCT_SHORT, STAGE_COLOR, STAGE_LABEL, localDate, clientCount, logoSrc, monthColor, plural } from "@/lib/format";
+import type { Board, ClientView, Health, Priority, Product, ProductTrack, Stage, TrackPatch } from "@/lib/types";
+import { HEALTHS, PRIORITIES, PRODUCTS, STAGES, isLiveStage } from "@/lib/types";
+import { HEALTH_COLOR, HEALTH_LABEL, PRIORITY_COLOR, PRIORITY_LABEL, PRODUCT_COLOR, PRODUCT_LABEL, PRODUCT_SHORT, STAGE_COLOR, STAGE_LABEL, localDate, clientCount, logoSrc, monthColor, plural } from "@/lib/format";
 import type { CSSProperties } from "react";
 import type { ClientPatch } from "@/lib/store";
-import { Icon, Logo, PersonSelect } from "./ui";
+import { Icon, Logo, PersonSelect, useCanEdit } from "./ui";
 import type { Opener } from "./Radar";
 
 type Saver = (id: string, patch: ClientPatch) => void;
@@ -16,8 +16,8 @@ const tint = (c?: string) => (c ? ({ ["--c" as string]: c } as CSSProperties) : 
 const csmOptions = (board: Board) => [...board.people.filter((p) => p.role === "cs"), ...board.people.filter((p) => p.role !== "cs")];
 
 /** A text or date field that saves when you leave it or press Enter, only if it changed. */
-function SaveOnBlur({ value, onSave, type = "text", label, placeholder, maxLength, color }: {
-  value: string; onSave: (v: string) => void; type?: "text" | "date"; label: string; placeholder?: string; maxLength?: number; color?: string;
+function SaveOnBlur({ value, onSave, type = "text", label, placeholder, maxLength, color, disabled }: {
+  value: string; onSave: (v: string) => void; type?: "text" | "date"; label: string; placeholder?: string; maxLength?: number; color?: string; disabled?: boolean;
 }) {
   const [draft, setDraft] = useState(value);
   const [focused, setFocused] = useState(false);
@@ -32,14 +32,14 @@ function SaveOnBlur({ value, onSave, type = "text", label, placeholder, maxLengt
     if (e.key === "Escape") { setDraft(value); setTimeout(() => (e.target as HTMLInputElement).blur()); }
   };
   return (
-    <input className={`cell${color ? " tint" : ""}`} style={tint(color)} type={type} value={draft} aria-label={label} placeholder={placeholder} maxLength={maxLength}
+    <input className={`cell${color ? " tint" : ""}`} style={tint(color)} type={type} value={draft} aria-label={label} placeholder={disabled ? "" : placeholder} maxLength={maxLength} disabled={disabled}
       onChange={(e) => setDraft(e.target.value)} onFocus={() => setFocused(true)}
       onBlur={() => { setFocused(false); commit(); }} onKeyDown={onKey} />
   );
 }
 
 /** Tick products right in the row; each tick saves, and the client shows up on that product's tab. */
-function ProductPicker({ name, value, onChange }: { name: string; value: Product[]; onChange: (v: Product[]) => void }) {
+function ProductPicker({ name, value, onChange, disabled }: { name: string; value: Product[]; onChange: (v: Product[]) => void; disabled?: boolean }) {
   const [at, setAt] = useState<{ top: number; left: number } | null>(null);
   const place = () => {
     const r = btn.current!.getBoundingClientRect();
@@ -72,10 +72,14 @@ function ProductPicker({ name, value, onChange }: { name: string; value: Product
   const flip = (k: Product) => onChange(value.includes(k) ? value.filter((x) => x !== k) : PRODUCTS.filter((p) => p === k || value.includes(p)));
   return (
     <>
-      <button ref={btn} type="button" className="cell lr-prods" aria-haspopup="true" aria-expanded={!!at} onClick={toggle}
+      <button ref={btn} type="button" className="cell lr-prods" aria-haspopup="true" aria-expanded={!!at} onClick={toggle} disabled={disabled}
         title={value.length ? value.map((k) => PRODUCT_LABEL[k]).join(", ") : undefined}>
-        <span className="sr">Products for {name}: </span>
-        {value.length ? value.map((k) => <span key={k} className="tg tint" style={tint(PRODUCT_COLOR[k])}>{PRODUCT_SHORT[k]}</span>) : <span className="muted">Add</span>}
+        <span className="sr">Products for {name}: {value.map((k) => PRODUCT_LABEL[k]).join(", ")}</span>
+        {/* One line whatever the count: the first product, then "+2"; hover or open it for the full list. */}
+        {value.length
+          ? <><span className="tg tint" style={tint(PRODUCT_COLOR[value[0]])} aria-hidden="true">{PRODUCT_SHORT[value[0]]}</span>
+              {value.length > 1 && <span className="tg pmore" aria-hidden="true">+{value.length - 1}</span>}</>
+          : <span className="muted">{disabled ? "—" : "Add"}</span>}
       </button>
       {at && (
         <div ref={menu} className="pmenu" role="group" aria-label={`Products for ${name}`} style={{ top: at.top, left: at.left }}>
@@ -103,9 +107,12 @@ function goLiveColor(c: ClientView): string | undefined {
   return undefined;
 }
 
-function Row({ c, board, save, open, kids = 0, expanded, onToggle, sub }: {
+function Row({ c, board, save, open, kids = 0, expanded, onToggle, sub, product }: {
   c: ClientView; board: Board; save: Saver; open: Opener; kids?: number; expanded?: boolean; onToggle?: () => void; sub?: boolean;
+  /** On the Products page: the row is this product at this client, so no Priority or Products cells. */
+  product?: Product;
 }) {
+  const ro = !useCanEdit();
   return (
     <div className={`lr${sub ? " sub" : ""}`}>
       <div className="lr-first">
@@ -118,44 +125,75 @@ function Row({ c, board, save, open, kids = 0, expanded, onToggle, sub }: {
           <span><b title={c.name}>{c.name}</b>{kids > 0 && <small>{kids} sub-clients</small>}</span>
         </button>
       </div>
-      <div className="lab" data-l="Products">
-        <ProductPicker name={c.name} value={c.products ?? []} onChange={(products) => save(c.id, { products })} />
-      </div>
+      {!product && (
+        <label className="lab" data-l="Priority">
+          <select className={`cell${c.priority ? " tint" : ""}`} style={tint(c.priority ? PRIORITY_COLOR[c.priority] : undefined)} value={c.priority ?? ""} disabled={ro}
+            aria-label={`Priority for ${c.name}`} onChange={(e) => save(c.id, { priority: (e.target.value || null) as Priority | null })}>
+            <option value="">—</option>
+            {PRIORITIES.map((k) => <option key={k} value={k}>{PRIORITY_LABEL[k]}</option>)}
+          </select>
+        </label>
+      )}
+      {!product && (
+        <div className="lab" data-l="Products">
+          <ProductPicker name={c.name} value={c.products ?? []} disabled={ro} onChange={(products) => save(c.id, { products })} />
+        </div>
+      )}
       <label className="lab" data-l="Stage">
         <span className="stage-sel">
-          <select className="cell tint" style={tint(STAGE_COLOR[c.stage])} value={c.stage} aria-label={`Stage for ${c.name}`} onChange={(e) => save(c.id, { stage: e.target.value as Stage })}>
+          <select className="cell tint" style={tint(STAGE_COLOR[c.stage])} value={c.stage} disabled={ro} aria-label={`Stage for ${c.name}${product ? ` (${PRODUCT_LABEL[product]})` : ""}`} onChange={(e) => save(c.id, { stage: e.target.value as Stage })}>
             {STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}
           </select>
         </span>
       </label>
       <label className="lab" data-l="Health">
-        <select className="cell tint" style={tint(HEALTH_COLOR[c.health])} value={c.health} aria-label={`Health for ${c.name}`} onChange={(e) => save(c.id, { health: e.target.value as Health })}>
+        <select className="cell tint" style={tint(HEALTH_COLOR[c.health])} value={c.health} disabled={ro} aria-label={`Health for ${c.name}${product ? ` (${PRODUCT_LABEL[product]})` : ""}`} onChange={(e) => save(c.id, { health: e.target.value as Health })}>
           {HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}
         </select>
       </label>
       <label className="lab" data-l="Cycle month">
-        <SaveOnBlur color={monthColor(c.cycle_month ?? "")} value={c.cycle_month ?? ""} label={`Cycle month for ${c.name}`} placeholder="e.g. May" maxLength={80} onSave={(v) => save(c.id, { cycle_month: v })} />
+        <SaveOnBlur disabled={ro} color={monthColor(c.cycle_month ?? "")} value={c.cycle_month ?? ""} label={`Cycle month for ${c.name}`} placeholder="e.g. May" maxLength={80} onSave={(v) => save(c.id, { cycle_month: v })} />
       </label>
       <label className="lab" data-l={isLiveStage(c.stage) ? "Went live" : "Go-live"}>
-        <SaveOnBlur type="date" color={goLiveColor(c)} value={c.go_live ?? ""} label={`Go-live date for ${c.name}`} onSave={(v) => save(c.id, { go_live: v || null })} />
+        <SaveOnBlur disabled={ro} type="date" color={goLiveColor(c)} value={c.go_live ?? ""} label={`Go-live date for ${c.name}`} onSave={(v) => save(c.id, { go_live: v || null })} />
       </label>
       <label className="lab" data-l="Implementation owner">
-        <PersonSelect value={c.product_owner_id} people={board.people} label={`Implementation owner for ${c.name}`}
+        <PersonSelect disabled={ro} value={c.product_owner_id} people={board.people} label={`Implementation owner for ${c.name}`}
           onChange={(id) => save(c.id, { product_owner_id: id })} />
       </label>
       <label className="lab" data-l="CSM">
-        <PersonSelect value={c.csm_id} people={csmOptions(board)} label={`CSM for ${c.name}`} onChange={(id) => save(c.id, { csm_id: id })} />
+        <PersonSelect disabled={ro} value={c.csm_id} people={csmOptions(board)} label={`CSM for ${c.name}`} onChange={(id) => save(c.id, { csm_id: id })} />
       </label>
     </div>
   );
 }
 
 /** The Client list, or with `byProduct` the Products page: one tab per product, then the same table. */
-export function ClientList({ board, q, match, open, onSearch, save, byProduct }: {
-  board: Board; q: string; match: (...xs: unknown[]) => boolean; open: Opener; onSearch: (v: string) => void; save: Saver; byProduct?: boolean;
+/** One product at one client: its own row if it has been edited on the Products page, else the client's values. */
+export function trackOf(board: Board, c: ClientView, product: Product): ProductTrack {
+  return board.tracks?.find((t) => t.client_id === c.id && t.product === product) ?? {
+    client_id: c.id, product, stage: c.stage, health: c.health, cycle_month: c.cycle_month ?? "", go_live: c.go_live,
+    product_owner_id: c.product_owner_id, csm_id: c.csm_id ?? null,
+  };
+}
+
+export function ClientList({ board, q, match, open, onSearch, save, saveTrack, byProduct }: {
+  board: Board; q: string; match: (...xs: unknown[]) => boolean; open: Opener; onSearch: (v: string) => void; save: Saver;
+  saveTrack: (row: ProductTrack, patch: TrackPatch) => void; byProduct?: boolean;
 }) {
+  const canEdit = useCanEdit();
   const [product, setProduct] = useState<Product>(PRODUCTS[0]);
-  const pool = byProduct ? board.clients.filter((c) => c.products?.includes(product)) : board.clients;
+  // Products page: each row is this product at a client, with the product's own stage, health, cycle, go-live and people.
+  const pool: ClientView[] = byProduct
+    ? board.clients.filter((c) => c.products?.includes(product)).map((c) => {
+      const t = trackOf(board, c, product);
+      return { ...c, stage: t.stage, health: t.health, cycle_month: t.cycle_month, go_live: t.go_live, product_owner_id: t.product_owner_id, csm_id: t.csm_id };
+    })
+    : board.clients;
+  const rowSave: Saver = byProduct
+    ? (id, patch) => { const c = board.clients.find((x) => x.id === id); if (c) saveTrack(trackOf(board, c, product), patch as TrackPatch); }
+    : save;
+  const [prio, setPrio] = useState<"" | "none" | Priority>("");
   const [stage, setStage] = useState<Stage | "all">("all");
   const [health, setHealth] = useState<"" | Health>("");
   const [owner, setOwner] = useState("");  // "" anyone, "none" no one yet
@@ -165,15 +203,17 @@ export function ClientList({ board, q, match, open, onSearch, save, byProduct }:
   const list = pool
     .filter((c) => (stage === "all" || c.stage === stage) && (!health || c.health === health) &&
       person(owner, c.product_owner_id) && person(csm, c.csm_id) && (!month || (c.cycle_month ?? "") === month) &&
+      (!prio || (prio === "none" ? !c.priority : c.priority === prio)) &&
       match(c.name, c.latest_update, c.team.map((p) => p.name), STAGE_LABEL[c.stage]))
     .sort((a, b) => a.name.localeCompare(b.name));
-  const filtered = stage !== "all" || !!health || !!owner || !!csm || !!month;
-  const clear = () => { setStage("all"); setHealth(""); setOwner(""); setCsm(""); setMonth(""); onSearch(""); };
+  const filtered = stage !== "all" || !!health || !!owner || !!csm || !!month || !!prio;
+  const clear = () => { setStage("all"); setHealth(""); setOwner(""); setCsm(""); setMonth(""); setPrio(""); onSearch(""); };
   // Only people and months that some client actually has.
   const used = (ids: (string | null | undefined)[]) => board.people.filter((p) => ids.includes(p.id));
-  const owners = used(board.clients.map((c) => c.product_owner_id));
-  const csms = used(board.clients.map((c) => c.csm_id));
-  const months = [...new Set(board.clients.map((c) => c.cycle_month ?? "").filter(Boolean))].sort();
+  const src = byProduct ? pool : board.clients;
+  const owners = used(src.map((c) => c.product_owner_id));
+  const csms = used(src.map((c) => c.csm_id));
+  const months = [...new Set(src.map((c) => c.cycle_month ?? "").filter(Boolean))].sort();
   // Sub-clients sit under their group in the full list; a stage filter or search lists every match on its own.
   const grouped = !filtered && !q && !byProduct;
   const ids = new Set(board.clients.map((c) => c.id));
@@ -195,7 +235,7 @@ export function ClientList({ board, q, match, open, onSearch, save, byProduct }:
               <Icon name="search" />
               <input className="in" type="search" placeholder="Search clients" aria-label="Search clients" value={q} onChange={(e) => onSearch(e.target.value)} />
             </label>
-            <button type="button" className="btn pri addbtn" onClick={() => open("client", null)}><Icon name="plus" />Add client</button>
+            {canEdit && <button type="button" className="btn pri addbtn" onClick={() => open("client", null)}><Icon name="plus" />Add client</button>}
           </div>
         </div>
       </div>
@@ -223,6 +263,15 @@ export function ClientList({ board, q, match, open, onSearch, save, byProduct }:
       </div>
 
       <div className="filters" role="group" aria-label="Filter clients">
+        {!byProduct && (
+          <label className="flt"><span>Priority</span>
+            <select value={prio} onChange={(e) => setPrio(e.target.value as "" | "none" | Priority)}>
+              <option value="">Any</option>
+              {PRIORITIES.map((k) => <option key={k} value={k}>{PRIORITY_LABEL[k]}</option>)}
+              <option value="none">Not set</option>
+            </select>
+          </label>
+        )}
         <label className="flt"><span>Health</span>
           <select value={health} onChange={(e) => setHealth(e.target.value as "" | Health)}>
             <option value="">Any</option>
@@ -253,9 +302,9 @@ export function ClientList({ board, q, match, open, onSearch, save, byProduct }:
         <span className="fcount">{plural(clientCount(list), "client")}</span>
       </div>
 
-      <div className="card ltbl">
+      <div className={`card ltbl${byProduct ? " byp" : ""}${canEdit ? "" : " ro"}`}>
         <div className="lr th">
-          <span>Client</span><span>Products</span><span>Stage</span><span>Health</span><span>Cycle month</span><span>Go-live</span><span>Implementation owner</span><span>CSM</span>
+          <span>Client</span>{!byProduct && <><span>Priority</span><span>Products</span></>}<span>Stage</span><span>Health</span><span>Cycle month</span><span>Go-live</span><span>Implementation owner</span><span>CSM</span>
         </div>
         {list.length === 0 && <div className="cb"><div className="empty">{q ? "No clients match your search." : byProduct && !pool.length ? `No clients on ${PRODUCT_LABEL[product]} yet. Open a client and tick it under Products.` : "No clients match these filters."}</div></div>}
         {top.map((c) => {
@@ -263,8 +312,8 @@ export function ClientList({ board, q, match, open, onSearch, save, byProduct }:
           const on = openIds.has(c.id);
           return (
             <Fragment key={c.id}>
-              <Row c={c} board={board} save={save} open={open} kids={kids.length} expanded={on} onToggle={() => toggle(c.id)} />
-              {on && kids.map((k) => <Row key={k.id} c={k} board={board} save={save} open={open} sub />)}
+              <Row c={c} board={board} save={rowSave} open={open} kids={kids.length} expanded={on} onToggle={() => toggle(c.id)} product={byProduct ? product : undefined} />
+              {on && kids.map((k) => <Row key={k.id} c={k} board={board} save={rowSave} open={open} sub />)}
             </Fragment>
           );
         })}

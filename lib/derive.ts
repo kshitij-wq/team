@@ -78,5 +78,5 @@ export function deriveBoard(t: Tables): Board {
       client: x.client_id ? client.get(x.client_id) ?? null : null,
     }));
 
-  return { clients, people, features, activity, metrics, tasks, tasksReady: t.tasks != null };
+  return { clients, people, features, activity, metrics, tasks, tasksReady: t.tasks != null, tracks: t.product_tracks ?? null };
 }

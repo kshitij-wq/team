@@ -1,7 +1,7 @@
 import { useContext, type CSSProperties, type ReactNode } from "react";
-import type { Board, ClientView, Health, Stage } from "@/lib/types";
-import { HEALTHS, PRODUCTS, STAGES, isInProgressStage } from "@/lib/types";
-import { HEALTH_LABEL, PRODUCT_LABEL, STAGE_LABEL, clientCount, localDate, plural } from "@/lib/format";
+import type { Board, ClientView, Health, Priority, Stage } from "@/lib/types";
+import { HEALTHS, PRIORITIES, PRODUCTS, STAGES, isInProgressStage } from "@/lib/types";
+import { HEALTH_LABEL, PRIORITY_COLOR, PRIORITY_LABEL, PRODUCT_LABEL, STAGE_LABEL, clientCount, localDate, plural } from "@/lib/format";
 import { PeopleColors, usePersonStyle } from "./ui";
 
 /** A colour that is a little lighter in dark mode, so bars don't sink into the black. */
@@ -87,6 +87,9 @@ export function Insights({ board }: { board: Board }) {
   const stageRows = STAGES.map((s) => { const list = all.filter((c) => c.stage === s); return { s, list, n: clientCount(list) }; }).filter((r) => r.n || r.s !== "unsorted");
   const stageMax = Math.max(1, ...stageRows.map((r) => r.n));
   const health = HEALTHS.map((h) => { const list = all.filter((c) => c.health === h); return { h, list, n: clientCount(list) }; });
+  const prioRows = [...PRIORITIES.map((k) => ({ k: k as Priority | null, list: all.filter((c) => c.priority === k) })), { k: null, list: all.filter((c) => !c.priority) }]
+    .map((x) => ({ ...x, n: clientCount(x.list) }));
+  const p1Risk = clientCount(all.filter((c) => c.priority === "p1" && c.health === "risk"));
   const productRows = PRODUCTS.map((k) => { const list = all.filter((c) => c.products?.includes(k)); return { k, list, n: clientCount(list) }; });
   const productMax = Math.max(1, ...productRows.map((r) => r.n));
   const noProduct = clientCount(all.filter((c) => !c.products?.length));
@@ -125,6 +128,15 @@ export function Insights({ board }: { board: Board }) {
           <ul className="mlist">
             {health.map(({ h, list, n }) => (
               <Meter key={h} label={<><span className={`hicon h-${h}`} aria-hidden="true">{HEALTH_ICON[h]}</span>{HEALTH_LABEL[h]}</>} tip={HEALTH_LABEL[h]} n={n} max={Math.max(1, ...health.map((x) => x.n))} clients={list} color={HEALTH_BAR[h]} />
+            ))}
+          </ul>
+        </Card>
+
+        <Card title="Priority" sub={p1Risk ? `${plural(p1Risk, "P1 client")} at risk` : "No P1 client is at risk"}>
+          <ul className="mlist">
+            {prioRows.map(({ k, list, n }) => (
+              <Meter key={k ?? "none"} label={k ? PRIORITY_LABEL[k] : "Not set"} n={n} max={Math.max(1, ...prioRows.map((x) => x.n))} clients={list}
+                color={k ? PRIORITY_COLOR[k] : "#637381"} />
             ))}
           </ul>
         </Card>

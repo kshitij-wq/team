@@ -1,10 +1,10 @@
 import type { Board, ClientView, Metric, Stage } from "@/lib/types";
 import {
   GROUP_TONE, HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, KIND_TONE, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, TONE_COLOR,
-  daysFromToday, logoSrc, parseDate, clientCount, plural, relativeTime, shortDate, type Tone,
+  daysFromToday, logoSrc, parseDate, PRIORITY_COLOR, PRIORITY_LABEL, clientCount, plural, relativeTime, shortDate, type Tone,
 } from "@/lib/format";
 import { FEATURE_GROUPS, FEATURE_STATUSES, inFlightFeature, isInProgressStage, isLiveStage } from "@/lib/types";
-import { Avatar, Avatars, Empty, Icon, Logo, PersonName, Spark, Tag } from "./ui";
+import { Avatar, Avatars, Empty, Icon, Logo, PersonName, Spark, Tag, useCanEdit } from "./ui";
 import type { Opener } from "./Radar";
 import { Insights } from "./Insights";
 import { GoLives } from "./GoLives";
@@ -26,6 +26,7 @@ function summary(b: Board): string {
 export function Overview({ board, q, match, open, onPost, onSearch }: {
   board: Board; q: string; match: (...xs: unknown[]) => boolean; open: Opener; onPost: () => void; onSearch: (v: string) => void;
 }) {
+  const canEdit = useCanEdit();
   const live = board.clients.filter((c) => isLiveStage(c.stage));
   const progress = board.clients.filter(inFlight);
   const soon = progress.filter((c) => { const d = daysFromToday(c.go_live); return d != null && d >= 0 && d <= 30; });
@@ -64,7 +65,8 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
       return { c, reasons };
     })
     .filter((x) => x.reasons.length)
-    .sort((a, b) => Math.min(...a.reasons.map((r) => r.rank)) - Math.min(...b.reasons.map((r) => r.rank)) || a.c.name.localeCompare(b.c.name));
+    .sort((a, b) => Math.min(...a.reasons.map((r) => r.rank)) - Math.min(...b.reasons.map((r) => r.rank))
+      || (a.c.priority ?? "p9").localeCompare(b.c.priority ?? "p9") || a.c.name.localeCompare(b.c.name)); // P1 first
 
   const feed = board.activity.filter((a) => match(a.person?.name, a.text, a.client?.name, a.feature?.name)).slice(0, 40);
 
@@ -152,7 +154,10 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
                     </span>
                   </span>
                   <span><Tag tone={STAGE_TONE[c.stage]}>{STAGE_LABEL[c.stage]}</Tag></span>
-                  <span className="c-why">{reasons.map((r) => <Tag key={r.label} tone={r.tone}>{r.label}</Tag>)}</span>
+                  <span className="c-why">
+                    {c.priority && <span className="tg tint" style={{ ["--c" as string]: PRIORITY_COLOR[c.priority] }}>{PRIORITY_LABEL[c.priority]}</span>}
+                    {reasons.map((r) => <Tag key={r.label} tone={r.tone}>{r.label}</Tag>)}
+                  </span>
                   <span className="c-date dt">
                     <b>{shortDate(c.go_live)}</b>
                     <small>
@@ -178,7 +183,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
           <div className="card">
             <div className="ch">
               <div><h3>Activity</h3><p>{plural(board.activity.length, "update")}</p></div>
-              <button type="button" className="btn pri addbtn" onClick={onPost}><Icon name="plus" />Post update</button>
+              {canEdit && <button type="button" className="btn pri addbtn" onClick={onPost}><Icon name="plus" />Update</button>}
             </div>
             <div className="feed">
               {feed.length === 0 && <div className="cb"><Empty>{q ? "No activity matches your search." : "Nothing posted yet."}</Empty></div>}

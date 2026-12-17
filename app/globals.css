@@ -319,7 +319,7 @@ a.kpi{display:block;color:var(--bandink)}
 @media (hover:hover) and (pointer:fine){.move select:hover{border-color:var(--ink)}}
 /* client list */
 .ltbl{overflow:hidden}
-.lr{display:grid;grid-template-columns:minmax(190px,1.5fr) 124px 158px 112px 120px 140px minmax(130px,1fr) minmax(130px,1fr);gap:10px;align-items:center;padding:10px 20px;border-top:1px solid var(--line);min-height:66px}
+.lr{display:grid;grid-template-columns:minmax(190px,1.5fr) 76px 150px 158px 112px 120px 140px minmax(130px,1fr) minmax(130px,1fr);gap:10px;align-items:center;padding:10px 20px;border-top:1px solid var(--line);min-height:66px}
 .lr:first-child{border-top:0}
 .lr.th{min-height:44px;font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--ink3)}
 .lr-name{background:none;border:0;padding:0;margin:0;text-align:left;color:inherit;cursor:pointer;font:inherit}
@@ -331,7 +331,10 @@ select.cell{appearance:none;padding-right:28px;cursor:pointer;background:url("da
 .stage-sel{display:flex;align-items:center;gap:8px}
 @media (hover:hover) and (pointer:fine){.cell:hover{border-color:var(--line2)}
 .lr-name:hover b{text-decoration:underline;text-underline-offset:3px}}
-@media(max-width:1300px){.ltbl{overflow-x:auto}.lr{min-width:1222px}}
+/* Products page: one product at each client, so no Priority or Products columns. */
+.byp .lr{grid-template-columns:minmax(220px,1.6fr) 158px 112px 120px 140px minmax(150px,1fr) minmax(150px,1fr)}
+@media(max-width:1380px){.ltbl{overflow-x:auto}.lr{min-width:1326px}.byp .lr{min-width:0}}
+@media(max-width:1200px){.byp .lr{min-width:1150px}}
 @media(max-width:860px){.lr{grid-template-columns:1fr 1fr;gap:10px 12px;padding:14px 16px;min-width:0}
 .lr.th{display:none}
 .lr-first{grid-column:1/-1}
@@ -633,7 +636,8 @@ button.qt:hover{border-color:var(--ink)}}
 @media (prefers-reduced-motion:reduce){.lr-tog .i{transition:none}}
 
 /* Products cell: a button showing the tags; it opens a tick list placed on the page. */
-.lr-prods{display:flex;flex-wrap:wrap;gap:4px;align-items:center;height:auto;min-height:38px;padding:4px 8px;text-align:left;cursor:pointer;background:transparent}
+.lr-prods{display:flex;flex-wrap:nowrap;gap:4px;align-items:center;height:38px;padding:4px 8px;text-align:left;cursor:pointer;background:transparent;overflow:hidden}
+.lr-prods .tg.pmore{flex:none;background:var(--t1);color:var(--ink2);border-color:transparent;font-family:var(--mono)}
 .lr-prods .tg{min-height:22px;padding:0 7px;font-size:12px}
 .lr-prods[aria-expanded=true]{border-color:var(--blue);box-shadow:0 0 0 3px rgba(56,125,255,.2)}
 .pmenu{position:fixed;z-index:60;width:270px;padding:6px;background:var(--card);border:1px solid var(--line2);border-radius:6px;box-shadow:0 8px 24px rgba(16,24,40,.14)}
@@ -814,3 +818,14 @@ button.tg{background:transparent;font:inherit;cursor:pointer}
 .ship-day{text-align:right;font-family:var(--mono);font-size:13px;color:var(--ink2)}
 @media (hover:hover) and (pointer:fine){.ship-row:hover{background:var(--t1)}.ship-row:hover .ship-main b{text-decoration:underline;text-underline-offset:3px}}
 @media(max-width:700px){.ship-row{grid-template-columns:auto minmax(0,1fr) auto;padding:12px 16px}.ship-who{grid-column:2/-1}.ship-day{grid-column:3;grid-row:1}}
+/* Sign out sits next to Update on the blue header: outlined, quieter than Update. */
+.gnav .btn.hdr-out{background:transparent;border-color:rgba(255,255,255,.55);color:#fff}
+@media (hover:hover) and (pointer:fine){.gnav .btn.hdr-out:hover{background:rgba(255,255,255,.12);border-color:#fff;color:#fff}}
+/* View only: row controls show their value without looking clickable. */
+.ro .cell:disabled{cursor:default;opacity:1}
+.ro .psel select:disabled{cursor:default}
+.ro select.cell:disabled,.ro .stage-sel select:disabled{background-image:none}
+.ro .psel:has(select:disabled)::after,.ro .stage-sel::after{display:none}
+.ro input.cell:disabled::-webkit-calendar-picker-indicator{display:none}
+.ro .lr-prods:disabled{cursor:default}
+@media(max-width:860px){.byp .lr{grid-template-columns:1fr 1fr;min-width:0}}

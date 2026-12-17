@@ -11,6 +11,10 @@ export const FEATURE_STATUSES = [
 /** CompUp's products, in the order the Products page shows them. */
 export const PRODUCTS = ["workforce_planning", "performance_moderation", "compensation", "sales_incentive", "offer_proposal"] as const;
 export type Product = (typeof PRODUCTS)[number];
+
+/** How much a client matters right now: P1 first. */
+export const PRIORITIES = ["p1", "p2", "p3"] as const;
+export type Priority = (typeof PRIORITIES)[number];
 export const KINDS = ["golive", "ship", "blocker", "milestone", "update"] as const;
 export const TASK_STATUSES = ["todo", "doing", "done", "blocked"] as const;
 
@@ -73,7 +77,23 @@ export interface Client {
   parent_id?: string | null;
   /** CompUp products the client uses or will use. Missing until the products migration runs. */
   products?: Product[];
+  /** P1, P2 or P3. Missing until the priority migration runs. */
+  priority?: Priority | null;
 }
+
+/** One product at one client, tracked on its own: its stage, health, cycle, go-live and people. */
+export interface ProductTrack {
+  client_id: string;
+  product: Product;
+  stage: Stage;
+  health: Health;
+  cycle_month: string;
+  go_live: string | null;
+  product_owner_id: string | null;
+  csm_id: string | null;
+  updated_at?: string;
+}
+export type TrackPatch = Partial<Pick<ProductTrack, "stage" | "health" | "cycle_month" | "go_live" | "product_owner_id" | "csm_id">>;
 
 export interface ClientPerson {
   client_id: string;
@@ -147,6 +167,8 @@ export interface Tables {
   metrics_daily: Metric[];
   /** Daily tasks from `tasksSince` on, or null when the tasks table hasn't been created yet. */
   tasks: Task[] | null;
+  /** Per-product tracking, or null until the product tracking migration has run. */
+  product_tracks: ProductTrack[] | null;
 }
 
 /** Joined shapes the views render. */
@@ -189,6 +211,8 @@ export interface Board {
   /** Newest day first. Empty until the tasks migration has run (see `tasksReady`). */
   tasks: TaskView[];
   tasksReady: boolean;
+  /** Per-product rows that have been edited; a product without one shows its client's values. Null until the migration has run. */
+  tracks: ProductTrack[] | null;
 }
 
 /** What the edit forms send. */
@@ -207,6 +231,7 @@ export interface ClientInput {
   cycle_month?: string;
   parent_id?: string | null;
   products?: Product[];
+  priority?: Priority | null;
 }
 
 export interface PersonInput {

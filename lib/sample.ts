@@ -1,5 +1,5 @@
 import { STAGE_LABEL, clientCount, localDate } from "./format";
-import { PRODUCTS, inFlightFeature, isInProgressStage, isLiveStage } from "./types";
+import { PRIORITIES, PRODUCTS, inFlightFeature, isInProgressStage, isLiveStage } from "./types";
 import type { Activity, Client, Feature, FeatureStatus, Health, Kind, Person, PersonStatus, Role, Stage, Tables, Task, TaskStatus } from "./types";
 
 /**
@@ -48,6 +48,7 @@ export function sampleTables(): Tables {
     id: `c${i + 1}`, name, stage, health, go_live: localDate(days), product_owner_id: pid(owner), latest_update: note, updated_at: stamp,
     parent_id: name === "Northwind Freight" ? "c1" : null, // a demo group: Northwind Logistics with one sub-client
     products: PRODUCTS.filter((_, k) => k === i % 5 || k === (i * 2 + 2) % 5),
+    priority: i === 5 ? null : PRIORITIES[i % 3],
   }));
   const cid = (name: string | null) => (name ? clients.find((c) => c.name === name)?.id ?? null : null);
 
@@ -161,6 +162,9 @@ export function sampleTables(): Tables {
     activity,
     metrics_daily,
     tasks,
+    // Northwind's Workforce planning runs on its own timeline, so the Products page differs from the Client list there.
+    product_tracks: [{ client_id: "c1", product: "workforce_planning", stage: "uat", health: "watch", cycle_month: "Apr", go_live: localDate(20),
+      product_owner_id: pid("Ishita Rao"), csm_id: null }],
   };
 }
 

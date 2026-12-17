@@ -11,11 +11,11 @@ import type { TrackerRow } from "./tracker";
 export type NewTask = { day: string; person_id: string; client_id: string | null; status: TaskStatus; text: string };
 import type {
   Activity, ActivityInput, Client, ClientHistory, ClientInput, FeatureInput, FeatureStatus, Kind, PersonInput, Stage, Tables, Task,
-  TaskInput, TaskPatch, TaskStatus,
+  TaskInput, TaskPatch, TaskStatus, Product, ProductTrack, TrackPatch,
 } from "./types";
 
 /** Fields the client list edits in place. */
-export type ClientPatch = Partial<Pick<Client, "stage" | "health" | "go_live" | "product_owner_id" | "latest_update" | "csm_id" | "cycle_month" | "products">>;
+export type ClientPatch = Partial<Pick<Client, "stage" | "health" | "go_live" | "product_owner_id" | "latest_update" | "csm_id" | "cycle_month" | "products" | "priority">>;
 
 export type Mode = "demo" | "live";
 export type LoadState = "loading" | "ready" | "error";
@@ -25,6 +25,8 @@ export interface RadarActions {
   deleteClient(id: string): Promise<void>;
   updateClient(id: string, patch: ClientPatch): Promise<void>;
   moveFeature(id: string, status: FeatureStatus): Promise<void>;
+  /** Save one product at one client (Products page); the first save copies the rest from what is shown. */
+  saveTrack(row: ProductTrack, patch: TrackPatch): Promise<void>;
   savePerson(input: PersonInput): Promise<string>;
   deletePerson(id: string): Promise<void>;
   saveFeature(input: FeatureInput): Promise<string>;
@@ -47,7 +49,7 @@ function friendly(error: { code?: string; message?: string } | null, what: strin
   if (!error) return new Error(`Couldn't save the ${what}.`);
   if (error.code === "23505") return new Error(`A ${what} with that name already exists.`);
   if (error.code === "23514") return new Error(`Some of the ${what} details are too long or not allowed.`);
-  if (error.code === "42501") return new Error(`The database refused the change. Check the access policies in Supabase.`);
+  if (error.code === "42501") return new Error("View only: sign in with an editor account to make changes.");
   return new Error(`Couldn't save the ${what}: ${error.message ?? "unknown error"}.`);
 }
 
@@ -80,7 +82,7 @@ async function fetchPaged<T>(page: (from: number, to: number) => PromiseLike<{ d
 }
 
 async function fetchAll(sb: SupabaseClient, tasksSince: string): Promise<Tables> {
-  const [people, clients, clientPeople, features, featureOwners, activity, metrics, tasks] = await Promise.all([
+  const [people, clients, clientPeople, features, featureOwners, activity, metrics, tasks, tracks] = await Promise.all([
     sb.from("people").select(COLS.people),
     sb.from("clients").select(COLS.clients),
     sb.from("client_people").select("client_id,person_id"),
@@ -90,7 +92,9 @@ async function fetchAll(sb: SupabaseClient, tasksSince: string): Promise<Tables>
     sb.from("metrics_daily").select("day,live,impl,building,blockers").order("day", { ascending: false }).limit(30),
     fetchPaged<Task>((from, to) =>
       sb.from("tasks").select("*").gte("day", tasksSince).order("day", { ascending: false }).order("created_at").range(from, to)),
+    fetchPaged<ProductTrack>((from, to) => sb.from("product_tracks").select("*").order("client_id").order("product").range(from, to)),
   ]);
+  if (tracks.error && !missingTable(tracks.error)) throw new Error(tracks.error.message);
   if (tasks.error && !missingTable(tasks.error)) throw new Error(tasks.error.message);
   const failed = [people, clients, clientPeople, features, featureOwners, activity, metrics].find((r) => r.error);
   if (failed?.error) throw new Error(failed.error.message);
@@ -103,8 +107,20 @@ async function fetchAll(sb: SupabaseClient, tasksSince: string): Promise<Tables>
     activity: activity.data ?? [],
     metrics_daily: metrics.data ?? [],
     tasks: tasks.data, // null until the tasks migration has run
+    product_tracks: tracks.data, // null until the product tracking migration has run
   } as unknown as Tables;
 }
+
+/** A product row after an edit; going live without a date sets today, like a client does. */
+const withGoLive = (row: ProductTrack, patch: TrackPatch): ProductTrack => {
+  const next = { ...row, ...patch, updated_at: new Date().toISOString() };
+  if (patch.stage === "cycle_live" && !row.go_live && patch.go_live === undefined) next.go_live = localDate(0);
+  return next;
+};
+const putTrack = (list: ProductTrack[], row: ProductTrack) =>
+  [...list.filter((x) => !(x.client_id === row.client_id && x.product === row.product)), row];
+export const sameTrack = (a: { client_id: string; product: Product }, b: { client_id: string; product: Product }) =>
+  a.client_id === b.client_id && a.product === b.product;
 
 const uid = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : Math.random().toString(36).slice(2);
@@ -217,6 +233,9 @@ export function useRadar() {
             return t;
           });
           return id;
+        },
+        async saveTrack(row, patch) {
+          demo((t) => ({ ...t, product_tracks: putTrack(t.product_tracks ?? [], withGoLive(row, patch)) }));
         },
         async updateClient(id, patch) {
           demo((t) => {
@@ -376,6 +395,8 @@ export function useRadar() {
         if (current.current?.clients.some((c) => "parent_id" in c)) row.parent_id = input.parent_id ?? null;
         // products exists only after the products migration.
         if (current.current?.clients.some((c) => "products" in c)) row.products = input.products ?? [];
+        // priority exists only after the priority migration.
+        if (current.current?.clients.some((c) => "priority" in c)) row.priority = input.priority ?? null;
         let id = input.id;
         if (id) {
           const r = await sb.from("clients").update(row).eq("id", id);
@@ -399,6 +420,16 @@ export function useRadar() {
         const r = await sb.from("clients").update(p).eq("id", id);
         await refresh();
         if (r.error) throw friendly(r.error, "client");
+      },
+      async saveTrack(row, patch) {
+        if (current.current?.product_tracks == null)
+          throw new Error("Per-product tracking needs one database step: run the product tracking SQL in Supabase, then try again.");
+        const next = withGoLive(row, patch);
+        setTables((t) => (t ? { ...t, product_tracks: putTrack(t.product_tracks ?? [], next) } : t));
+        const { updated_at: _skip, ...data } = next; // eslint-disable-line @typescript-eslint/no-unused-vars
+        const r = await sb.from("product_tracks").upsert(data, { onConflict: "client_id,product" });
+        await refresh();
+        if (r.error) throw friendly(r.error, "product");
       },
       async moveFeature(id, status) {
         const cur = current.current?.features.find((f) => f.id === id);

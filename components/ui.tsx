@@ -7,6 +7,9 @@ export function Tag({ tone = 0, children }: { tone?: Tone; children: ReactNode }
 
 /** Each person's colour, by name. Filled in by the app from the people on the board. */
 export const PeopleColors = createContext<Map<string, string>>(new Map());
+/** False for viewers: anyone with the link can look, only signed-in editors see the buttons that change things. */
+export const CanEdit = createContext(true);
+export const useCanEdit = () => useContext(CanEdit);
 
 /** The colour for a person's name, as a style that sets `--pc`; empty for anyone who isn't on the team. */
 export function usePersonStyle(name: string | null | undefined): CSSProperties | undefined {
@@ -141,8 +144,8 @@ export function Empty({ children }: { children: ReactNode }) {
 /** "Kesava Reddy" → "Kesava"; keeps short first parts like "J Prasath" whole. */
 export const firstName = (n: string) => { const [a] = n.split(" "); return a.length > 2 ? a : n; };
 
-export function PersonSelect({ value, people, onChange, label, empty = "No one yet" }: {
-  value: string | null | undefined; people: { id: string; name: string }[]; onChange: (id: string | null) => void; label: string; empty?: string;
+export function PersonSelect({ value, people, onChange, label, empty = "No one yet", disabled }: {
+  value: string | null | undefined; people: { id: string; name: string }[]; onChange: (id: string | null) => void; label: string; empty?: string; disabled?: boolean;
 }) {
   const person = people.find((p) => p.id === value);
   const color = useContext(PeopleColors).get(person?.name ?? "");
@@ -151,7 +154,7 @@ export function PersonSelect({ value, people, onChange, label, empty = "No one y
       {person
         ? <span className="psel-v"><Avatar name={person.name} bare /><PersonName name={person.name} as="span" text={firstName(person.name)} /></span>
         : <span className="psel-v muted">{empty}</span>}
-      <select value={value ?? ""} aria-label={label} onChange={(e) => onChange(e.target.value || null)}>
+      <select value={value ?? ""} aria-label={label} disabled={disabled} onChange={(e) => onChange(e.target.value || null)}>
         <option value="">{empty}</option>
         {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>

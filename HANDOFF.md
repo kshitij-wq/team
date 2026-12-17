@@ -20,11 +20,11 @@ Context for continuing this project in a new chat or account. Paste this file (o
 |---|---|
 | **Overview** | Blue band: live clients, clients going live in 30 days, KPIs (Live clients, In progress, Features in flight, Blockers and risks). **Needs attention**: only clients whose health is At risk; the Why column adds context (days past go-live or going live soon, no owner, moved this week). Activity feed, Delivery summary, Go-lives (`components/GoLives.tsx`: clients live now and going live (Onboarding → Prod refresh). A client's go-live month = its go-live date's month if set, else its cycle month(s). Annual: every such client on a Jan–Dec track, a mark on the go-live day ("Dec 16", with the year if not this year) or in the cycle month ("Sep"); filled = live, outlined = going live; dashed line today. Monthly: ‹ month ›, that month's cohort on a track by week (1–7, 8–14 …), dated clients on their day, cycle-month-only clients as a band across the month, then the list. Clients with neither a date nor a cycle month listed underneath. The chart shows 10 rows and scrolls inside for the rest).. **Insights** (after Needs attention): clients by stage, health split, product adoption, go-lives over the next 6 months, implementation-owner and CSM load (every client, closed cycles included); one hue per card, health in status colours with icons, hover a bar to list its clients (`components/Insights.tsx`). |
 | **Client list** | Every client, editable in the row: Products (tags; set in the client form), Stage, Health, Cycle month, Go-live, Implementation owner, CSM. Stage, health and cycle month are coloured text. Stage buttons (no "Clients" button; unplaced clients show under All) and a filter bar (Health, Implementation owner, CSM, Cycle month, Clear filters, count). **Client groups**: a group (e.g. CRED) shows an arrow that opens its sub-clients under it; any filter or search lists every match flat. **A group counts as one client everywhere** (nav, KPIs, hero, stage/product/filter counts, Insights, Go-lives summary, daily numbers): CRED + 3 sub-clients = 1. In a bucket (a stage, a health, an owner…) the group counts once if any of its clients is in it, so a group can count under both Live and In progress. One helper: `clientCount` in `lib/format.ts`; the database uses `count(distinct coalesce(parent_id, id))`. Lists still show every client by name. Click a client for its panel. |
-| **Products** | One tab per product (Workforce planning, Performance moderation, Appraisal, Sales incentive, Offer proposal) with the same table, stage buttons and filters as the Client list, for clients that use (or will use) that product. |
+| **Products** | One tab per product (Workforce planning, Performance moderation, Appraisal, Sales incentive, Offer proposal). Each row is that product at one client with its own Stage, Health, Cycle month, Go-live, Implementation owner and CSM (see "Priority and per-product tracking"); stage buttons and filters work on those values. |
 | **People** | Team buttons first: All · Product / Implementation · Engineering · Customer success · Sales & marketing · Operations · Leadership (no Other tab; role `other` still exists in the form). Members: name, title (as the team tag), Clients (logos, max 6 then "+N" with hover list; not shown for Engineering), Building (features; only for engineers). No status anywhere (everyone listed is active). |
 | **Features** | No summary line under the title. Board grouped from the weekly tracker's statuses: To pick up, Building, Demo, Ready for prod, On hold (On prod is the Shipped tab). Each card: client logo (name on hover), exact tracker status, "from X · date" if it moved in the last 7 days, product owner + devs, notes, "Move to" menu (drag also works). Summary counts update live. **Board / Shipped tabs**: the board has five columns (To pick up, Building, Demo, Ready for prod, On hold). Merged to prod = shipped: the card leaves the board and goes to the **Shipped** tab (every feature on prod, grouped by month, newest first, with client, product owner, devs and date; the search box filters it). Ship a card with its "Move to" menu or by dragging it onto the Shipped tab. No database change. |
 | **Client panel** | Details (go-live, owner, CSM, cycle month, team), features, **Timeline**: strip with time spent in each stage, then dated events like an audit log (stage moves with from→to and "after N days in X", health, go-live, owner, CSM, notes, feature moves). |
-| **Post update** (header button) | Menu: **Weekly feature tracker** (upload CSV or paste the sheet → compares the two latest "Status - …" columns → only moved/new items → preview → apply), **Note** (free-text feed post). |
+| **Update** (header button) | Menu: **Weekly feature tracker** (upload CSV or paste the sheet → compares the two latest "Status - …" columns → only moved/new items → preview → apply), **Note** (free-text feed post). |
 
 ## Data model (Supabase, all in `public`)
 
@@ -56,6 +56,9 @@ Context for continuing this project in a new chat or account. Paste this file (o
 11. `20261226000000_client_products.sql` — `products`
 12. `20261227000000_mid_year_cycle.sql` — Mid-year cycle stage (counts as live: stage check, feed label, daily live count)
 13. `20261228000000_count_groups_once.sql` — daily numbers count a client group once (matches the page)
+14. `20261229000000_editors_login.sql` — sign-in for editing: `editors` table (owner / editor emails), `is_editor()`, every table read by all, written only by editors
+15. `20261230000000_client_priority.sql` — `clients.priority` (p1 / p2 / p3 / null)
+16. `20261231000000_product_tracks.sql` — per-product tracking per client (run after 14)
 
 Imports (also run): `supabase/imports/2026-12-10_tracker_moves.sql` (33 features that moved or were new on the 10 Dec tracker) and `supabase/imports/2026-12-17_client_tracker.sql` (stage, CSM, SPOC, cycle month, health for 41 clients; added CreditVidya, VA Tech / New Tap / Kuvera, Ionic, Infocepts, RPG KACL, NSDL).
 
@@ -85,7 +88,7 @@ Client aliases for the standup reader live in `lib/match.ts`.
 
 ## Design decisions the user made
 
-- Look: editorial style (big bold headings with a full stop, mono uppercase labels in brackets). Header and Overview band colour **#3461A2**; header logo is the **white** CompUp tile; browser tab icon is the **dark** tile (`app/icon.png`). Primary buttons blue; Post update button white on the blue header.
+- Look: editorial style (big bold headings with a full stop, mono uppercase labels in brackets). Header and Overview band colour **#3461A2**; header logo is the **white** CompUp tile; browser tab icon is the **dark** tile (`app/icon.png`). Primary buttons blue; Update button white on the blue header.
 - Wording: "Implementation owner" (not product owner); "Customer success" (not client success); team button "Product / Implementation", but each person shows their own title; Health "Healthy / Watch / At risk".
 - People page: team buttons, then the members list (no Daily tasks). Engineering: Name · Team · Building. Product and Customer success: title under the name, then Clients. Sales & marketing, Operations, Leadership: name only. A person's clients come only from the Client list (owner, CSM, team); the person form has no client picker, and saving a person keeps their client links. Switching pages clears the search box; no Status column/tag/field; Clients column hidden for Engineering; Building only for engineers.
 - Features: no "All / Moved this week" toggle; moves shown for the last 7 days.
@@ -105,23 +108,37 @@ Client aliases for the standup reader live in `lib/match.ts`.
 ## Open ideas / next steps
 
 - **Slack automation**: once Slack is connected to Claude, a scheduled job reads the Product and Tech channels daily and writes tasks the same way as the standup paste (`lib/standup.ts`).
-- **Weekly feature tracker**: upload each week via Post update → Weekly feature tracker.
+- **Weekly feature tracker**: upload each week via Update → Weekly feature tracker.
 - Logos for the clients that show initials.
 - Fill in each client's products (Products page is empty until then).
 - Titles for Meenal Jha, Ramesh Konatham, Anurag, Anshul Mishra.
-- A "Client tracker" upload in Post update (like the feature tracker) if the client sheet keeps being the source.
+- A "Client tracker" upload in Update (like the feature tracker) if the client sheet keeps being the source.
 - Login (Supabase Auth, e.g. Google) — change RLS policies from `anon, authenticated` to `authenticated`.
 - Product owner and devs for the 33 imported features (sheet only had Murari).
+
+## Sign-in and view-only
+
+- Anyone with the link can **view** everything. Only accounts listed in `public.editors` can change anything; the database enforces it (RLS: anon has no insert/update/delete; authenticated writes need `is_editor()`).
+- Two accounts: the owner (Kshitij's own email, role `owner`) and one shared editing account (role `editor`). Both have the same rights today. Create them in Supabase → Authentication → Users → Add user (auto-confirm), add their emails to `editors`, and keep public sign-ups off.
+- Page: header shows **Sign in** for viewers; editors see **Update** and **Sign out**. Viewers get no Add buttons, no Move menus or drag, locked row cells (`.ltbl.ro`), and side panels without the Edit form. Sign-in panel: `SignInForm` in `Drawer.tsx`; hook: `lib/auth.ts` (`useAccess`), context `CanEdit` / `useCanEdit()` in `ui.tsx`. Sessions persist (`persistSession: true`).
+- Demo mode pretends: you start signed in as an editor; Sign out → view only; any email and password signs back in.
+- To add an editor later: create the user in Authentication, then `insert into public.editors (email, role) values (lower('name@compup.io'), 'editor') on conflict (email) do nothing;`
+
+## Priority and per-product tracking
+
+- **Priority** P1 (red) / P2 (amber) / P3 (slate) / not set: Client list column + filter, client form and panel, Insights "Priority" card (sub-line: P1 clients at risk), Needs attention sorts P1 first and shows the tag.
+- **Products page**: each row is one product at one client with its **own** Stage, Health, Cycle month, Go-live, Implementation owner, CSM (table `product_tracks`, key client_id + product). No Priority or Products columns there. A product with no row yet shows its client's values; the first edit on the Products page saves a full row, after which it is independent of the client. Client list edits never touch product rows.
+- Client list Products cell is one line: first product + "+N"; hover or open it for all.
 
 ## Code map
 
 - `components/Radar.tsx` — app shell, header, menu, routing by `#hash`, toasts.
-- `components/Overview.tsx`, `ClientList.tsx`, `Boards.tsx` (People, Features), `Drawer.tsx` (all side panels and forms), `Timeline.tsx` (client timeline), `Imports.tsx` (Post update menu, tracker preview), `ui.tsx` (Avatar, Logo, ClientMark(s), PersonName, PersonSelect, Tag…).
+- `components/Overview.tsx`, `ClientList.tsx`, `Boards.tsx` (People, Features), `Drawer.tsx` (all side panels and forms), `Timeline.tsx` (client timeline), `Imports.tsx` (Update menu, tracker preview), `ui.tsx` (Avatar, Logo, ClientMark(s), PersonName, PersonSelect, Tag…).
 - `lib/store.ts` — loading from Supabase, realtime, every save action (and the demo-mode equivalents). `lib/derive.ts` joins tables for the screens. `lib/timeline.ts`, `lib/standup.ts`, `lib/tracker.ts`, `lib/match.ts` are the pure logic. `lib/format.ts` has labels, tones and dates.
 
 ## Daily tasks are hidden
 
-At the user's request the Daily tasks UI was removed everywhere (People tab, person panel, client timeline, Post update → Daily standup, task form). The `tasks` table, its data, the store actions and `lib/standup.ts` are kept, so the Slack automation idea can still write tasks and the UI can come back from git history (commit before "Remove daily tasks").
+At the user's request the Daily tasks UI was removed everywhere (People tab, person panel, client timeline, Update → Daily standup, task form). The `tasks` table, its data, the store actions and `lib/standup.ts` are kept, so the Slack automation idea can still write tasks and the UI can come back from git history (commit before "Remove daily tasks").
 
 ## Cross-page consistency
 

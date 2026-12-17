@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { personColors } from "@/lib/colors";
-import { PeopleColors } from "./ui";
+import { CanEdit, PeopleColors } from "./ui";
+import { useAccess } from "@/lib/auth";
 import { useRadar } from "@/lib/store";
-import { STATUS_LABEL, clientCount, relativeTime } from "@/lib/format";
-import type { FeatureStatus } from "@/lib/types";
+import { PRODUCT_LABEL, STATUS_LABEL, clientCount, relativeTime } from "@/lib/format";
+import type { FeatureStatus, ProductTrack, TrackPatch } from "@/lib/types";
 import { Overview } from "./Overview";
 import { Features, People } from "./Boards";
 import { ClientList } from "./ClientList";
@@ -72,6 +73,7 @@ export default function Radar() {
     document.body.style.overflow = panel ? "hidden" : "";
   }, [panel]);
 
+  const access = useAccess();
   const colors = useMemo(() => personColors(board?.people ?? [], board?.clients), [board?.people, board?.clients]);
 
   const term = q.trim().toLowerCase();
@@ -86,6 +88,16 @@ export default function Radar() {
     try {
       await actions.updateClient(id, patch);
       setToast({ msg: `${name} saved` });
+    } catch (e) {
+      setToast({ msg: e instanceof Error ? e.message : "Couldn't save. Try again.", err: true });
+    }
+  };
+
+  const saveTrack = async (row: ProductTrack, patch: TrackPatch) => {
+    const name = board?.clients.find((c) => c.id === row.client_id)?.name ?? "Client";
+    try {
+      await actions.saveTrack(row, patch);
+      setToast({ msg: `${name} · ${PRODUCT_LABEL[row.product]} saved` });
     } catch (e) {
       setToast({ msg: e instanceof Error ? e.message : "Couldn't save. Try again.", err: true });
     }
@@ -116,6 +128,7 @@ export default function Radar() {
   }
 
   return (
+    <CanEdit.Provider value={access.canEdit}>
     <PeopleColors.Provider value={colors}>
       <header className="gnav">
         <div className="wrap">
@@ -139,7 +152,15 @@ export default function Radar() {
           </nav>
           <div className="tools">
             <div className={`status ${statusClass}`} role="status"><span className="dot" /><span>{status}</span></div>
-            <button className="btn sync" type="button" onClick={() => setPanel({ kind: "post", id: null })} disabled={!board}>Post update</button>
+            {access.canEdit ? (
+              <>
+                <button className="btn sync" type="button" onClick={() => setPanel({ kind: "post", id: null })} disabled={!board}>Update</button>
+                <button className="btn hdr-out" type="button" onClick={async () => { await access.signOut(); setToast({ msg: "Signed out. Lineup is view only now." }); }}
+                  title={access.email ? `Signed in as ${access.email}` : undefined}>Sign out</button>
+              </>
+            ) : access.ready && (
+              <button className="btn sync" type="button" onClick={() => setPanel({ kind: "signin", id: null })}>{access.email ? "View only" : "Sign in"}</button>
+            )}
           </div>
         </div>
       </header>
@@ -170,8 +191,8 @@ export default function Radar() {
           {board && view === "overview" && (
             <Overview board={board} q={q} match={match} open={open} onSearch={setQ} onPost={() => setPanel({ kind: "post", id: null })} />
           )}
-          {board && view === "list" && <ClientList board={board} q={q} match={match} open={open} onSearch={setQ} save={saveClient} />}
-          {board && view === "products" && <ClientList key="products" byProduct board={board} q={q} match={match} open={open} onSearch={setQ} save={saveClient} />}
+          {board && view === "list" && <ClientList board={board} q={q} match={match} open={open} onSearch={setQ} save={saveClient} saveTrack={saveTrack} />}
+          {board && view === "products" && <ClientList key="products" byProduct board={board} q={q} match={match} open={open} onSearch={setQ} save={saveClient} saveTrack={saveTrack} />}
           {board && view === "people" && <People board={board} q={q} match={match} open={open} onSearch={setQ} />}
           {board && view === "features" && <Features board={board} q={q} match={match} open={open} onSearch={setQ} onMove={move} />}
         </div>
@@ -179,10 +200,11 @@ export default function Radar() {
 
 
       {board && (
-        <Drawer panel={panel} board={board} actions={actions} onClose={() => setPanel(null)}
+        <Drawer panel={panel} board={board} actions={actions} access={access} onClose={() => setPanel(null)}
           onToast={(msg, err) => setToast({ msg, err })} onOpen={setPanel} />
       )}
       {toast && <div className={`toast${toast.err ? " err" : ""}`} role="status">{toast.msg}</div>}
     </PeopleColors.Provider>
+    </CanEdit.Provider>
   );
 }

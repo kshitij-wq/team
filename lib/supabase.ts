@@ -13,7 +13,7 @@ export function getSupabase(): SupabaseClient | null {
   if (!isConfigured) return null;
   if (!client) {
     client = createClient(url as string, key as string, {
-      auth: { persistSession: false },
+      auth: { persistSession: true }, // stay signed in after a reload
       realtime: { params: { eventsPerSecond: 5 } },
     });
   }

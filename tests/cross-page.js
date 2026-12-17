@@ -8,6 +8,7 @@ const LIVE = ['Cycle live', 'Mid-year cycle', 'Bonus cycle'], PROGRESS = ['Onboa
 const fails = []; const ok = (cond, what, detail) => { if (!cond) fails.push(`${what}: ${detail ?? ''}`); return cond; };
 // A group (a client with sub-clients) counts once wherever its clients show up.
 const n = (list) => new Set(list.map(c => c.group)).size;
+const SHORT = { 'Workforce planning': 'Workforce', 'Performance moderation': 'Moderation', 'Appraisal': 'Appraisal', 'Sales incentive': 'Incentive', 'Offer proposal': 'Offer' };
 const eqSet = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 
 async function readClients(p) {
@@ -15,14 +16,16 @@ async function readClients(p) {
   for (const t of await p.locator('.lr-tog[aria-expanded="false"]').all()) await t.click(); // open every group
   await p.waitForTimeout(200);
   let group = null;
-  return p.$$eval('.ltbl .lr:not(.th)', rows => rows.map(r => {
+  return p.$$eval('.ltbl .lr:not(.th)', (rows, SHORT) => rows.map(r => {
     const name = r.querySelector('.lr-name b').textContent;
     const sub = r.classList.contains('sub');
     const sel = (label) => { const s = r.querySelector(`select[aria-label^="${label} for "]`); return s ? s.options[s.selectedIndex].text : null; };
     const val = (label) => r.querySelector(`input[aria-label^="${label} for "]`)?.value ?? '';
     return { name, sub, stage: sel('Stage'), health: sel('Health'), owner: sel('Implementation owner'), csm: sel('CSM'),
-      cycle: val('Cycle month'), goLive: val('Go-live date'), products: [...r.querySelectorAll('.lr-prods .tg')].map(t => t.textContent) };
-  })).then(cs => cs.map(c => ({ ...c, group: c.sub ? group : (group = c.name) })));
+      cycle: val('Cycle month'), goLive: val('Go-live date'), priority: sel('Priority'),
+      // the cell shows one product and "+N"; its screen-reader text lists them all
+      products: (r.querySelector('.lr-prods .sr')?.textContent.split(': ')[1] ?? '').split(', ').filter(Boolean).map(l => SHORT[l]) };
+  }), SHORT).then(cs => cs.map(c => ({ ...c, group: c.sub ? group : (group = c.name) })));
 }
 
 async function check(p, label) {
@@ -60,7 +63,8 @@ async function check(p, label) {
   for (const [s, got] of Object.entries(st)) { const exp = n(C.filter(c => (c.stage === s) || (s === 'Not placed yet' && c.stage === 'Clients'))); ok(got === exp, tag(`Insights stage ${s}`), `${got} vs ${exp}`); }
   const hl = await meters('Health');
   for (const [s, got] of Object.entries(hl)) ok(got === n(C.filter(c => c.health === s)), tag(`Insights health ${s}`), `${got} vs ${n(C.filter(c => c.health === s))}`);
-  const SHORT = { 'Workforce planning': 'Workforce', 'Performance moderation': 'Moderation', 'Appraisal': 'Appraisal', 'Sales incentive': 'Incentive', 'Offer proposal': 'Offer' };
+  const pri = await meters('Priority');
+  for (const [s, got] of Object.entries(pri)) { const exp = n(C.filter(c => (c.priority ?? '—') === (s === 'Not set' ? '—' : s))); ok(got === exp, tag(`Insights priority ${s}`), `${got} vs ${exp}`); }
   const pr = await meters('Product adoption');
   for (const [s, got] of Object.entries(pr)) ok(got === n(C.filter(c => c.products.includes(SHORT[s]))), tag(`Insights product ${s}`), `${got} vs ${n(C.filter(c => c.products.includes(SHORT[s])))}`);
   const active = C; // owner and CSM cards count every client, closed cycles included
@@ -154,6 +158,28 @@ async function check(p, label) {
   ok(!(await p.locator('.ptbl .pr', { hasText: 'Dev Menon' }).innerText()).includes('SAML SSO'), 'People: shipped feature leaves Building', '');
   await p.goto(U + '#overview'); await p.waitForTimeout(500);
   ok((await p.locator('.card', { hasText: 'Delivery' }).innerText()).includes(`${after}\n`), 'Overview delivery shows new On prod count', '');
+
+  // View only: signed out, nothing on any page can change data; signing in brings the controls back.
+  await p.goto(U + '#list'); await p.waitForTimeout(500);
+  await p.click('.gnav button:has-text("Sign out")'); await p.waitForTimeout(400);
+  ok(await p.locator('button:has-text("Add client")').count() === 0, 'viewer: no Add client', '');
+  ok(await p.locator('.ltbl select:not([disabled])').count() === 0, 'viewer: every row control locked', String(await p.locator('.ltbl select:not([disabled])').count()));
+  await p.locator('.lr-name').first().click(); await p.waitForTimeout(300);
+  ok(await p.locator('.drawer.on form').count() === 0, 'viewer: client panel has no edit form', '');
+  await p.keyboard.press('Escape');
+  for (const v of ['features', 'people', 'overview']) { await p.goto(U + '#' + v); await p.waitForTimeout(400);
+    ok(await p.locator('main .addbtn, .tile select').count() === 0, `viewer: no edit buttons on ${v}`, ''); }
+  await p.click('.gnav button:has-text("Sign in")'); await p.fill('#s-email', 'editor@compup.io'); await p.fill('#s-pass', 'demo');
+  await p.click('.drawer.on button[type=submit]'); await p.waitForTimeout(500);
+  ok(await p.locator('.gnav button:has-text("Update")').count() === 1, 'signed back in as editor', '');
+
+  // Products page: each product has its own stage; changing it leaves the client's own stage alone.
+  await p.goto(U + '#products'); await p.waitForTimeout(500);
+  ok(await p.locator('.ltbl .lr.th', { hasText: 'Products' }).count() === 0, 'Products page has no Products column', '');
+  await p.locator('select[aria-label="Stage for Orbit Insurance (Workforce planning)"]').selectOption('uat'); await p.waitForTimeout(400);
+  ok(await p.locator('select[aria-label="Stage for Orbit Insurance (Workforce planning)"]').inputValue() === 'uat', 'product stage saved', '');
+  await p.goto(U + '#list'); await p.waitForTimeout(500);
+  ok(await p.locator('select[aria-label="Stage for Orbit Insurance"]').inputValue() === 'integration', 'client stage unchanged by product edit', await p.locator('select[aria-label="Stage for Orbit Insurance"]').inputValue());
 
   // Delete a client: gone from every page.
   await p.goto(U + '#list'); await p.waitForTimeout(500); await row('Vista Motors').locator('.lr-name').click(); await p.waitForTimeout(400);

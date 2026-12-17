@@ -6,7 +6,7 @@ import {
   FEATURE_GROUP_COLOR,
   designationColor, GROUP_TONE, ROLE_LABEL, STATUS_LABEL, STATUS_TONE, TONE_COLOR, localDate, logoSrc, plural, shortDate,
 } from "@/lib/format";
-import { Avatar, Avatars, ClientMark, ClientMarks, Icon, Logo, PersonName, Tag, firstName } from "./ui";
+import { Avatar, Avatars, ClientMark, ClientMarks, Icon, Logo, PersonName, Tag, firstName, useCanEdit } from "./ui";
 import type { Opener } from "./Radar";
 
 type Match = (...xs: unknown[]) => boolean;
@@ -96,6 +96,7 @@ const GROUPS: { key: string; label: string; roles: Role[] | null; role?: Role }[
 export function People({ board, q, match, open, onSearch }: {
   board: Board; q: string; match: Match; open: Opener; onSearch: (v: string) => void;
 }) {
+  const canEdit = useCanEdit();
   const [group, setGroup] = useState("all");
   const team = GROUPS.find((g) => g.key === group) ?? GROUPS[0];
   const roles = team.roles;
@@ -107,7 +108,7 @@ export function People({ board, q, match, open, onSearch }: {
       <PageHead label="Team" title="People."
         sub={`${plural(members.length, "person", "people")} in ${teamName}`}>
         <Search q={q} onSearch={onSearch} label="Search people" />
-        <button type="button" className="btn pri addbtn" onClick={() => open("person", null, { role: team.role })}><Icon name="plus" />Add person</button>
+        {canEdit && <button type="button" className="btn pri addbtn" onClick={() => open("person", null, { role: team.role })}><Icon name="plus" />Add person</button>}
       </PageHead>
 
       <div className="ptabs">
@@ -138,7 +139,7 @@ export function People({ board, q, match, open, onSearch }: {
             {list.length === 0 && (
               <div className="cb"><div className="empty">
                 {q ? "Nobody matches your search." : `No one in ${teamName} yet.`}
-                {!q && <> <button type="button" className="clr" onClick={() => open("person", null, { role: team.role })}>Add person</button></>}
+                {!q && canEdit && <> <button type="button" className="clr" onClick={() => open("person", null, { role: team.role })}>Add person</button></>}
               </div></div>
             )}
             {list.map((p) => {
@@ -208,6 +209,7 @@ const BOARD_GROUPS = FEATURE_GROUPS.filter((g) => g.key !== "prod");
 
 export function Features({ board, q, match, open, onSearch, onMove }: { board: Board; q: string; match: Match; open: Opener; onSearch: (v: string) => void; onMove: Mover }) {
   const drag = useDrag();
+  const canEdit = useCanEdit();
   // Moves in the last 7 days: the weekly tracker plus anything moved on the board since.
   const since = localDate(-7);
   const recent = (f: { moved_on?: string | null }) => !!f.moved_on && f.moved_on >= since;
@@ -222,12 +224,12 @@ export function Features({ board, q, match, open, onSearch, onMove }: { board: B
     <>
       <PageHead label="Delivery" title="Features.">
         <Search q={q} onSearch={onSearch} label="Search features" />
-        <button type="button" className="btn pri addbtn" onClick={() => open("feature", null)}><Icon name="plus" />Add feature</button>
+        {canEdit && <button type="button" className="btn pri addbtn" onClick={() => open("feature", null)}><Icon name="plus" />Add feature</button>}
       </PageHead>
       <div className="ptabs">
         <div className="seg" role="group" aria-label="Features view">
           <button type="button" aria-pressed={tab === "board"} onClick={() => setTab("board")}>Board<em>{onBoard.length}</em></button>
-          <button type="button" aria-pressed={tab === "shipped"} onClick={() => setTab("shipped")} title="Drop a card here to ship it"
+          <button type="button" aria-pressed={tab === "shipped"} onClick={() => setTab("shipped")} title={canEdit ? "Drop a card here to ship it" : undefined}
             className={shipDrop.className.endsWith(" drop") ? "drop" : undefined} onDragOver={shipDrop.onDragOver} onDragLeave={shipDrop.onDragLeave} onDrop={shipDrop.onDrop}>Shipped<em>{shipped.length}</em></button>
         </div>
       </div>
@@ -245,7 +247,7 @@ export function Features({ board, q, match, open, onSearch, onMove }: { board: B
               {fs.map((f) => {
                 const moved = recent(f);
                 return (
-                  <div key={f.id} className={`card tile${drag.dragId === f.id ? " dragging" : ""}`} {...drag.card(f.id)}>
+                  <div key={f.id} className={`card tile${drag.dragId === f.id ? " dragging" : ""}`} {...(canEdit ? drag.card(f.id) : {})}>
                     <button type="button" className="open" onClick={() => open("feature", f.id)}>
                       <div className="t"><b>{f.name}</b>{f.client && <ClientMark name={f.client.name} src={logoSrc(f.client)} />}</div>
                       <div className="fstat">
@@ -269,7 +271,7 @@ export function Features({ board, q, match, open, onSearch, onMove }: { board: B
                         </dl>
                       ) : <p className="fnone">No owners yet</p>}
                     </button>
-                    <MoveTo value={f.status} options={FEATURE_STATUSES} labels={STATUS_LABEL} name={f.name} onChange={(to) => onMove(f.id, to)} />
+                    {canEdit && <MoveTo value={f.status} options={FEATURE_STATUSES} labels={STATUS_LABEL} name={f.name} onChange={(to) => onMove(f.id, to)} />}
                   </div>
                 );
               })}

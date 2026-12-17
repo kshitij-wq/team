@@ -1,19 +1,20 @@
 import { useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type React from "react";
-import type { Board, FeatureStatus, Health, Kind, PersonStatus, Product, Role, Stage } from "@/lib/types";
-import { FEATURE_STATUSES, HEALTHS, KINDS, PRODUCTS, STAGES, isLiveStage } from "@/lib/types";
+import type { Board, FeatureStatus, Health, Kind, PersonStatus, Priority, Product, Role, Stage } from "@/lib/types";
+import { FEATURE_STATUSES, HEALTHS, KINDS, PRIORITIES, PRODUCTS, STAGES, isLiveStage } from "@/lib/types";
 import {
-  HEALTH_COLOR, PRODUCT_COLOR, STAGE_COLOR, monthColor,
+  HEALTH_COLOR, PRIORITY_COLOR, PRIORITY_LABEL, PRODUCT_COLOR, STAGE_COLOR, monthColor,
   PRODUCT_LABEL, HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, ROLE_LABEL, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, localDate, logoSrc, relativeTime, shortDate,
 } from "@/lib/format";
 import { ClientTimeline } from "./Timeline";
 import { PostChooser, TrackerForm } from "./Imports";
 import type { RadarActions } from "@/lib/store";
+import type { Access } from "@/lib/auth";
 import { Avatar, Avatars, Icon, Logo, PeopleColors, PersonName, Square, Tag } from "./ui";
 
 /** Values a new task starts with, e.g. the day and person of the list it was added from. */
 export type TaskPreset = { day?: string; person_id?: string; client_id?: string; role?: Role };
-export type Panel = { kind: "client" | "person" | "feature" | "update" | "post" | "tracker"; id: string | null; preset?: TaskPreset };
+export type Panel = { kind: "client" | "person" | "feature" | "update" | "post" | "tracker" | "signin"; id: string | null; preset?: TaskPreset };
 
 const ROLE_OPTIONS: Role[] = ["product", "tech", "cs", "sales", "operations", "leadership", "other"];
 
@@ -88,10 +89,14 @@ function Actions({ busy, err, isNew, saveLabel, onDelete, what }: {
   );
 }
 
-export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
-  panel: Panel | null; board: Board; actions: RadarActions; onClose: () => void;
+export function Drawer({ panel: asked, board, actions, access, onClose, onToast, onOpen }: {
+  panel: Panel | null; board: Board; actions: RadarActions; access: Access; onClose: () => void;
   onToast: (msg: string, err?: boolean) => void; onOpen: (p: Panel) => void;
 }) {
+  // Viewers can open any client, person or feature; adding or posting asks them to sign in first.
+  const edit = access.canEdit;
+  const panel: Panel | null = asked && !edit && (["post", "tracker", "update"].includes(asked.kind) || (asked.id == null && asked.kind !== "signin"))
+    ? { kind: "signin", id: null } : asked;
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (panel) setTimeout(() => closeRef.current?.focus(), 60);
@@ -126,6 +131,7 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
               <div className="dsec">
                 <h4>Details</h4>
                 <dl className="kv">
+                  <dt>Priority</dt><dd>{c.priority ? PRIORITY_LABEL[c.priority] : "—"}</dd>
                   <dt>Go-live</dt><dd>{shortDate(c.go_live)}</dd>
                   <dt>Implementation owner</dt><dd>{c.productOwner ? <span className="who-line"><Avatar name={c.productOwner.name} bare /><PersonName name={c.productOwner.name} as="span" /></span> : "—"}</dd>
                   <dt>CSM</dt><dd>{c.csm ? <span className="who-line"><Avatar name={c.csm.name} bare /><PersonName name={c.csm.name} as="span" /></span> : "—"}</dd>
@@ -159,7 +165,7 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
               </div>
             </>
           )}
-          <div className="dsec"><h4>{c ? "Edit" : "Details"}</h4><ClientForm key={c?.id ?? "new"} board={board} id={c?.id ?? null} actions={actions} onDone={done} /></div>
+          {edit && <div className="dsec"><h4>{c ? "Edit" : "Details"}</h4><ClientForm key={c?.id ?? "new"} board={board} id={c?.id ?? null} actions={actions} onDone={done} /></div>}
         </>
       );
     }
@@ -200,7 +206,7 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
               </div>
             </>
           )}
-          <div className="dsec"><h4>{p ? "Edit" : "Details"}</h4><PersonForm key={p?.id ?? "new"} board={board} id={p?.id ?? null} role={panel.preset?.role} actions={actions} onDone={done} /></div>
+          {edit && <div className="dsec"><h4>{p ? "Edit" : "Details"}</h4><PersonForm key={p?.id ?? "new"} board={board} id={p?.id ?? null} role={panel.preset?.role} actions={actions} onDone={done} /></div>}
         </>
       );
     }
@@ -239,7 +245,7 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
               </dl>
             </div>
           )}
-          <div className="dsec"><h4>{f ? "Edit" : "Details"}</h4><FeatureForm key={f?.id ?? "new"} board={board} id={f?.id ?? null} actions={actions} onDone={done} /></div>
+          {edit && <div className="dsec"><h4>{f ? "Edit" : "Details"}</h4><FeatureForm key={f?.id ?? "new"} board={board} id={f?.id ?? null} actions={actions} onDone={done} /></div>}
         </>
       );
     }
@@ -247,7 +253,7 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
 
   const toMenu = () => onOpen({ kind: "post", id: null });
   if (panel?.kind === "post") {
-    head = <div className="tt"><h2>Post an update</h2><p>What are you adding?</p></div>;
+    head = <div className="tt"><h2>Update</h2><p>What are you adding?</p></div>;
     body = <PostChooser onPick={(kind) => onOpen({ kind, id: null })} />;
   }
   if (panel?.kind === "tracker") {
@@ -262,6 +268,11 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
       </div>
     );
     body = <><button type="button" className="back" onClick={toMenu}>← All update types</button><UpdateForm board={board} actions={actions} onDone={done} /></>;
+  }
+
+  if (panel?.kind === "signin") {
+    head = <div className="tt"><h2>Sign in to edit</h2><p>Anyone with the link can view Lineup. Editors sign in to make changes.</p></div>;
+    body = <SignInForm access={access} onDone={done} />;
   }
 
   return (
@@ -300,6 +311,7 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
   const [parent, setParent] = useState(c?.parent_id ?? "");
   const personColors = useContext(PeopleColors);
   const [products, setProducts] = useState<string[]>(c?.products ?? []);
+  const [priority, setPriority] = useState<"" | Priority>(c?.priority ?? "");
   // One level only: a group can't sit inside another client, and a sub-client can't hold others.
   const hasKids = !!id && board.clients.some((x) => x.parent_id === id);
   const groups = board.clients.filter((x) => x.id !== id && !x.parent_id).sort((a, b) => a.name.localeCompare(b.name));
@@ -309,7 +321,7 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
     e.preventDefault();
     if (!name.trim()) return;
     run(() => actions.saveClient({
-      website: website.trim(), logo_url: logoUrl.trim(), csm_id: csm || null, cycle_month: cycleMonth.trim(), parent_id: parent || null, products: products as Product[],
+      website: website.trim(), logo_url: logoUrl.trim(), csm_id: csm || null, cycle_month: cycleMonth.trim(), parent_id: parent || null, products: products as Product[], priority: priority || null,
       id: id ?? undefined, name: name.trim(), stage, health, go_live: goLive || null,
       product_owner_id: owner || null, latest_update: update.trim(), team_ids: team,
     }), id ? "Client saved" : "Client added");
@@ -326,6 +338,12 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
           </select>
         </Field>
       )}
+      <Field label="Priority" id="f-priority">
+        <select className={`in${priority ? " tint" : ""}`} style={tintOf(priority ? PRIORITY_COLOR[priority] : undefined)} id="f-priority" value={priority} onChange={(e) => setPriority(e.target.value as "" | Priority)}>
+          <option value="">Not set</option>
+          {PRIORITIES.map((k) => <option key={k} value={k}>{PRIORITY_LABEL[k]}</option>)}
+        </select>
+      </Field>
       <div className="g">
         <Field label="Stage" id="f-stage"><select className="in tint" style={tintOf(STAGE_COLOR[stage])} id="f-stage" value={stage} onChange={(e) => setStage(e.target.value as Stage)}>{STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></Field>
         <Field label="Health" id="f-health"><select className="in tint" style={tintOf(HEALTH_COLOR[health])} id="f-health" value={health} onChange={(e) => setHealth(e.target.value as Health)}>{HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}</select></Field>
@@ -479,8 +497,30 @@ function UpdateForm({ board, actions, onDone }: Omit<FormProps, "id">) {
         <Field label="Feature" id="u-feature"><select className="in" id="u-feature" value={feature} onChange={(e) => setFeature(e.target.value)}><option value="">None</option>{board.features.filter((f) => !client || f.client_id === client).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></Field>
       </div>
       <p className="note">{text.length}/280</p>
-      <Actions busy={busy} err={err} isNew saveLabel="Post update" what="update" />
+      <Actions busy={busy} err={err} isNew saveLabel="Post" what="update" />
     </form>
   );
 }
 
+
+function SignInForm({ access, onDone }: { access: Access; onDone: (msg: string) => void }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const { busy, err, run } = useSubmit(onDone);
+  if (access.email && !access.canEdit) {
+    return (
+      <div className="form">
+        <p className="note">Signed in as <b>{access.email}</b>. This account can view only: ask the owner to add it as an editor.</p>
+        <div className="row"><button className="btn" type="button" onClick={() => access.signOut()}>Sign out</button></div>
+      </div>
+    );
+  }
+  return (
+    <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => access.signIn(email, password), "Signed in. You can edit now."); }}>
+      <Field label="Email" id="s-email"><input className="in" id="s-email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@compup.io" /></Field>
+      <Field label="Password" id="s-pass"><input className="in" id="s-pass" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+      {err && <p className="formerr" role="alert">{err}</p>}
+      <div className="row"><button className="btn pri" type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button></div>
+    </form>
+  );
+}
