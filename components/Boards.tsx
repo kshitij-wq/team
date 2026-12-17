@@ -6,7 +6,7 @@ import {
   GROUP_TONE, ROLE_LABEL, STATUS_LABEL, STATUS_TONE, TASK_STATUS_LABEL, TONE_COLOR, localDate, logoSrc, longDate, plural, shortDate, weekday,
 } from "@/lib/format";
 import { groupTasks } from "@/lib/timeline";
-import { Avatar, Avatars, ClientMark, Icon, Logo, PersonName, Tag, usePersonStyle } from "./ui";
+import { Avatar, Avatars, ClientMark, ClientMarks, Icon, Logo, PersonName, Tag, usePersonStyle } from "./ui";
 import type { Opener } from "./Radar";
 
 type Match = (...xs: unknown[]) => boolean;
@@ -315,7 +315,7 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
                   {showClients && (
                     <span className="c-cl lab" data-l="Clients">
                       <span className="tags">
-                        {p.clients.length ? <span className="cmarks">{p.clients.map((c) => <ClientMark key={c.id} name={c.name} src={logoSrc(c)} />)}</span> : <span className="muted">—</span>}
+                        {p.clients.length ? <ClientMarks clients={p.clients} /> : <span className="muted">—</span>}
                       </span>
                     </span>
                   )}

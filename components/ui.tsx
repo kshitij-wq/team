@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { initials, TONE_COLOR, type Tone } from "@/lib/format";
+import { initials, logoSrc, TONE_COLOR, type Tone } from "@/lib/format";
 
 export function Tag({ tone = 0, children }: { tone?: Tone; children: ReactNode }) {
   return <span className={`bd t${tone}`}>{children}</span>;
@@ -71,6 +71,26 @@ export function ClientMark({ name, src }: { name: string; src?: string | null })
     <span className="cmark" role="img" aria-label={`Client: ${name}`}>
       <Logo name={name} src={src} />
       <span className="cmark-tip" aria-hidden="true">{name}</span>
+    </span>
+  );
+}
+
+/** A row of client logos: the first few, then "+N" listing the rest on hover. */
+export function ClientMarks({ clients, max = 7 }: { clients: { id: string; name: string; website?: string | null; logo_url?: string | null }[]; max?: number }) {
+  const shown = clients.length > max ? clients.slice(0, max - 1) : clients;
+  const rest = clients.slice(shown.length);
+  return (
+    <span className="cmarks">
+      {shown.map((c) => <ClientMark key={c.id} name={c.name} src={logoSrc(c)} />)}
+      {rest.length > 0 && (
+        <span className="cmore" role="img" aria-label={`and ${rest.map((c) => c.name).join(", ")}`}>
+          +{rest.length}
+          <span className="avs-tip" aria-hidden="true">
+            <b>{rest.length} more</b>
+            {rest.map((c) => <span key={c.id}>{c.name}</span>)}
+          </span>
+        </span>
+      )}
     </span>
   );
 }

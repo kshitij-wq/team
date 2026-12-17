@@ -40,7 +40,7 @@ export function deriveBoard(t: Tables): Board {
     .map((p) => {
       const clientIds = new Set([
         ...t.client_people.filter((m) => m.person_id === p.id).map((m) => m.client_id),
-        ...t.clients.filter((c) => c.product_owner_id === p.id).map((c) => c.id),
+        ...t.clients.filter((c) => c.product_owner_id === p.id || c.csm_id === p.id).map((c) => c.id),
       ]);
       const featureIds = new Set([
         ...t.feature_owners.filter((o) => o.person_id === p.id).map((o) => o.feature_id),

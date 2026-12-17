@@ -630,3 +630,11 @@ button.qt:hover{border-color:var(--ink)}}
 .psel:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px rgba(56,125,255,.2)}
 @media (hover:hover) and (pointer:fine){.psel:hover{border-color:var(--line2)}}
 @media(max-width:860px){.psel{border-color:var(--line2)}}
+/* "+N" after the first client logos */
+.cmarks{flex-wrap:nowrap}
+.cmore{position:relative;display:inline-grid;place-items:center;flex:none;min-width:36px;height:36px;padding:0 8px;border-radius:7px;border:1px dashed var(--line2);font-family:var(--mono);font-size:13px;color:var(--ink2);background:var(--card)}
+.cmore .avs-tip{left:auto;right:-6px;max-height:320px;overflow:auto}.cmore .avs-tip::after{left:auto;right:14px}
+@media (hover:hover){.cmore:hover .avs-tip{opacity:1;visibility:visible;transform:none}}
+.ptbl{overflow:visible}
+.cmore .avs-tip{top:calc(100% + 10px);bottom:auto;transform:translateY(-4px)}
+.cmore .avs-tip::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:var(--ink)}
