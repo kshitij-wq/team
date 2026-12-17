@@ -202,7 +202,7 @@ export function useRadar() {
             const prev = t.clients.find((c) => c.id === id);
             const row = { id, name: input.name, stage: input.stage, health: input.health, go_live: input.go_live,
               product_owner_id: input.product_owner_id, latest_update: input.latest_update, updated_at: new Date().toISOString(),
-              website: input.website ?? "", logo_url: input.logo_url ?? "", csm_id: input.csm_id ?? null, cycle_month: input.cycle_month ?? "", parent_id: input.parent_id ?? null };
+              website: input.website ?? "", logo_url: input.logo_url ?? "", csm_id: input.csm_id ?? null, cycle_month: input.cycle_month ?? "", parent_id: input.parent_id ?? null, products: input.products ?? [] };
             t.clients = prev ? t.clients.map((c) => (c.id === id ? row : c)) : [...t.clients, row];
             t.client_people = t.client_people.filter((m) => m.client_id !== id)
               .concat(input.team_ids.filter((p) => p !== input.product_owner_id).map((person_id) => ({ client_id: id, person_id })));
@@ -374,6 +374,8 @@ export function useRadar() {
         }
         // parent_id exists only after the sub-client migration.
         if (current.current?.clients.some((c) => "parent_id" in c)) row.parent_id = input.parent_id ?? null;
+        // products exists only after the products migration.
+        if (current.current?.clients.some((c) => "products" in c)) row.products = input.products ?? [];
         let id = input.id;
         if (id) {
           const r = await sb.from("clients").update(row).eq("id", id);

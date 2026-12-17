@@ -1,19 +1,23 @@
 import { Fragment, useEffect, useState, type KeyboardEvent } from "react";
-import type { Board, ClientView, Health, Stage } from "@/lib/types";
-import { HEALTHS, STAGES } from "@/lib/types";
-import { HEALTH_LABEL, STAGE_LABEL, STAGE_TONE, TONE_COLOR, logoSrc, plural } from "@/lib/format";
+import type { Board, ClientView, Health, Product, Stage } from "@/lib/types";
+import { HEALTHS, PRODUCTS, STAGES } from "@/lib/types";
+import { HEALTH_COLOR, HEALTH_LABEL, PRODUCT_COLOR, PRODUCT_LABEL, PRODUCT_SHORT, STAGE_COLOR, STAGE_LABEL, logoSrc, monthColor, plural } from "@/lib/format";
+import type { CSSProperties } from "react";
 import type { ClientPatch } from "@/lib/store";
 import { Icon, Logo, PersonSelect } from "./ui";
 import type { Opener } from "./Radar";
 
 type Saver = (id: string, patch: ClientPatch) => void;
 
+/** Colours a value's text (and a tag's fill) through `.tint`. */
+const tint = (c?: string) => (c ? ({ ["--c" as string]: c } as CSSProperties) : undefined);
+
 /** Customer success first, then everyone else. */
 const csmOptions = (board: Board) => [...board.people.filter((p) => p.role === "cs"), ...board.people.filter((p) => p.role !== "cs")];
 
 /** A text or date field that saves when you leave it or press Enter, only if it changed. */
-function SaveOnBlur({ value, onSave, type = "text", label, placeholder, maxLength }: {
-  value: string; onSave: (v: string) => void; type?: "text" | "date"; label: string; placeholder?: string; maxLength?: number;
+function SaveOnBlur({ value, onSave, type = "text", label, placeholder, maxLength, color }: {
+  value: string; onSave: (v: string) => void; type?: "text" | "date"; label: string; placeholder?: string; maxLength?: number; color?: string;
 }) {
   const [draft, setDraft] = useState(value);
   const [focused, setFocused] = useState(false);
@@ -28,7 +32,7 @@ function SaveOnBlur({ value, onSave, type = "text", label, placeholder, maxLengt
     if (e.key === "Escape") { setDraft(value); setTimeout(() => (e.target as HTMLInputElement).blur()); }
   };
   return (
-    <input className="cell" type={type} value={draft} aria-label={label} placeholder={placeholder} maxLength={maxLength}
+    <input className={`cell${color ? " tint" : ""}`} style={tint(color)} type={type} value={draft} aria-label={label} placeholder={placeholder} maxLength={maxLength}
       onChange={(e) => setDraft(e.target.value)} onFocus={() => setFocused(true)}
       onBlur={() => { setFocused(false); commit(); }} onKeyDown={onKey} />
   );
@@ -50,20 +54,24 @@ function Row({ c, board, save, open, kids = 0, expanded, onToggle, sub }: {
           <span><b title={c.name}>{c.name}</b><small>{kids > 0 ? `${kids} sub-clients · ${team}` : team}</small></span>
         </button>
       </div>
+      <button type="button" className="lab lr-prods" data-l="Products" onClick={() => open("client", c.id)}
+        title={c.products?.length ? c.products.map((k) => PRODUCT_LABEL[k]).join(", ") : "No products yet: open to add"}>
+        {c.products?.length ? c.products.map((k) => <span key={k} className="tg tint" style={tint(PRODUCT_COLOR[k])}>{PRODUCT_SHORT[k]}</span>) : <span className="muted">—</span>}
+      </button>
       <label className="lab" data-l="Stage">
-        <span className="stage-sel" style={{ ["--c" as string]: TONE_COLOR[STAGE_TONE[c.stage]] }}>
-          <select className="cell" value={c.stage} aria-label={`Stage for ${c.name}`} onChange={(e) => save(c.id, { stage: e.target.value as Stage })}>
+        <span className="stage-sel">
+          <select className="cell tint" style={tint(STAGE_COLOR[c.stage])} value={c.stage} aria-label={`Stage for ${c.name}`} onChange={(e) => save(c.id, { stage: e.target.value as Stage })}>
             {STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}
           </select>
         </span>
       </label>
       <label className="lab" data-l="Health">
-        <select className={`cell h-${c.health}`} value={c.health} aria-label={`Health for ${c.name}`} onChange={(e) => save(c.id, { health: e.target.value as Health })}>
+        <select className="cell tint" style={tint(HEALTH_COLOR[c.health])} value={c.health} aria-label={`Health for ${c.name}`} onChange={(e) => save(c.id, { health: e.target.value as Health })}>
           {HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}
         </select>
       </label>
       <label className="lab" data-l="Cycle month">
-        <SaveOnBlur value={c.cycle_month ?? ""} label={`Cycle month for ${c.name}`} placeholder="e.g. May" maxLength={80} onSave={(v) => save(c.id, { cycle_month: v })} />
+        <SaveOnBlur color={monthColor(c.cycle_month ?? "")} value={c.cycle_month ?? ""} label={`Cycle month for ${c.name}`} placeholder="e.g. May" maxLength={80} onSave={(v) => save(c.id, { cycle_month: v })} />
       </label>
       <label className="lab" data-l={c.stage === "cycle_live" ? "Went live" : "Go-live"}>
         <SaveOnBlur type="date" value={c.go_live ?? ""} label={`Go-live date for ${c.name}`} onSave={(v) => save(c.id, { go_live: v || null })} />
@@ -79,16 +87,19 @@ function Row({ c, board, save, open, kids = 0, expanded, onToggle, sub }: {
   );
 }
 
-export function ClientList({ board, q, match, open, onSearch, save }: {
-  board: Board; q: string; match: (...xs: unknown[]) => boolean; open: Opener; onSearch: (v: string) => void; save: Saver;
+/** The Client list, or with `byProduct` the Products page: one tab per product, then the same table. */
+export function ClientList({ board, q, match, open, onSearch, save, byProduct }: {
+  board: Board; q: string; match: (...xs: unknown[]) => boolean; open: Opener; onSearch: (v: string) => void; save: Saver; byProduct?: boolean;
 }) {
+  const [product, setProduct] = useState<Product>(PRODUCTS[0]);
+  const pool = byProduct ? board.clients.filter((c) => c.products?.includes(product)) : board.clients;
   const [stage, setStage] = useState<Stage | "all">("all");
   const [health, setHealth] = useState<"" | Health>("");
   const [owner, setOwner] = useState("");  // "" anyone, "none" no one yet
   const [csm, setCsm] = useState("");
   const [month, setMonth] = useState("");
   const person = (want: string, id: string | null | undefined) => !want || (want === "none" ? !id : id === want);
-  const list = board.clients
+  const list = pool
     .filter((c) => (stage === "all" || c.stage === stage) && (!health || c.health === health) &&
       person(owner, c.product_owner_id) && person(csm, c.csm_id) && (!month || (c.cycle_month ?? "") === month) &&
       match(c.name, c.latest_update, c.team.map((p) => p.name), STAGE_LABEL[c.stage]))
@@ -101,18 +112,20 @@ export function ClientList({ board, q, match, open, onSearch, save }: {
   const csms = used(board.clients.map((c) => c.csm_id));
   const months = [...new Set(board.clients.map((c) => c.cycle_month ?? "").filter(Boolean))].sort();
   // Sub-clients sit under their group in the full list; a stage filter or search lists every match on its own.
-  const grouped = !filtered && !q;
+  const grouped = !filtered && !q && !byProduct;
   const ids = new Set(board.clients.map((c) => c.id));
   const kidsOf = (id: string) => list.filter((c) => c.parent_id === id);
   const top = grouped ? list.filter((c) => !c.parent_id || !ids.has(c.parent_id)) : list;
   const [openIds, setOpenIds] = useState<Set<string>>(new Set());
   const toggle = (id: string) => setOpenIds((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const filters: (Stage | "all")[] = ["all", ...STAGES.filter((s) => s !== "unsorted" && board.clients.some((c) => c.stage === s))];
+  const filters: (Stage | "all")[] = ["all", ...STAGES.filter((s) => s !== "unsorted" && pool.some((c) => c.stage === s))];
 
   return (
     <>
       <div className="phd">
-        <div><span className="lbl">Every client</span><h2>Client list.</h2></div>
+        {byProduct
+          ? <div><span className="lbl">By product</span><h2>Products.</h2></div>
+          : <div><span className="lbl">Every client</span><h2>Client list.</h2></div>}
         <div>
           <div className="acts">
             <label className="search">
@@ -124,12 +137,23 @@ export function ClientList({ board, q, match, open, onSearch, save }: {
         </div>
       </div>
 
+      {byProduct && (
+        <div className="row" style={{ marginBottom: 16 }}>
+          <div className="seg" role="group" aria-label="Product">
+            {PRODUCTS.map((k) => (
+              <button key={k} type="button" aria-pressed={product === k} onClick={() => { setProduct(k); setStage("all"); }}>
+                {PRODUCT_LABEL[k]}<em>{board.clients.filter((c) => c.products?.includes(k)).length}</em>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="row" style={{ marginBottom: 24 }}>
         <div className="seg" role="group" aria-label="Filter by stage">
           {filters.map((s) => (
             <button key={s} type="button" aria-pressed={stage === s} onClick={() => setStage(s)}>
               {s === "all" ? "All" : STAGE_LABEL[s]}
-              <em>{s === "all" ? board.clients.length : board.clients.filter((c) => c.stage === s).length}</em>
+              <em>{s === "all" ? pool.length : pool.filter((c) => c.stage === s).length}</em>
             </button>
           ))}
         </div>
@@ -168,9 +192,9 @@ export function ClientList({ board, q, match, open, onSearch, save }: {
 
       <div className="card ltbl">
         <div className="lr th">
-          <span>Client</span><span>Stage</span><span>Health</span><span>Cycle month</span><span>Go-live</span><span>Implementation owner</span><span>CSM</span>
+          <span>Client</span><span>Products</span><span>Stage</span><span>Health</span><span>Cycle month</span><span>Go-live</span><span>Implementation owner</span><span>CSM</span>
         </div>
-        {list.length === 0 && <div className="cb"><div className="empty">{q ? "No clients match your search." : "No clients match these filters."}</div></div>}
+        {list.length === 0 && <div className="cb"><div className="empty">{q ? "No clients match your search." : byProduct && !pool.length ? `No clients on ${PRODUCT_LABEL[product]} yet. Open a client and tick it under Products.` : "No clients match these filters."}</div></div>}
         {top.map((c) => {
           const kids = grouped ? kidsOf(c.id) : [];
           const on = openIds.has(c.id);

@@ -1,5 +1,5 @@
 import { bundledLogo } from "./logos";
-import type { FeatureStatus, Health, Kind, Role, Stage, TaskStatus } from "./types";
+import type { FeatureStatus, Health, Kind, Product, Role, Stage, TaskStatus } from "./types";
 
 export const STAGE_LABEL: Record<Stage, string> = {
   unsorted: "Clients",
@@ -33,6 +33,37 @@ export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
   done: "Done",
   blocked: "Blocked",
 };
+
+export const PRODUCT_LABEL: Record<Product, string> = {
+  workforce_planning: "Workforce planning",
+  performance_moderation: "Performance moderation",
+  compensation: "Appraisal / Compensation",
+  sales_incentive: "Sales incentive",
+  offer_proposal: "Offer proposal",
+};
+/** For tight places like the client list column; the full name shows on hover. */
+export const PRODUCT_SHORT: Record<Product, string> = {
+  workforce_planning: "Workforce", performance_moderation: "Moderation", compensation: "Comp",
+  sales_incentive: "Incentive", offer_proposal: "Offer",
+};
+
+/** Text colours for values in the client table (all readable on white; dark mode lightens them). */
+export const STAGE_COLOR: Record<Stage, string> = {
+  unsorted: "#637381", onboarding: "#1D4ED8", integration: "#7E22CE", uat: "#0E7490",
+  prod_refresh: "#B45309", cycle_live: "#15803D", bonus_cycle: "#0F766E", cycle_closed: "#637381",
+};
+export const HEALTH_COLOR: Record<Health, string> = { good: "#15803D", watch: "#B45309", risk: "#BE123C" };
+export const PRODUCT_COLOR: Record<Product, string> = {
+  workforce_planning: "#1D4ED8", performance_moderation: "#7E22CE", compensation: "#15803D",
+  sales_incentive: "#C2410C", offer_proposal: "#BE185D",
+};
+const MONTH_COLORS = ["#1D4ED8", "#BE185D", "#15803D", "#7E22CE", "#C2410C", "#0E7490", "#B45309", "#4D7C0F", "#A21CAF", "#BE123C", "#0369A1", "#6D28D9"];
+const MONTH_NAMES = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+/** A colour for a cycle month, taken from the first month named ("May & October" → May's); none if no month is named. */
+export function monthColor(text: string): string | undefined {
+  const m = text.toLowerCase().match(/jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec/);
+  return m ? MONTH_COLORS[MONTH_NAMES.indexOf(m[0])] : undefined;
+}
 
 export const HEALTH_LABEL: Record<Health, string> = { good: "Healthy", watch: "Watch", risk: "At risk" };
 

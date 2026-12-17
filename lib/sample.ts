@@ -1,5 +1,5 @@
 import { STAGE_LABEL, localDate } from "./format";
-import { inFlightFeature, isInProgressStage, isLiveStage } from "./types";
+import { PRODUCTS, inFlightFeature, isInProgressStage, isLiveStage } from "./types";
 import type { Activity, Client, Feature, FeatureStatus, Health, Kind, Person, PersonStatus, Role, Stage, Tables, Task, TaskStatus } from "./types";
 
 /**
@@ -45,6 +45,7 @@ export function sampleTables(): Tables {
   ];
   const clients: Client[] = C.map(([name, stage, health, days, owner, note], i) => ({
     id: `c${i + 1}`, name, stage, health, go_live: localDate(days), product_owner_id: pid(owner), latest_update: note, updated_at: stamp,
+    products: PRODUCTS.filter((_, k) => k === i % 5 || k === (i * 2 + 2) % 5),
   }));
   const cid = (name: string | null) => (name ? clients.find((c) => c.name === name)?.id ?? null : null);
 

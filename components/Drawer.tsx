@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import type { Board, FeatureStatus, Health, Kind, PersonStatus, Role, Stage, TaskStatus } from "@/lib/types";
-import { FEATURE_STATUSES, HEALTHS, KINDS, STAGES, TASK_STATUSES } from "@/lib/types";
+import type { Board, FeatureStatus, Health, Kind, PersonStatus, Product, Role, Stage, TaskStatus } from "@/lib/types";
+import { FEATURE_STATUSES, HEALTHS, KINDS, PRODUCTS, STAGES, TASK_STATUSES } from "@/lib/types";
 import {
+  PRODUCT_LABEL,
   HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, ROLE_LABEL, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, TASK_STATUS_LABEL, TASK_STATUS_TONE,
   localDate, logoSrc, longDate, relativeTime, shortDate,
 } from "@/lib/format";
@@ -307,6 +308,7 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
   const [website, setWebsite] = useState(c?.website ?? "");
   const [logoUrl, setLogoUrl] = useState(c?.logo_url ?? "");
   const [parent, setParent] = useState(c?.parent_id ?? "");
+  const [products, setProducts] = useState<string[]>(c?.products ?? []);
   // One level only: a group can't sit inside another client, and a sub-client can't hold others.
   const hasKids = !!id && board.clients.some((x) => x.parent_id === id);
   const groups = board.clients.filter((x) => x.id !== id && !x.parent_id).sort((a, b) => a.name.localeCompare(b.name));
@@ -316,7 +318,7 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
     e.preventDefault();
     if (!name.trim()) return;
     run(() => actions.saveClient({
-      website: website.trim(), logo_url: logoUrl.trim(), csm_id: csm || null, cycle_month: cycleMonth.trim(), parent_id: parent || null,
+      website: website.trim(), logo_url: logoUrl.trim(), csm_id: csm || null, cycle_month: cycleMonth.trim(), parent_id: parent || null, products: products as Product[],
       id: id ?? undefined, name: name.trim(), stage, health, go_live: goLive || null,
       product_owner_id: owner || null, latest_update: update.trim(), team_ids: team,
     }), id ? "Client saved" : "Client added");
@@ -355,6 +357,9 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
           </select>
         </Field>
         <Field label="Cycle month" id="f-cycle"><input className="in" id="f-cycle" maxLength={80} value={cycleMonth} onChange={(e) => setCycleMonth(e.target.value)} placeholder="e.g. May & October" /></Field>
+      </div>
+      <div className="field"><label>Products</label>
+        <Picks label="Products" options={PRODUCTS.map((k) => ({ id: k, name: PRODUCT_LABEL[k] }))} value={products} onChange={setProducts} />
       </div>
       <div className="field"><label>Team working on it</label>
         <Picks label="Team" options={board.people.filter((p) => p.id !== owner)} value={team} onChange={setTeam} />

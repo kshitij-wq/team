@@ -15,9 +15,9 @@ import type { TaskPatch } from "@/lib/types";
 
 export type Opener = (kind: "client" | "person" | "feature" | "task", id: string | null, preset?: TaskPreset) => void;
 
-const VIEWS = ["overview", "list", "people", "features"] as const;
+const VIEWS = ["overview", "list", "products", "people", "features"] as const;
 const VIEW_LABEL: Record<(typeof VIEWS)[number], string> = {
-  overview: "Overview", list: "Client list", people: "People", features: "Features",
+  overview: "Overview", list: "Client list", products: "Products", people: "People", features: "Features",
 };
 type View = (typeof VIEWS)[number];
 
@@ -111,8 +111,8 @@ export default function Radar() {
   };
 
   const counts = board
-    ? { list: board.clients.length, people: board.people.length, features: board.features.filter((f) => f.status !== "merged_prod").length }
-    : { list: 0, people: 0, features: 0 };
+    ? { list: board.clients.length, products: board.clients.filter((c) => c.products?.length).length, people: board.people.length, features: board.features.filter((f) => f.status !== "merged_prod").length }
+    : { list: 0, products: 0, people: 0, features: 0 };
 
   let status = "Loading";
   let statusClass = "";
@@ -180,6 +180,7 @@ export default function Radar() {
             <Overview board={board} q={q} match={match} open={open} onSearch={setQ} onPost={() => setPanel({ kind: "post", id: null })} />
           )}
           {board && view === "list" && <ClientList board={board} q={q} match={match} open={open} onSearch={setQ} save={saveClient} />}
+          {board && view === "products" && <ClientList key="products" byProduct board={board} q={q} match={match} open={open} onSearch={setQ} save={saveClient} />}
           {board && view === "people" && <People board={board} q={q} match={match} open={open} onSearch={setQ} onTask={saveTask} setTasksSince={setTasksSince} />}
           {board && view === "features" && <Features board={board} q={q} match={match} open={open} onSearch={setQ} onMove={move} />}
         </div>

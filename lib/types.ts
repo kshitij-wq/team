@@ -8,6 +8,9 @@ export const FEATURE_STATUSES = [
   "not_picked", "discussion", "discussion_done", "ready_dev", "in_progress", "dev_review", "merged_dev",
   "ready_demo", "merged_demo", "ready_prod", "merged_prod", "on_hold",
 ] as const;
+/** CompUp's products, in the order the Products page shows them. */
+export const PRODUCTS = ["workforce_planning", "performance_moderation", "compensation", "sales_incentive", "offer_proposal"] as const;
+export type Product = (typeof PRODUCTS)[number];
 export const KINDS = ["golive", "ship", "blocker", "milestone", "update"] as const;
 export const TASK_STATUSES = ["todo", "doing", "done", "blocked"] as const;
 
@@ -68,6 +71,8 @@ export interface Client {
   cycle_month?: string;
   /** The group this client belongs to (e.g. CreditVidya under CRED). Missing until the sub-client migration runs. */
   parent_id?: string | null;
+  /** CompUp products the client uses or will use. Missing until the products migration runs. */
+  products?: Product[];
 }
 
 export interface ClientPerson {
@@ -201,6 +206,7 @@ export interface ClientInput {
   csm_id?: string | null;
   cycle_month?: string;
   parent_id?: string | null;
+  products?: Product[];
 }
 
 export interface PersonInput {

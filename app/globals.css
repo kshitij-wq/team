@@ -339,7 +339,7 @@ a.kpi{display:block;color:var(--bandink)}
 @media (hover:hover) and (pointer:fine){.move select:hover{border-color:var(--ink)}}
 /* client list */
 .ltbl{overflow:hidden}
-.lr{display:grid;grid-template-columns:minmax(190px,1.3fr) 170px 130px 140px 150px minmax(150px,1fr) minmax(130px,.8fr);gap:12px;align-items:center;padding:10px 20px;border-top:1px solid var(--line);min-height:66px}
+.lr{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(110px,.8fr) 150px 120px 120px 140px minmax(140px,1fr) minmax(130px,.8fr);gap:12px;align-items:center;padding:10px 20px;border-top:1px solid var(--line);min-height:66px}
 .lr:first-child{border-top:0}
 .lr.th{min-height:44px;font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--ink3)}
 .lr-name{background:none;border:0;padding:0;margin:0;text-align:left;color:inherit;cursor:pointer;font:inherit}
@@ -349,11 +349,9 @@ select.cell{appearance:none;padding-right:28px;cursor:pointer;background:url("da
 .cell:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px var(--lime);background-color:var(--card)}
 .cell::placeholder{color:var(--ink3)}
 .stage-sel{display:flex;align-items:center;gap:8px}
-.stage-sel::before{content:"";width:8px;height:8px;background:var(--c);flex:none}
-.cell.h-risk,.cell.h-watch{color:var(--coralink);font-weight:600}
 @media (hover:hover) and (pointer:fine){.cell:hover{border-color:var(--line2)}
 .lr-name:hover b{text-decoration:underline;text-underline-offset:3px}}
-@media(max-width:1240px){.ltbl{overflow-x:auto}.lr{min-width:1120px}}
+@media(max-width:1380px){.ltbl{overflow-x:auto}.lr{min-width:1230px}}
 @media(max-width:860px){.lr{grid-template-columns:1fr 1fr;gap:10px 12px;padding:14px 16px;min-width:0}
 .lr.th{display:none}
 .lr-first{grid-column:1/-1}
@@ -384,8 +382,6 @@ select.cell{appearance:none;padding-right:28px;cursor:pointer;background:url("da
 .band .bd.t5,.dh .bd.t5{background:#FADEE1;color:var(--coralink)}
 .band .bd.t6,.dh .bd.t6{background:#FFF7CD;border-color:#FFF7CD;color:var(--warnink)}
 .trk .today{border-left-color:var(--blue)}
-.cell.h-risk{color:var(--coralink)}
-.cell.h-watch{color:var(--warnink)}
 .col.drop{background:rgba(56,125,255,.06);outline-color:var(--blue)}
 .toast.err{background:var(--coral);color:#fff}
 .errbox,.confirm{border-color:var(--coral)}
@@ -512,7 +508,7 @@ button.qt{cursor:pointer}
 @media (hover:hover) and (pointer:fine){button.qt:hover,.ptask:hover span{text-decoration:underline;text-underline-offset:3px}
 button.qt:hover{border-color:var(--ink)}}
 /* ---- people colours: a solid avatar and a coloured name, the same colour everywhere ---- */
-.av.c{background:var(--pc);color:#fff;font-weight:600;box-shadow:0 0 0 2px var(--card)}
+.av.c{background:color-mix(in srgb,var(--pc) 14%,var(--card));color:light-dark(color-mix(in srgb,var(--pc) 82%,#000),color-mix(in srgb,var(--pc) 40%,#fff));font-family:var(--sans);font-weight:700;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) 28%,transparent),0 0 0 2px var(--card)}
 .dh .av.c{background:var(--pc);color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.9)}
 .pname,.pcard-h .who.pname{color:light-dark(var(--pc),color-mix(in srgb,var(--pc) 45%,#fff));font-weight:700}
 /* People: a team, then its members or its daily tasks */
@@ -656,3 +652,13 @@ button.qt:hover{border-color:var(--ink)}}
 .lr.sub .lr-first{padding-left:34px;position:relative}
 .lr.sub .lr-first::before{content:"";position:absolute;left:12px;top:-10px;bottom:50%;width:12px;border-left:1px solid var(--line2);border-bottom:1px solid var(--line2);border-bottom-left-radius:6px}
 @media (prefers-reduced-motion:reduce){.lr-tog .i{transition:none}}
+
+/* Products column: short tags; a click opens the client to change them. */
+.lr-prods{display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:none;border:0;padding:0;text-align:left;color:inherit;cursor:pointer;min-height:40px}
+.lr-prods .tg{min-height:24px;padding:0 8px;font-size:13px}
+.lr-prods:hover .tg{border-color:var(--ink3)}
+
+/* Coloured values: stage, health and cycle month text, and product tags. */
+.tint{color:light-dark(var(--c),color-mix(in srgb,var(--c) 45%,#fff));font-weight:600}
+select.tint option{color:var(--ink);font-weight:400}
+.tg.tint{background:color-mix(in srgb,var(--c) 10%,transparent);border-color:color-mix(in srgb,var(--c) 30%,transparent)}
