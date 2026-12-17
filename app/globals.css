@@ -705,7 +705,8 @@ select.tint option{color:var(--ink);font-weight:400}
 .gl2-who>span:not(.logo):not(.bd){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gl2-who .bd{flex:none}
 @media (hover:hover) and (pointer:fine){.gl2-who:hover>span:not(.logo):not(.bd){text-decoration:underline;text-underline-offset:3px}}
-.gl2-trk{position:relative;height:54px;background-image:linear-gradient(var(--line2),var(--line2)),repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px calc(100% / 12));background-size:100% 1px,100% 100%;background-position:0 50%,0 0;background-repeat:no-repeat,no-repeat}
+.gl2-trk{position:relative;height:54px;border-left:1px solid var(--line);background:linear-gradient(var(--line2),var(--line2)) 0 50%/100% 1px no-repeat}
+.gl2-grid{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
 .gl2-now{position:absolute;top:0;bottom:0;border-left:2px dashed light-dark(var(--blue),#8DB4FF);z-index:1}
 .gl2-mk{--cc:light-dark(var(--c),color-mix(in srgb,var(--c) 68%,#fff));position:absolute;top:50%;z-index:2;display:flex;align-items:center;gap:6px;transform:translate(-6px,-50%)}
 .gl2-mk.r{flex-direction:row-reverse;transform:translate(calc(-100% + 6px),-50%)}
@@ -720,7 +721,7 @@ select.tint option{color:var(--ink);font-weight:400}
 .gl2-who .logo,.gl2-who .bd{display:none}
 .gl2-who{font-size:14px}
 .gl2-mk em{display:none}
-.gl2-ticks div span:nth-child(even):not(.now){display:none}}
+.gl2-ticks div:not(.weeks)>span:nth-child(even):not(.now){display:none}}
 /* Contrast fixes from the UI audit: tag text a touch darker on its tint (all >= 5:1), fixed tag colours on the blue bands. */
 .tg.tint,.bd.tint{color:light-dark(color-mix(in srgb,var(--c) 90%,#000),color-mix(in srgb,var(--c) 68%,#fff))}
 .band .bd.t2,.dh .bd.t2{background:#E4DEFF;color:#4E2AFF}
@@ -762,3 +763,20 @@ button.tg{background:transparent;font:inherit;cursor:pointer}
 .gl2-chip .logo{width:26px;height:26px;font-size:10px;border-radius:50%}
 @media (hover:hover) and (pointer:fine){.gl2-chip:hover{border-color:var(--ink3)}}
 .gl2-ticks>span{font-size:12px;color:var(--ink3);align-self:center}
+/* Go-lives: live marks are filled, going-live marks are outlined; key, summary line. */
+.gl2-mk:not(.live) i{background:var(--card);box-shadow:inset 0 0 0 2px var(--cc),0 0 0 3px var(--card)}
+.gl2-day:not(.live){background:transparent;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 45%,transparent)}
+.gl2-key{display:flex;flex-wrap:wrap;gap:14px;margin-left:auto;font-size:13px;color:var(--ink2)}
+.gl2-key span{display:inline-flex;align-items:center;gap:6px}
+.gl2-key i{width:12px;height:12px;border-radius:3px;box-shadow:inset 0 0 0 2px var(--ink3)}
+.gl2-key i.live{background:var(--ink3);box-shadow:none}
+.gl2-key i.today{width:0;height:14px;border-radius:0;box-shadow:none;border-left:2px dashed light-dark(var(--blue),#8DB4FF)}
+.gl2-sum{padding:12px 24px;border-top:1px solid var(--line);font-size:13px;font-weight:600;color:var(--ink2);background:var(--sunk)}
+@media(max-width:700px){.gl2-key{margin-left:0}}
+/* Week ticks (Monthly): the week on top, its days below; phones show W1..W5. */
+.gl2-ticks div.weeks{height:36px}
+.gl2-ticks div>span{white-space:nowrap;text-align:center}
+.gl2-ticks div>span b{font-weight:600}
+.gl2-ticks div>span small{display:block;font-size:11px;font-weight:500;color:var(--ink3);text-decoration:none}
+.gl2-ticks .wk-s{display:none}
+@media(max-width:700px){.gl2-ticks .wk-l{display:none}.gl2-ticks .wk-s{display:inline}}

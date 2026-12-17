@@ -66,13 +66,14 @@ async function check(p, label) {
   // Go-lives (annual, this year) = live clients with a go-live date this year; undated chips = live without a date
   const gl = p.locator('section.sec', { hasText: 'Go-lives.' });
   const yearRows = await gl.locator('.gl2-who > span:not(.logo):not(.bd)').allInnerTexts();
-  const expYear = live.filter(c => c.goLive.startsWith(todayS.slice(0, 4))).map(c => c.name);
+  const inScope = C.filter(c => LIVE.includes(c.stage) || PROGRESS.includes(c.stage)); // Go-lives: live + going live
+  const expYear = inScope.filter(c => c.goLive.startsWith(todayS.slice(0, 4))).map(c => c.name);
   ok(eqSet(yearRows, expYear), tag('Go-lives annual rows'), `${yearRows} vs ${expYear}`);
   const undated = await gl.locator('.gl2-chip').allInnerTexts();
   ok(eqSet(undated.map(t => t.replace(/^[A-Z]{1,3}\n/, '').trim()), live.filter(c => !c.goLive).map(c => c.name)), tag('Go-lives undated'), `${undated} vs ${live.filter(c => !c.goLive).map(c => c.name)}`);
   await gl.locator('button', { hasText: 'Monthly' }).click(); await p.waitForTimeout(200);
   const monthRows = await gl.locator('.gl2-item .gl2-it-main b').allInnerTexts();
-  const expMonth = live.filter(c => c.goLive.startsWith(todayS.slice(0, 7))).map(c => c.name);
+  const expMonth = inScope.filter(c => c.goLive.startsWith(todayS.slice(0, 7))).map(c => c.name);
   ok(eqSet(monthRows, expMonth), tag('Go-lives monthly (this month)'), `${monthRows} vs ${expMonth}`);
   // Products page tabs
   await p.goto(U + '#products'); await p.waitForTimeout(600);

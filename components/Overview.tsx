@@ -68,10 +68,8 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
 
   const feed = board.activity.filter((a) => match(a.person?.name, a.text, a.client?.name, a.feature?.name)).slice(0, 40);
 
-  // Clients live now, by stage (not by go-live date, which nobody keeps up to date once a client is live).
-  const liveNow = live
-    .filter((c) => match(c.name, c.productOwner?.name, c.csm?.name))
-    .sort((a, b) => (b.go_live ?? "").localeCompare(a.go_live ?? "") || a.name.localeCompare(b.name));
+  // Go-lives: clients live now and clients on their way, placed by go-live date.
+  const goLive = board.clients.filter((c) => (isLiveStage(c.stage) || inFlight(c)) && match(c.name, c.productOwner?.name, c.csm?.name));
 
   const total = board.features.length || 1;
   const next = board.features
@@ -244,7 +242,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
         <div className="sech">
           <h2>Go-lives.</h2>
         </div>
-        <GoLives clients={liveNow} open={open} q={q} />
+        <GoLives clients={goLive} open={open} q={q} />
       </section>
     </>
   );
