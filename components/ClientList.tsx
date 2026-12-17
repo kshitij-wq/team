@@ -3,7 +3,7 @@ import type { Board, ClientView, Health, Stage } from "@/lib/types";
 import { HEALTHS, STAGES } from "@/lib/types";
 import { HEALTH_LABEL, STAGE_LABEL, STAGE_TONE, TONE_COLOR, logoSrc } from "@/lib/format";
 import type { ClientPatch } from "@/lib/store";
-import { Icon, Logo } from "./ui";
+import { Icon, Logo, PersonSelect } from "./ui";
 import type { Opener } from "./Radar";
 
 type Saver = (id: string, patch: ClientPatch) => void;
@@ -60,17 +60,11 @@ function Row({ c, board, save, open }: { c: ClientView; board: Board; save: Save
         <SaveOnBlur type="date" value={c.go_live ?? ""} label={`Go-live date for ${c.name}`} onSave={(v) => save(c.id, { go_live: v || null })} />
       </label>
       <label className="lab" data-l="Implementation owner">
-        <select className="cell" value={c.product_owner_id ?? ""} aria-label={`Implementation owner for ${c.name}`}
-          onChange={(e) => save(c.id, { product_owner_id: e.target.value || null })}>
-          <option value="">No one yet</option>
-          {board.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
+        <PersonSelect value={c.product_owner_id} people={board.people} label={`Implementation owner for ${c.name}`}
+          onChange={(id) => save(c.id, { product_owner_id: id })} />
       </label>
       <label className="lab" data-l="CSM">
-        <select className="cell" value={c.csm_id ?? ""} aria-label={`CSM for ${c.name}`} onChange={(e) => save(c.id, { csm_id: e.target.value || null })}>
-          <option value="">No one yet</option>
-          {csmOptions(board).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
+        <PersonSelect value={c.csm_id} people={csmOptions(board)} label={`CSM for ${c.name}`} onChange={(id) => save(c.id, { csm_id: id })} />
       </label>
     </div>
   );

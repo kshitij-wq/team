@@ -114,3 +114,21 @@ export function Spark({ values, tone }: { values: number[]; tone: Tone }) {
 export function Empty({ children }: { children: ReactNode }) {
   return <div className="empty">{children}</div>;
 }
+
+/** Pick a person, shown as their avatar and coloured name. The native select sits on top, so click, keyboard and screen readers work as usual. */
+export function PersonSelect({ value, people, onChange, label, empty = "No one yet" }: {
+  value: string | null | undefined; people: { id: string; name: string }[]; onChange: (id: string | null) => void; label: string; empty?: string;
+}) {
+  const person = people.find((p) => p.id === value);
+  return (
+    <span className="psel">
+      {person
+        ? <span className="psel-v"><Avatar name={person.name} bare /><PersonName name={person.name} as="span" /></span>
+        : <span className="psel-v muted">{empty}</span>}
+      <select value={value ?? ""} aria-label={label} onChange={(e) => onChange(e.target.value || null)}>
+        <option value="">{empty}</option>
+        {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </select>
+    </span>
+  );
+}

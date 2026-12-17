@@ -121,8 +121,8 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
                 <h4>Details</h4>
                 <dl className="kv">
                   <dt>Go-live</dt><dd>{shortDate(c.go_live)}</dd>
-                  <dt>Owner</dt><dd>{c.productOwner?.name ?? "—"}</dd>
-                  <dt>CSM</dt><dd>{c.csm?.name ?? "—"}</dd>
+                  <dt>Owner</dt><dd>{c.productOwner ? <span className="who-line"><Avatar name={c.productOwner.name} bare /><PersonName name={c.productOwner.name} as="span" /></span> : "—"}</dd>
+                  <dt>CSM</dt><dd>{c.csm ? <span className="who-line"><Avatar name={c.csm.name} bare /><PersonName name={c.csm.name} as="span" /></span> : "—"}</dd>
                   <dt>Cycle month</dt><dd>{c.cycle_month || "—"}</dd>
                   <dt>Team</dt><dd>{c.team.length ? <Avatars names={c.team.map((p) => p.name)} max={8} /> : "—"}</dd>
                   <dt>Updated</dt><dd>{relativeTime(c.updated_at)}</dd>
