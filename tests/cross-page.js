@@ -48,7 +48,7 @@ async function check(p, label) {
   const h = await p.locator('.hero h1, .hero h2').first().innerText();
   ok(h.includes(`${n(live)} client`), tag('hero live count'), `"${h.replace(/\n/g,' ')}" vs ${n(live)} live`);
   ok(h.includes(`${n(soon)} going live`), tag('hero going-live-30d'), `"${h.replace(/\n/g,' ')}" vs ${n(soon)}`);
-  const kpis = await p.$$eval('.kpi', ks => ks.map(k => [k.querySelector('span').textContent.replace(/[\[\]]/g,'').trim(), k.querySelector('strong').textContent.trim()]));
+  const kpis = await p.$$eval('.kpi', ks => ks.map(k => [k.querySelector('span').textContent.replace(/[\[\]]/g,'').trim(), k.querySelector('strong .sr').textContent.trim()])); // final value (the visible one counts up)
   const kv = Object.fromEntries(kpis);
   ok(kv['Live clients'] == n(live), tag('KPI Live clients'), `${kv['Live clients']} vs ${n(live)}`);
   ok(kv['In progress'] == n(prog), tag('KPI In progress'), `${kv['In progress']} vs ${n(prog)}`);
@@ -167,6 +167,8 @@ async function check(p, label) {
   ok(await p.locator('.landing').count() === 1, 'sign out shows the landing page', '');
   await p.click('.door-view'); await p.waitForTimeout(500);
   ok(await p.locator('.landing').count() === 0, 'Just looking opens Lineup', '');
+  ok(await p.evaluate(() => location.hash) === '#overview', 'Just looking lands on the Overview', await p.evaluate(() => location.hash));
+  await p.goto(U + '#list'); await p.waitForTimeout(500);
   ok(await p.locator('button:has-text("Add client")').count() === 0, 'viewer: no Add client', '');
   ok(await p.locator('.ltbl select:not([disabled])').count() === 0, 'viewer: every row control locked', String(await p.locator('.ltbl select:not([disabled])').count()));
   await p.locator('.lr-name').first().click(); await p.waitForTimeout(300);
@@ -180,6 +182,7 @@ async function check(p, label) {
   await p.fill('#s-email', 'editor@compup.io'); await p.fill('#s-pass', 'demo');
   await p.click('.land-form button[type=submit]'); await p.waitForTimeout(500);
   ok(await p.locator('.gnav button:has-text("Update")').count() === 1, 'signed back in as editor', '');
+  ok(await p.evaluate(() => location.hash) === '#overview', 'signing in lands on the Overview', await p.evaluate(() => location.hash));
 
   // Products page: each product has its own stage; changing it leaves the client's own stage alone.
   await p.goto(U + '#products'); await p.waitForTimeout(500);

@@ -2,33 +2,73 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import type { Access } from "@/lib/auth";
-import { BrandMark, Logo } from "./ui";
+import { clientCount, localDate, plural, shortDate } from "@/lib/format";
+import { inFlightFeature, isInProgressStage, isLiveStage, type Board } from "@/lib/types";
+import { BrandMark, CountUp, Logo, firstName } from "./ui";
 
 export type LandingStats = { live: number; going: number; shipping: number };
 export type LandingClient = { id: string; name: string; logo: string | null };
+
+export type Fact = { icon: string; text: string };
+
+/** Little true things about the board, for the card on the landing page. Only what anyone can already see. */
+export function landingFacts(board: Board): Fact[] {
+  const today = localDate(0);
+  const facts: Fact[] = [];
+  const wentLive = board.clients.filter((c) => isLiveStage(c.stage) && c.go_live && c.go_live <= today)
+    .sort((a, b) => (b.go_live ?? "").localeCompare(a.go_live ?? ""))[0];
+  if (wentLive) facts.push({ icon: "🎉", text: `${wentLive.name} went live on ${shortDate(wentLive.go_live)}.` });
+  const next = board.clients.filter((c) => isInProgressStage(c.stage) && c.go_live && c.go_live >= today)
+    .sort((a, b) => (a.go_live ?? "").localeCompare(b.go_live ?? ""))[0];
+  if (next) facts.push({ icon: "🚀", text: `Next up: ${next.name} goes live on ${shortDate(next.go_live)}.` });
+  const building = board.features.filter((f) => inFlightFeature(f.status)).length;
+  if (building) facts.push({ icon: "🛠️", text: `${plural(building, "feature")} being built right now.` });
+  const shipped = board.features.filter((f) => f.status === "merged_prod" && (f.shipped_at ?? "").slice(0, 7) === today.slice(0, 7)).length;
+  if (shipped) facts.push({ icon: "📦", text: `${plural(shipped, "feature")} shipped this month.` });
+  const load = new Map<string, number>();
+  for (const c of board.clients) if (c.productOwner) load.set(c.productOwner.name, (load.get(c.productOwner.name) ?? 0) + 1);
+  const top = [...load].sort((a, b) => b[1] - a[1])[0];
+  if (top) facts.push({ icon: "🏆", text: `${firstName(top[0])} looks after the most clients: ${top[1]}.` });
+  facts.push({ icon: "👋", text: `${plural(board.people.length, "person", "people")}, ${plural(clientCount(board.clients), "client")}, one board.` });
+  return facts;
+}
+
+/** Hello for the time of day, in the visitor's own clock. */
+function greeting(h: number) {
+  if (h >= 5 && h < 12) return "Good morning ☀️";
+  if (h >= 12 && h < 17) return "Good afternoon 🌤️";
+  if (h >= 17 && h < 22) return "Good evening 🌙";
+  return "Night owl mode 🦉";
+}
+
+/** One fact at a time, a new one every few seconds; hovering or focusing it holds it still. */
+function FactCard({ facts }: { facts: Fact[] }) {
+  const [i, setI] = useState(0);
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (held || facts.length < 2) return;
+    const t = setInterval(() => setI((k) => (k + 1) % facts.length), 4200);
+    return () => clearInterval(t);
+  }, [held, facts.length]);
+  if (!facts.length) return null;
+  const f = facts[i % facts.length];
+  return (
+    <div className="land-fun" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)} tabIndex={0}
+      aria-roledescription="rotating facts" aria-label="Around CompUp">
+      <span className="land-fun-ic" aria-hidden="true" key={`i${i}`}>{f.icon}</span>
+      <span className="land-fun-t">
+        <small>Around CompUp</small>
+        <span key={i} className="land-fun-txt" aria-live="polite">{f.text}</span>
+      </span>
+      <span className="land-fun-dots" aria-hidden="true">{facts.map((_, k) => <i key={k} className={k === i % facts.length ? "on" : undefined} />)}</span>
+    </div>
+  );
+}
 
 /** Five real clients for the animation, a fresh random pick each visit; clients with a logo first. */
 function pickClients(all: LandingClient[]): LandingClient[] {
   const shuffle = (xs: LandingClient[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
   return [...shuffle(all.filter((c) => c.logo)), ...shuffle(all.filter((c) => !c.logo))].slice(0, 5);
-}
-
-/** Count up to `to` once, quickly; people who prefer less motion see the number straight away. */
-function useCountUp(to: number) {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setN(to); return; }
-    let raf = 0;
-    const start = performance.now();
-    const tick = (t: number) => {
-      const k = Math.min(1, (t - start) / 1400);
-      setN(Math.round(to * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [to]);
-  return n;
 }
 
 const STAGES = ["Onboarding", "Integration", "UAT", "Prod refresh", "Live"];
@@ -38,9 +78,6 @@ function Pipeline({ stats, clients }: { stats: LandingStats | null; clients: Lan
   // Picked once, when the clients first arrive, so live updates don't reshuffle the lanes mid-animation.
   const [chips, setChips] = useState<LandingClient[]>([]);
   useEffect(() => { if (!chips.length && clients?.length) setChips(pickClients(clients)); }, [clients, chips.length]);
-  const live = useCountUp(stats?.live ?? 0);
-  const going = useCountUp(stats?.going ?? 0);
-  const shipping = useCountUp(stats?.shipping ?? 0);
   return (
     <div className="pipe" aria-hidden="true">
       <div className="pipe-head">{STAGES.map((s) => <span key={s}>{s}</span>)}</div>
@@ -56,9 +93,9 @@ function Pipeline({ stats, clients }: { stats: LandingStats | null; clients: Lan
       </div>
       {stats && (
         <div className="pipe-stats">
-          <span><i className="pulse" /><b>{live}</b> live now</span>
-          <span><b>{going}</b> going live</span>
-          <span><b>{shipping}</b> features in flight</span>
+          <span><i className="pulse" /><b><CountUp value={stats.live} ms={1400} /></b> live now</span>
+          <span><b><CountUp value={stats.going} ms={1400} /></b> going live</span>
+          <span><b><CountUp value={stats.shipping} ms={1400} /></b> features in flight</span>
         </div>
       )}
     </div>
@@ -66,12 +103,13 @@ function Pipeline({ stats, clients }: { stats: LandingStats | null; clients: Lan
 }
 
 /**
- * The front door: the product on the left, two doors on the right. Editors take the wheel (email and password,
+ * The front door: the product on the left, two doors on the right. Editors have the keys (email and password,
  * checked against the editors list); everyone else is just looking: straight in, view only.
  */
-export function Landing({ access, onView, stats, clients, startEditing = false }: {
-  access: Access; onView: () => void; stats: LandingStats | null; clients: LandingClient[] | null; startEditing?: boolean;
+export function Landing({ access, onView, stats, clients, facts, startEditing = false }: {
+  access: Access; onView: () => void; stats: LandingStats | null; clients: LandingClient[] | null; facts: Fact[]; startEditing?: boolean;
 }) {
+  const [hello] = useState(() => greeting(new Date().getHours()));
   const [editing, setEditing] = useState(startEditing);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -87,7 +125,7 @@ export function Landing({ access, onView, stats, clients, startEditing = false }
     if (!access.ready || !access.email || access.canEdit) return;
     if (tried.current) setErr(access.problem
       ? `Your password is right, but Lineup couldn't check the editors list (${access.problem}). Run the sign-in SQL in Supabase, then try again.`
-      : `Your password is right, but ${access.email} isn't on Lineup's editors list. Add it to the editors table in Supabase, or use Just looking.`);
+      : `Your password is right, but ${access.email} isn't on Lineup's editors list. Add it to the editors table in Supabase, or pick “Just looking, thanks” to view.`);
     tried.current = false;
     setBusy(false);
     access.signOut();
@@ -124,8 +162,10 @@ export function Landing({ access, onView, stats, clients, startEditing = false }
 
       <main className="land-side">
         <div className="land-logo"><BrandMark dark /><b>CompUp</b></div>
+        <FactCard facts={facts} />
         <div className="land-box">
-          <h2>{editing ? "Sign in to edit" : "Welcome to Lineup"}</h2>
+          {!editing && <p className="land-hello">{hello}</p>}
+          <h2>{editing ? "Keys, please." : "Welcome to Lineup"}</h2>
           <p className="land-sub">{editing ? "Use your editor email and password." : "Pick how you want in."}</p>
 
           {editing ? (
@@ -141,10 +181,10 @@ export function Landing({ access, onView, stats, clients, startEditing = false }
           ) : (
             <div className="doors">
               <button type="button" className="door door-edit" onClick={() => setEditing(true)}>
-                <span className="door-t"><b>Take the wheel</b><small>Editors · sign in to make changes</small></span><i aria-hidden="true">→</i>
+                <span className="door-t"><b>I’ve got the keys</b><small>Editors · sign in to make changes</small></span><i aria-hidden="true">→</i>
               </button>
               <button type="button" className="door door-view" onClick={onView}>
-                <span className="door-t"><b>Just looking</b><small>View everything · no sign-in</small></span><i aria-hidden="true">→</i>
+                <span className="door-t"><b>Just looking, thanks</b><small>View everything · no sign-in</small></span><i aria-hidden="true">→</i>
               </button>
             </div>
           )}

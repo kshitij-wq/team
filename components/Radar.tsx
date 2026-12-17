@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { personColors } from "@/lib/colors";
 import { BrandMark, CanEdit, PeopleColors } from "./ui";
-import { Landing } from "./Landing";
+import { Landing, landingFacts } from "./Landing";
 import { useAccess } from "@/lib/auth";
 import { useRadar } from "@/lib/store";
 import { PRODUCT_LABEL, STATUS_LABEL, clientCount, logoSrc, relativeTime } from "@/lib/format";
@@ -83,6 +83,16 @@ export default function Radar() {
   useEffect(() => { if (sessionStorage.getItem(ENTRY_KEY) === "view") setEntry("view"); }, []);
   const enterView = () => { sessionStorage.setItem(ENTRY_KEY, "view"); setEntry("view"); };
   const toDoor = (editing: boolean) => { sessionStorage.removeItem(ENTRY_KEY); setEntry(editing ? "edit-door" : "door"); };
+  // Coming in through the landing page (either door) always opens on the Overview, at the top.
+  const atDoor = access.ready && !access.canEdit && entry !== "view";
+  const wasAtDoor = useRef(false);
+  useEffect(() => {
+    if (atDoor) { wasAtDoor.current = true; return; }
+    if (!wasAtDoor.current) return;
+    wasAtDoor.current = false;
+    if (window.location.hash !== "#overview") window.location.hash = "overview";
+    window.scrollTo(0, 0);
+  }, [atDoor]);
   const colors = useMemo(() => personColors(board?.people ?? [], board?.clients), [board?.people, board?.clients]);
 
   const term = q.trim().toLowerCase();
@@ -145,7 +155,7 @@ export default function Radar() {
       shipping: board.features.filter((f) => inFlightFeature(f.status)).length,
     };
     const clients = board && board.clients.map((c) => ({ id: c.id, name: c.name, logo: logoSrc(c) }));
-    return <Landing access={access} onView={enterView} stats={stats} clients={clients} startEditing={entry === "edit-door"} key={entry} />;
+    return <Landing access={access} onView={enterView} stats={stats} clients={clients} facts={board ? landingFacts(board) : []} startEditing={entry === "edit-door"} key={entry} />;
   }
 
   return (

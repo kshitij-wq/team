@@ -4,7 +4,7 @@ import {
   daysFromToday, logoSrc, parseDate, PRIORITY_COLOR, PRIORITY_LABEL, clientCount, plural, relativeTime, shortDate, type Tone,
 } from "@/lib/format";
 import { FEATURE_GROUPS, FEATURE_STATUSES, inFlightFeature, isInProgressStage, isLiveStage } from "@/lib/types";
-import { Avatar, Avatars, Empty, Icon, Logo, PersonName, Spark, Tag, useCanEdit } from "./ui";
+import { Avatar, Avatars, CountUp, Empty, Icon, Logo, PersonName, Spark, Tag, useCanEdit } from "./ui";
 import type { Opener } from "./Radar";
 import { Insights } from "./Insights";
 import { GoLives } from "./GoLives";
@@ -109,7 +109,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
               return (
                 <a key={k.label} className="kpi" href={k.go} style={{ textDecoration: "none" }}>
                   <span>{k.label}</span>
-                  <strong>{k.value}</strong>
+                  <strong><CountUp value={k.value} /></strong>
                   <div className="dl">
                     {dl == null ? "No earlier day yet" : dl === 0 ? "No change since yesterday" : (
                       <><Tag tone={good ? 4 : 5}>{dl > 0 ? "↑" : "↓"} {Math.abs(dl)}</Tag> vs yesterday</>
@@ -136,8 +136,8 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
         <div className="card">
           <div className="tbl">
             <div className="tr att th">
-              <span>Client</span><span>Stage</span><span className="c-why">Why</span>
-              <span className="c-date">Go-live</span><span className="c-team">Team</span>
+              <span>Client</span><span>Stage</span><span className="c-date">Go-live</span><span className="c-team">Team</span>
+              <span className="c-why">Why</span>
             </div>
             {attention.length === 0 && (
               <div className="cb"><Empty>{q ? "No client matches your search." : "Nothing needs attention: no client is tagged at risk. Set a client's health to At risk to list it here."}</Empty></div>
@@ -154,10 +154,6 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
                     </span>
                   </span>
                   <span><Tag tone={STAGE_TONE[c.stage]}>{STAGE_LABEL[c.stage]}</Tag></span>
-                  <span className="c-why">
-                    {c.priority && <span className="tg tint" style={{ ["--c" as string]: PRIORITY_COLOR[c.priority] }}>{PRIORITY_LABEL[c.priority]}</span>}
-                    {reasons.map((r) => <Tag key={r.label} tone={r.tone}>{r.label}</Tag>)}
-                  </span>
                   <span className="c-date dt">
                     <b>{shortDate(c.go_live)}</b>
                     <small>
@@ -165,6 +161,10 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
                     </small>
                   </span>
                   <span className="c-team"><Avatars names={c.team.map((p) => p.name)} /></span>
+                  <span className="c-why">
+                    {c.priority && <span className="tg tint" style={{ ["--c" as string]: PRIORITY_COLOR[c.priority] }}>{PRIORITY_LABEL[c.priority]}</span>}
+                    {reasons.map((r) => <Tag key={r.label} tone={r.tone}>{r.label}</Tag>)}
+                  </span>
                 </button>
               );
             })}

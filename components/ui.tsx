@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { initials, logoSrc, TONE_COLOR, type Tone } from "@/lib/format";
 
 export function Tag({ tone = 0, children }: { tone?: Tone; children: ReactNode }) {
@@ -134,6 +134,29 @@ export function Icon({ name }: { name: "search" | "cal" | "plus" | "x" | "puzzle
 }
 
 /** A small trend line: the last point is marked in the tone's colour. */
+/**
+ * A number that counts up from zero when it first shows (it feels freshly fetched), then ticks from the old value
+ * to any new one. Screen readers get the final value; people who prefer less motion see it straight away.
+ */
+export function CountUp({ value, ms = 1100 }: { value: number; ms?: number }) {
+  const [n, setN] = useState(0);
+  const shown = useRef(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { shown.current = value; setN(value); return; }
+    const from = shown.current, start = performance.now();
+    let raf = 0;
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - start) / ms);
+      shown.current = Math.round(from + (value - from) * (1 - Math.pow(1 - k, 3)));
+      setN(shown.current);
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms]);
+  return <><span aria-hidden="true">{n}</span><span className="sr">{value}</span></>;
+}
+
 export function Spark({ values, tone }: { values: number[]; tone: Tone }) {
   if (values.length < 2) return null;
   const w = 76, h = 26, mx = Math.max(...values), mn = Math.min(...values);
@@ -141,7 +164,7 @@ export function Spark({ values, tone }: { values: number[]; tone: Tone }) {
   const last = pts[pts.length - 1];
   return (
     <svg className="sp" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
-      <polyline
+      <polyline pathLength={1}
         points={pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ")}
         fill="none" stroke="currentColor" strokeOpacity=".4" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"
       />
