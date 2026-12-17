@@ -347,11 +347,9 @@ function PersonFilter({ name, onClick }: { name: string; onClick: () => void }) 
 
 export function Features({ board, q, match, open, onSearch, onMove }: { board: Board; q: string; match: Match; open: Opener; onSearch: (v: string) => void; onMove: Mover }) {
   const drag = useDrag();
-  const [movedOnly, setMovedOnly] = useState(false);
   // The latest week anything moved in, e.g. the 10 Dec tracker update.
   const lastMove = board.features.map((f) => f.moved_on ?? "").sort().pop() || null;
   const list = board.features.filter((f) =>
-    (!movedOnly || (lastMove && f.moved_on === lastMove)) &&
     match(f.name, f.client?.name, f.owners.map((o) => o.name), f.productOwner?.name, f.latest_update, STATUS_LABEL[f.status]));
   const inGroup = (key: string) => board.features.filter((f) => featureGroup(f.status).key === key).length;
   const movedCount = lastMove ? board.features.filter((f) => f.moved_on === lastMove).length : 0;
@@ -362,14 +360,6 @@ export function Features({ board, q, match, open, onSearch, onMove }: { board: B
         <Search q={q} onSearch={onSearch} label="Search features" />
         <button type="button" className="btn pri addbtn" onClick={() => open("feature", null)}><Icon name="plus" />Add feature</button>
       </PageHead>
-      {lastMove && (
-        <div className="ptabs">
-          <div className="seg sm" role="group" aria-label="Show">
-            <button type="button" aria-pressed={!movedOnly} onClick={() => setMovedOnly(false)}>All features<em>{board.features.length}</em></button>
-            <button type="button" aria-pressed={movedOnly} onClick={() => setMovedOnly(true)}>Moved on {shortDate(lastMove)}<em>{movedCount}</em></button>
-          </div>
-        </div>
-      )}
       <div className="board" style={{ ["--n" as string]: FEATURE_GROUPS.length, ["--gap" as string]: "12px" }}>
         {FEATURE_GROUPS.map((g) => {
           const fs = list.filter((f) => g.statuses.includes(f.status))
@@ -379,7 +369,7 @@ export function Features({ board, q, match, open, onSearch, onMove }: { board: B
               <div className="colh" style={{ ["--c" as string]: TONE_COLOR[GROUP_TONE[g.key]] }}>
                 <h3>{g.label}</h3><span className="cnt">{fs.length}</span>
               </div>
-              {fs.length === 0 && <div className="empty">Nothing here{movedOnly ? " this week" : ""}</div>}
+              {fs.length === 0 && <div className="empty">Nothing here</div>}
               {fs.map((f) => {
                 const moved = f.moved_on && f.moved_on === lastMove;
                 return (
