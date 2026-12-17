@@ -1,0 +1,104 @@
+# Lineup — project handoff
+
+Context for continuing this project in a new chat or account. Paste this file (or point Claude at it in the repo) at the start.
+
+## What it is
+
+**Lineup** is CompUp's internal tool: one place to see who works on which client, what each person did each day, which features are moving, and where every client stands. Anyone with the link can view and edit (no login yet — planned for later).
+
+- **Code:** GitHub `kshitij-wq/team`, branch `main` (every push deploys).
+- **Hosting:** Vercel, connected to that repo.
+- **Database:** Supabase (Postgres + Realtime). Changes show in every open browser within a second or two.
+- **Stack:** Next.js 16 (App Router, one client page), React 19, TypeScript, `@supabase/supabase-js`. Fonts: Plus Jakarta Sans + IBM Plex Mono. Plain CSS in `app/globals.css` (no Tailwind).
+- **Vercel env vars (type: Config):** `NEXT_PUBLIC_SUPABASE_URL` (https://<ref>.supabase.co, no path) and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `..._ANON_KEY`). Never the secret / service_role key. Redeploy after changing them.
+- **Link asks for a Vercel login?** That's Vercel's Deployment Protection, not the app: Project → Settings → Deployment Protection → turn off Vercel Authentication (or Standard Protection), and share the main domain from Settings → Domains.
+- Without the env vars the app runs in **demo mode** on made-up data (`lib/sample.ts`).
+
+## Pages
+
+| Page | What it shows |
+|---|---|
+| **Overview** | Blue band: live clients, clients going live in 30 days, KPIs (Live clients, In progress, Features in flight, Blockers and risks). **Needs attention**: only clients at risk/watch, past or near go-live, in progress with no implementation owner, or moved stage in the last 7 days, each with the reason. Activity feed, Delivery summary, go-live runway. |
+| **Client list** | Every client, editable in the row: Stage, Health, Cycle month, Go-live, Implementation owner, CSM (owner/CSM shown as coloured avatar + name). Stage filter buttons. Click a client for its panel. |
+| **People** | Team buttons first: All · Product / Implementation · Engineering · Customer success · Other. Then **Members** (default) or **Daily tasks**. Members: name, title (as the team tag), Clients (logos, max 6 then "+N" with hover list; not shown for Engineering), Building (features; only for engineers). No status anywhere (everyone listed is active). Daily tasks: grouped by day then person, filters Date / Client / Name / Status, in-row status change. |
+| **Features** | Board in six columns grouped from the weekly tracker's statuses: To pick up, Building, Demo, Ready for prod, On prod, On hold. Each card: client logo (name on hover), exact tracker status, "from X · date" if it moved in the last 7 days, product owner + devs, notes, "Move to" menu (drag also works). Summary counts update live. |
+| **Client panel** | Details (go-live, owner, CSM, cycle month, team), features, **Timeline**: strip with time spent in each stage, then dated events like an audit log (stage moves with from→to and "after N days in X", health, go-live, owner, CSM, notes, daily tasks, feature moves). |
+| **Post update** (header button) | Menu: **Daily standup** (paste Slack standup → preview → tasks; matches people by name/first name and clients by name/alias; skips tasks already added that day), **Weekly feature tracker** (upload CSV or paste the sheet → compares the two latest "Status - …" columns → only moved/new items → preview → apply), **Note** (free-text feed post). |
+
+## Data model (Supabase, all in `public`)
+
+- `people` — name (unique), role (`product`, `tech`, `cs`, `sales`, `leadership`, `other`), title (shown as their tag), status (kept but unused in UI), focus.
+- `clients` — name, stage, health (`good`=Healthy, `watch`, `risk`), go_live, `product_owner_id` (= **Implementation owner**), `csm_id`, `cycle_month` (text), latest_update, website, logo_url.
+- `client_people` — extra team members on a client.
+- `features` — name, status (tracker statuses), prev_status, moved_on, client_id, product_owner_id, eta, shipped_at, latest_update. `feature_owners` = the devs.
+- `tasks` — day, person_id, client_id, text, status (`todo`, `doing`, `done`, `blocked`), source.
+- `activity` — the feed and timelines; triggers log client/feature changes with `field`, `old_value`, `new_value`.
+- `metrics_daily` — daily counts for the KPI trend lines (kept by triggers).
+- RLS: open to `anon` (anyone with the link). Setting `radar.seeding = on` in a session suppresses automatic feed posts (used by imports).
+
+**Client stages** (from the CompUp client tracker): `unsorted` (shown as "Clients" — not placed yet), `onboarding`, `integration`, `uat`, `prod_refresh`, `cycle_live`, `bonus_cycle`, `cycle_closed`. Live = cycle_live + bonus_cycle; In progress = onboarding, integration, uat, prod_refresh.
+
+**Feature statuses** (from the weekly Product & Engineering tracker): `not_picked`, `discussion`, `discussion_done`, `ready_dev`, `in_progress`, `dev_review`, `merged_dev`, `ready_demo`, `merged_demo`, `ready_prod`, `merged_prod`, `on_hold`.
+
+## Migrations — all run on the live Supabase, in this order
+
+1. `20261216000000_radar_init.sql` — tables, triggers, RLS, realtime
+2. `20261217000000_clients_bucket.sql` — "Clients" (unsorted) stage
+3. `20261218000000_client_logos.sql` — website, logo_url
+4. `20261219000000_daily_tasks_timeline.sql` — tasks table, timeline fields, standup → tasks
+5. `20261220000000_implementation_owner_wording.sql`
+6. `20261221000000_feature_product_owner.sql`
+7. `20261222000000_feature_tracker_statuses.sql`
+8. `20261223000000_client_tracker_fields.sql` — tracker stages, csm_id, cycle_month
+
+Imports (also run): `supabase/imports/2026-12-10_tracker_moves.sql` (33 features that moved or were new on the 10 Dec tracker) and `supabase/imports/2026-12-17_client_tracker.sql` (stage, CSM, SPOC, cycle month, health for 41 clients; added CreditVidya, VA Tech / New Tap / Kuvera, Ionic, Infocepts, RPG KACL, NSDL).
+
+Also run by hand in chat (not in files): people's roles and titles (below), deleting Anshul Mishra, setting all clients to `unsorted` early on, deleting early fake features.
+
+## Team (as stored)
+
+- **Product / Implementation (role `product`)**: Kesava Reddy — Product Analyst; Spandana J — Business Analyst; Kshitij — Associate Product Manager; Harshiv — Implementation Analyst; Simran Jha — Implementation Analyst.
+- **Engineering (role `tech`)**: Frontend — Yash Nigam, Rohit Ranjan, Aryan Jain. Backend — Aastha Mittal, Anugrah Agarwal, Ashish Singh, Murari, Prashant Kumar Singh, Prince Kumar. QA — J Prasath. Integration — Chinmaya.
+- **Customer success (role `cs`)**: Anmol, Bhavesh.
+- Not added on purpose (no longer at CompUp): Kreena, Akshat, Ramesh, Anshul Mishra.
+
+Each person has a fixed colour (avatar fill + name), handed out in join order from a 14-colour palette (`lib/colors.ts`).
+
+## Clients
+
+46 clients. 40 have bundled logos in `public/logos/icon/*.png` (cut from compup.io screenshots; `lib/logos.ts` maps names to files). The 6 added from the tracker show initials until logos are added.
+
+Name matches used when importing the client tracker (sheet → Lineup): CHL → Canara HSBC Life Insurance, MindaCorp → Spark Minda, "RPG - HML & Enterprise" → RPG, NRUCFC → CFC, Oxane → Oxane Partners, FPI → Future Pipe Industries, Go Digit → Digit, PhysicsWallah → PW, RPG - CEAT → CEAT, RPG - KEC → KEC International, RPG - LifeSciences → RPG Life Sciences, RPG - Raychem → Raychem, Redbus → redBus, VFS → VFS Global, IIFL → IIFL Finance, IIFL Home Loans → IIFL Home Loan, Light House Canton → Lighthouse Canton, Angelone → Angel One. EQT and UC were skipped on purpose. Altius, Apna, Cipla, GoKwik, MoEngage aren't in the tracker and stay in "Clients".
+
+Client aliases for the standup reader live in `lib/match.ts`.
+
+## Design decisions the user made
+
+- Look: editorial style (big bold headings with a full stop, mono uppercase labels in brackets). Header and Overview band colour **#3461A2**; header logo is the **white** CompUp tile; browser tab icon is the **dark** tile (`app/icon.png`). Primary buttons blue; Post update button white on the blue header.
+- Wording: "Implementation owner" (not product owner); "Customer success" (not client success); team button "Product / Implementation", but each person shows their own title; Health "Healthy / Watch / At risk".
+- People page: team first, then Members/Daily tasks; no Status column/tag/field; Clients column hidden for Engineering; Building only for engineers.
+- Features: no "All / Moved this week" toggle; moves shown for the last 7 days.
+- The old Clients kanban board was removed (Client list covers it). Overview shows "Needs attention", not every client.
+- Logos: same small white rounded square for every client everywhere; client logo instead of client name in tight places, with the name on hover.
+
+## How the user likes to work
+
+- They paste SQL into the Supabase SQL editor themselves: **always give the full SQL in the chat** (they can't download files), safe to run twice, and say what to expect after.
+- Push to `main` after each change (Vercel deploys). Before big visual restyles, ask first.
+- Ask short multiple-choice questions when a data decision is ambiguous (name matches, who someone is).
+- Test before pushing: type check (`npx tsc --noEmit`), build, and a browser check (Playwright). A local Postgres + PostgREST copy was used to test migrations and imports twice.
+
+## Open ideas / next steps
+
+- **Slack automation**: once Slack is connected to Claude, a scheduled job reads the Product and Tech channels daily and writes tasks the same way as the standup paste (`lib/standup.ts`).
+- **Weekly feature tracker**: upload each week via Post update → Weekly feature tracker.
+- Logos for the 6 new clients.
+- A "Client tracker" upload in Post update (like the feature tracker) if the client sheet keeps being the source.
+- Login (Supabase Auth, e.g. Google) — change RLS policies from `anon, authenticated` to `authenticated`.
+- Product owner and devs for the 33 imported features (sheet only had Murari).
+
+## Code map
+
+- `components/Radar.tsx` — app shell, header, menu, routing by `#hash`, toasts.
+- `components/Overview.tsx`, `ClientList.tsx`, `Boards.tsx` (People, Features), `Drawer.tsx` (all side panels and forms), `Timeline.tsx` (client timeline), `Imports.tsx` (Post update menu, standup + tracker previews), `ui.tsx` (Avatar, Logo, ClientMark(s), PersonName, PersonSelect, Tag…).
+- `lib/store.ts` — loading from Supabase, realtime, every save action (and the demo-mode equivalents). `lib/derive.ts` joins tables for the screens. `lib/timeline.ts`, `lib/standup.ts`, `lib/tracker.ts`, `lib/match.ts` are the pure logic. `lib/format.ts` has labels, tones and dates.
