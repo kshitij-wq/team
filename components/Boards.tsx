@@ -64,11 +64,11 @@ function useDrag() {
   return { dragId, column, card };
 }
 
-function PageHead({ label, title, sub, children }: { label: string; title: string; sub: string; children?: ReactNode }) {
+function PageHead({ label, title, sub, children }: { label: string; title: string; sub?: string; children?: ReactNode }) {
   return (
     <div className="phd">
       <div><span className="lbl">{label}</span><h2>{title}</h2></div>
-      <div><p>{sub}</p><div className="acts">{children}</div></div>
+      <div>{sub && <p>{sub}</p>}<div className="acts">{children}</div></div>
     </div>
   );
 }
@@ -217,13 +217,10 @@ export function Features({ board, q, match, open, onSearch, onMove }: { board: B
   // Merged to prod = shipped: it leaves the board for the Shipped tab.
   const onBoard = list.filter((f) => f.status !== "merged_prod");
   const shipped = list.filter((f) => f.status === "merged_prod");
-  const inGroup = (key: string) => board.features.filter((f) => featureGroup(f.status).key === key).length;
   const shipDrop = drag.column("shipped", (id) => onMove(id, "merged_prod"));
-  const movedCount = board.features.filter(recent).length;
   return (
     <>
-      <PageHead label="Delivery" title="Features."
-        sub={`${inGroup("build")} building, ${inGroup("demo")} on demo, ${inGroup("ready")} ready for prod, ${inGroup("prod")} shipped${movedCount ? `. ${movedCount} moved in the last 7 days` : ""}`}>
+      <PageHead label="Delivery" title="Features.">
         <Search q={q} onSearch={onSearch} label="Search features" />
         <button type="button" className="btn pri addbtn" onClick={() => open("feature", null)}><Icon name="plus" />Add feature</button>
       </PageHead>
