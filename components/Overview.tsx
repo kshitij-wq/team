@@ -3,11 +3,11 @@ import {
   GROUP_TONE, HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, KIND_TONE, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, TONE_COLOR,
   daysFromToday, logoSrc, parseDate, plural, relativeTime, shortDate, type Tone,
 } from "@/lib/format";
-import { FEATURE_GROUPS, FEATURE_STATUSES, inFlightFeature } from "@/lib/types";
+import { FEATURE_GROUPS, FEATURE_STATUSES, inFlightFeature, isInProgressStage, isLiveStage } from "@/lib/types";
 import { Avatar, Avatars, Empty, Icon, Logo, PersonName, Spark, Tag } from "./ui";
 import type { Opener } from "./Radar";
 
-const inFlight = (c: ClientView) => c.stage === "onboarding" || c.stage === "implementation" || c.stage === "uat";
+const inFlight = (c: ClientView) => isInProgressStage(c.stage);
 
 function listNames(names: string[]): string {
   if (names.length <= 1) return names.join("");
@@ -29,7 +29,7 @@ function summary(b: Board): string {
 export function Overview({ board, q, match, open, onPost, onSearch }: {
   board: Board; q: string; match: (...xs: unknown[]) => boolean; open: Opener; onPost: () => void; onSearch: (v: string) => void;
 }) {
-  const live = board.clients.filter((c) => c.stage === "live");
+  const live = board.clients.filter((c) => isLiveStage(c.stage));
   const progress = board.clients.filter(inFlight);
   const soon = progress.filter((c) => { const d = daysFromToday(c.go_live); return d != null && d >= 0 && d <= 30; });
   const building = board.features.filter((f) => inFlightFeature(f.status));
@@ -41,7 +41,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
   const prev: Metric | undefined = hist.length > 1 ? hist[hist.length - 2] : undefined;
   const kpis: { label: string; value: number; key: keyof Omit<Metric, "day">; tone: Tone; go: string }[] = [
     { label: "Live clients", value: live.length, key: "live", tone: 4, go: "#list" },
-    { label: "In implementation", value: progress.length, key: "impl", tone: 2, go: "#list" },
+    { label: "In progress", value: progress.length, key: "impl", tone: 2, go: "#list" },
     { label: "Features in flight", value: building.length, key: "building", tone: 1, go: "#features" },
     { label: "Blockers and risks", value: blockers, key: "blockers", tone: 5, go: "#features" },
   ];
@@ -51,7 +51,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
   const movedThisWeek = new Map<string, string>();
   for (const a of board.activity) {
     if (!a.client_id || a.feature_id || a.source !== "system" || (parseDate(a.at) ?? 0) < weekAgo || movedThisWeek.has(a.client_id)) continue;
-    const to = a.field === "stage" ? a.new_value : /went live$/.test(a.text) ? "live" : null;
+    const to = a.field === "stage" ? a.new_value : /went live$/.test(a.text) ? "cycle_live" : null;
     if (to || (!a.field && / moved (back )?to /.test(a.text))) movedThisWeek.set(a.client_id, to ? STAGE_LABEL[to as Stage] ?? to : "");
   }
   const attention = board.clients
@@ -161,7 +161,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
                   <span className="c-date dt">
                     <b>{shortDate(c.go_live)}</b>
                     <small>
-                      {d == null ? "Not set" : c.stage === "live" ? (d <= 0 ? `Live ${-d}d` : "") : d >= 0 ? `in ${plural(d, "day")}` : `${-d} days late`}
+                      {d == null ? "Not set" : isLiveStage(c.stage) ? (d <= 0 ? `Live ${-d}d` : "") : d >= 0 ? `in ${plural(d, "day")}` : `${-d} days late`}
                     </small>
                   </span>
                   <span className="c-team"><Avatars names={c.team.map((p) => p.name)} /></span>
@@ -264,7 +264,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
                     <span className={`mk${x > 55 ? " r" : ""}`} style={{ left: `${x}%` }}>
                       <i />
                       <em>
-                        {c.stage === "live" ? "Live · " : ""}{shortDate(c.go_live)}
+                        {isLiveStage(c.stage) ? "Live · " : ""}{shortDate(c.go_live)}
                         {c.health === "risk" && <span className="rk"> · at risk</span>}
                       </em>
                     </span>

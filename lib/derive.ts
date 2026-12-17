@@ -31,7 +31,8 @@ export function deriveBoard(t: Tables): Board {
         .filter((p): p is NonNullable<typeof p> => Boolean(p))
         .sort(byName);
       const team = owner ? [owner, ...members.filter((m) => m.id !== owner.id)] : members;
-      return { ...c, productOwner: owner, team, features: features.filter((f) => f.client_id === c.id) };
+      const csm = c.csm_id ? person.get(c.csm_id) ?? null : null;
+      return { ...c, productOwner: owner, csm, team, features: features.filter((f) => f.client_id === c.id) };
     })
     .sort(byName);
 

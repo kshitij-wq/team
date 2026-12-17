@@ -1,5 +1,5 @@
 import { STAGE_LABEL, localDate } from "./format";
-import { inFlightFeature } from "./types";
+import { inFlightFeature, isInProgressStage, isLiveStage } from "./types";
 import type { Activity, Client, Feature, FeatureStatus, Health, Kind, Person, PersonStatus, Role, Stage, Tables, Task, TaskStatus } from "./types";
 
 /**
@@ -33,13 +33,13 @@ export function sampleTables(): Tables {
   const pid = (name: string) => people.find((p) => p.name === name)?.id ?? null;
 
   const C: [string, Stage, Health, number, string, string][] = [
-    ["Northwind Logistics", "live", "good", -42, "Meera Iyer", "Second payroll cycle closed clean; asked for a bulk letter export."],
-    ["Helio Pharma", "live", "watch", -18, "Ishita Rao", "Pay-band import fails for 14 employees; fix is in review."],
+    ["Northwind Logistics", "cycle_live", "good", -42, "Meera Iyer", "Second payroll cycle closed clean; asked for a bulk letter export."],
+    ["Helio Pharma", "cycle_closed", "watch", -18, "Ishita Rao", "Pay-band import fails for 14 employees; fix is in review."],
     ["Kestrel Bank", "uat", "good", 9, "Meera Iyer", "UAT round 2 signed off on comp letters; SSO still pending."],
-    ["Brightline Retail", "implementation", "good", 26, "Priya Kulkarni", "Cost-center hierarchy mapped; data migration under way."],
-    ["Orbit Insurance", "implementation", "risk", 14, "Ishita Rao", "HRIS credentials still missing from the client; go-live date at risk."],
+    ["Brightline Retail", "integration", "good", 26, "Priya Kulkarni", "Cost-center hierarchy mapped; data migration under way."],
+    ["Orbit Insurance", "integration", "risk", 14, "Ishita Rao", "HRIS credentials still missing from the client; go-live date at risk."],
     ["Tandem Health", "onboarding", "good", 55, "Priya Kulkarni", "Kickoff done; waiting on HRIS access."],
-    ["Lumen Telecom", "live", "good", -96, "Anaya Sen", "Q4 increment cycle running on CompUp."],
+    ["Lumen Telecom", "bonus_cycle", "good", -96, "Anaya Sen", "Q4 increment cycle running on CompUp."],
     ["Cobalt Foods", "uat", "watch", 4, "Meera Iyer", "Asked to change bell-curve buckets during UAT."],
     ["Vista Motors", "onboarding", "good", 48, "Anaya Sen", "Contract signed; implementation plan shared."],
   ];
@@ -106,16 +106,16 @@ export function sampleTables(): Tables {
 
   // How the demo clients got to their stage, for the client timeline.
   const S: [string, [number, Stage][]][] = [
-    ["Kestrel Bank", [[60, "unsorted"], [52, "onboarding"], [38, "implementation"], [11, "uat"]]],
-    ["Northwind Logistics", [[110, "unsorted"], [101, "onboarding"], [88, "implementation"], [61, "uat"], [42, "live"]]],
-    ["Orbit Insurance", [[45, "unsorted"], [40, "onboarding"], [21, "implementation"]]],
+    ["Kestrel Bank", [[60, "unsorted"], [52, "onboarding"], [38, "integration"], [11, "uat"]]],
+    ["Northwind Logistics", [[110, "unsorted"], [101, "onboarding"], [88, "integration"], [61, "uat"], [42, "cycle_live"]]],
+    ["Orbit Insurance", [[45, "unsorted"], [40, "onboarding"], [21, "integration"]]],
   ];
   for (const [name, steps] of S) {
     steps.forEach(([days, stage], i) => {
       const prev = i ? steps[i - 1][1] : null;
       activity.push({
-        id: `s-${name}-${i}`, at: ago(days * 1440 + 200 + i * 7), person_id: null, kind: stage === "live" ? "golive" : "milestone",
-        text: prev == null ? `${name} added as a client` : stage === "live" ? `${name} went live` : `${name} moved to ${STAGE_LABEL[stage]}`,
+        id: `s-${name}-${i}`, at: ago(days * 1440 + 200 + i * 7), person_id: null, kind: stage === "cycle_live" ? "golive" : "milestone",
+        text: prev == null ? `${name} added as a client` : `${name} moved to ${STAGE_LABEL[stage]}`,
         client_id: cid(name), feature_id: null, source: "system", field: "stage", old_value: prev, new_value: stage,
       });
     });
@@ -165,8 +165,8 @@ export function sampleTables(): Tables {
 export function countToday(t: Tables) {
   return {
     day: localDate(0),
-    live: t.clients.filter((c) => c.stage === "live").length,
-    impl: t.clients.filter((c) => ["onboarding", "implementation", "uat"].includes(c.stage)).length,
+    live: t.clients.filter((c) => isLiveStage(c.stage)).length,
+    impl: t.clients.filter((c) => isInProgressStage(c.stage)).length,
     building: t.features.filter((f) => inFlightFeature(f.status)).length,
     blockers:
       t.people.filter((p) => p.status === "blocked").length +

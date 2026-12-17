@@ -15,7 +15,7 @@ import type {
 } from "./types";
 
 /** Fields the client list edits in place. */
-export type ClientPatch = Partial<Pick<Client, "stage" | "health" | "go_live" | "product_owner_id" | "latest_update">>;
+export type ClientPatch = Partial<Pick<Client, "stage" | "health" | "go_live" | "product_owner_id" | "latest_update" | "csm_id" | "cycle_month">>;
 
 export type Mode = "demo" | "live";
 export type LoadState = "loading" | "ready" | "error";
@@ -186,9 +186,9 @@ export function useRadar() {
   });
   /** The entry the database trigger logs when a client changes stage. */
   const stageNote = (name: string, id: string, from: Stage | null, to: Stage) =>
-    systemNote(to === "live" ? "golive" : "milestone",
+    systemNote(to === "cycle_live" ? "golive" : "milestone",
       from == null ? `${name} added as a client${to === "unsorted" ? "" : ` (${STAGE_LABEL[to]})`}`
-        : to === "live" ? `${name} went live` : to === "unsorted" ? `${name} moved back to Clients` : `${name} moved to ${STAGE_LABEL[to]}`,
+        : to === "unsorted" ? `${name} moved back to Clients` : `${name} moved to ${STAGE_LABEL[to]}`,
       id, null, { field: "stage", old_value: from, new_value: to });
 
   const actions: RadarActions = useMemo(() => {
@@ -202,7 +202,7 @@ export function useRadar() {
             const prev = t.clients.find((c) => c.id === id);
             const row = { id, name: input.name, stage: input.stage, health: input.health, go_live: input.go_live,
               product_owner_id: input.product_owner_id, latest_update: input.latest_update, updated_at: new Date().toISOString(),
-              website: input.website ?? "", logo_url: input.logo_url ?? "" };
+              website: input.website ?? "", logo_url: input.logo_url ?? "", csm_id: input.csm_id ?? null, cycle_month: input.cycle_month ?? "" };
             t.clients = prev ? t.clients.map((c) => (c.id === id ? row : c)) : [...t.clients, row];
             t.client_people = t.client_people.filter((m) => m.client_id !== id)
               .concat(input.team_ids.filter((p) => p !== input.product_owner_id).map((person_id) => ({ client_id: id, person_id })));
@@ -211,7 +211,7 @@ export function useRadar() {
               if (prev.stage !== row.stage) t.activity.unshift(stageNote(row.name, id, prev.stage, row.stage));
               if (prev.health !== row.health)
                 t.activity.unshift(systemNote(row.health === "risk" ? "blocker" : "update",
-                  row.health === "risk" ? `${row.name} flagged at risk` : row.health === "watch" ? `${row.name} marked to watch` : `${row.name} back on track`,
+                  row.health === "risk" ? `${row.name} flagged at risk` : row.health === "watch" ? `${row.name} marked to watch` : `${row.name} back to healthy`,
                   id, null, { field: "health", old_value: prev.health, new_value: row.health }));
             }
             return t;
@@ -224,12 +224,12 @@ export function useRadar() {
             if (!c) return t;
             const prev = { ...c };
             Object.assign(c, patch);
-            if (patch.stage === "live" && !c.go_live) c.go_live = localDate(0);
+            if (patch.stage === "cycle_live" && !c.go_live) c.go_live = localDate(0);
             c.updated_at = new Date().toISOString();
             if (patch.stage && patch.stage !== prev.stage) t.activity.unshift(stageNote(c.name, id, prev.stage, patch.stage));
             if (patch.health && patch.health !== prev.health)
               t.activity.unshift(systemNote(patch.health === "risk" ? "blocker" : "update",
-                patch.health === "risk" ? `${c.name} flagged at risk` : patch.health === "watch" ? `${c.name} marked to watch` : `${c.name} back on track`,
+                patch.health === "risk" ? `${c.name} flagged at risk` : patch.health === "watch" ? `${c.name} marked to watch` : `${c.name} back to healthy`,
                 id, null, { field: "health", old_value: prev.health, new_value: patch.health }));
             return t;
           });
@@ -367,6 +367,11 @@ export function useRadar() {
           row.website = input.website ?? "";
           row.logo_url = input.logo_url ?? "";
         }
+        // csm_id and cycle_month exist only after the client tracker migration.
+        if (current.current?.clients.some((c) => "csm_id" in c)) {
+          row.csm_id = input.csm_id ?? null;
+          row.cycle_month = input.cycle_month ?? "";
+        }
         let id = input.id;
         if (id) {
           const r = await sb.from("clients").update(row).eq("id", id);
@@ -385,7 +390,7 @@ export function useRadar() {
         const cur = current.current?.clients.find((c) => c.id === id);
         if (!cur) return;
         const p: ClientPatch = { ...patch };
-        if (p.stage === "live" && !cur.go_live && p.go_live === undefined) p.go_live = localDate(0);
+        if (p.stage === "cycle_live" && !cur.go_live && p.go_live === undefined) p.go_live = localDate(0);
         setTables((t) => (t ? { ...t, clients: t.clients.map((c) => (c.id === id ? { ...c, ...p } : c)) } : t));
         const r = await sb.from("clients").update(p).eq("id", id);
         await refresh();

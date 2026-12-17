@@ -4,11 +4,12 @@ import type { FeatureStatus, Health, Kind, Role, Stage, TaskStatus } from "./typ
 export const STAGE_LABEL: Record<Stage, string> = {
   unsorted: "Clients",
   onboarding: "Onboarding",
-  implementation: "Implementation",
+  integration: "Integration",
   uat: "UAT",
-  live: "Live",
-  paused: "Paused",
-  churned: "Churned",
+  prod_refresh: "Prod refresh",
+  cycle_live: "Cycle live",
+  bonus_cycle: "Bonus cycle",
+  cycle_closed: "Cycle closed",
 };
 
 export const STATUS_LABEL: Record<FeatureStatus, string> = {
@@ -33,7 +34,7 @@ export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
   blocked: "Blocked",
 };
 
-export const HEALTH_LABEL: Record<Health, string> = { good: "On track", watch: "Watch", risk: "At risk" };
+export const HEALTH_LABEL: Record<Health, string> = { good: "Healthy", watch: "Watch", risk: "At risk" };
 
 export const ROLE_LABEL: Record<Role, string> = {
   product: "Product",
@@ -61,11 +62,12 @@ export type Tone = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export const STAGE_TONE: Record<Stage, Tone> = {
   unsorted: 0,
   onboarding: 1,
-  implementation: 2,
+  integration: 2,
   uat: 3,
-  live: 4,
-  paused: 0,
-  churned: 0,
+  prod_refresh: 6,
+  cycle_live: 4,
+  bonus_cycle: 4,
+  cycle_closed: 0,
 };
 
 export const STATUS_TONE: Record<FeatureStatus, Tone> = {

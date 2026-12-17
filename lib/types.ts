@@ -1,4 +1,5 @@
-export const STAGES = ["unsorted", "onboarding", "implementation", "uat", "live", "paused", "churned"] as const;
+/** The CompUp client tracker's stages, in order; "unsorted" is the Clients bucket for clients not placed yet. */
+export const STAGES = ["unsorted", "onboarding", "integration", "uat", "prod_refresh", "cycle_live", "bonus_cycle", "cycle_closed"] as const;
 export const HEALTHS = ["good", "watch", "risk"] as const;
 const ROLES = ["product", "tech", "cs", "sales", "leadership", "other"] as const;
 const PERSON_STATUSES = ["active", "blocked", "ooo"] as const;
@@ -11,6 +12,10 @@ export const KINDS = ["golive", "ship", "blocker", "milestone", "update"] as con
 export const TASK_STATUSES = ["todo", "doing", "done", "blocked"] as const;
 
 export type Stage = (typeof STAGES)[number];
+/** A comp cycle is running. */
+export const isLiveStage = (s: Stage) => s === "cycle_live" || s === "bonus_cycle";
+/** Getting set up or refreshed for a cycle. */
+export const isInProgressStage = (s: Stage) => s === "onboarding" || s === "integration" || s === "uat" || s === "prod_refresh";
 export type Health = (typeof HEALTHS)[number];
 export type Role = (typeof ROLES)[number];
 export type PersonStatus = (typeof PERSON_STATUSES)[number];
@@ -57,6 +62,10 @@ export interface Client {
   website?: string;
   /** Optional logo image URL that overrides the one taken from the website. */
   logo_url?: string;
+  /** Customer success manager. Missing until the client tracker migration runs. */
+  csm_id?: string | null;
+  /** When the client's comp cycle runs, as the tracker says it ("May & October"). */
+  cycle_month?: string;
 }
 
 export interface ClientPerson {
@@ -95,7 +104,7 @@ export interface Activity {
   feature_id: string | null;
   source: "manual" | "system" | "slack";
   /** What a client change touched, and its value before and after. Only on entries logged after the timeline migration. */
-  field?: "stage" | "health" | "go_live" | "owner" | null;
+  field?: "stage" | "health" | "go_live" | "owner" | "csm" | null;
   old_value?: string | null;
   new_value?: string | null;
 }
@@ -136,6 +145,7 @@ export interface Tables {
 /** Joined shapes the views render. */
 export interface ClientView extends Client {
   productOwner: Person | null;
+  csm: Person | null;
   team: Person[];
   features: FeatureView[];
 }
@@ -186,6 +196,8 @@ export interface ClientInput {
   team_ids: string[];
   website?: string;
   logo_url?: string;
+  csm_id?: string | null;
+  cycle_month?: string;
 }
 
 export interface PersonInput {

@@ -35,9 +35,13 @@ export interface StageStop {
   visited: boolean;
 }
 
-type Change = { field: "stage" | "health" | "go_live" | "owner"; old: string | null; new: string | null; added?: boolean };
+type Change = { field: "stage" | "health" | "go_live" | "owner" | "csm"; old: string | null; new: string | null; added?: boolean };
 
-const STAGE_BY_LABEL = new Map(STAGES.map((s) => [STAGE_LABEL[s].toLowerCase(), s]));
+// Current labels, plus the names stages had before the client tracker ("Live", "Implementation").
+const STAGE_BY_LABEL = new Map<string, Stage>([
+  ...STAGES.map((s) => [STAGE_LABEL[s].toLowerCase(), s] as [string, Stage]),
+  ["live", "cycle_live"], ["implementation", "integration"], ["paused", "cycle_closed"], ["churned", "cycle_closed"],
+]);
 const isStage = (s: unknown): s is Stage => STAGES.includes(s as Stage);
 const isHealth = (s: unknown): s is Health => HEALTHS.includes(s as Health);
 
@@ -46,7 +50,7 @@ function changeOf(a: Activity): Change | null {
   if (a.field) return { field: a.field, old: a.old_value ?? null, new: a.new_value ?? null, added: / added as a client/.test(a.text) };
   if (a.source !== "system" || a.feature_id) return null;
   const t = a.text;
-  if (t.endsWith(" went live")) return { field: "stage", old: null, new: "live" };
+  if (t.endsWith(" went live")) return { field: "stage", old: null, new: "cycle_live" };
   if (t.endsWith(" moved back to Clients")) return { field: "stage", old: null, new: "unsorted" };
   let m = / moved to ([A-Za-z ]+)$/.exec(t);
   if (m && STAGE_BY_LABEL.has(m[1].toLowerCase())) return { field: "stage", old: null, new: STAGE_BY_LABEL.get(m[1].toLowerCase()) ?? null };
@@ -88,7 +92,7 @@ export function stageStops(client: { stage: Stage; created_at?: string; updated_
     }
     moves.forEach((m, i) => spans.push({ stage: m.c.new as Stage, start: m.at, end: i + 1 < moves.length ? moves[i + 1].at : now }));
   }
-  const show = STAGES.filter((s) => !["paused", "churned"].includes(s) || s === client.stage || spans.some((x) => x.stage === s));
+  const show = STAGES;
   return show.map((stage) => {
     const mine = spans.filter((x) => x.stage === stage);
     const starts = mine.map((x) => x.start).filter((x): x is number => x != null);
@@ -132,7 +136,7 @@ export function timelineEvents(
       const from = oldStage.get(a.id) ?? c.old;
       out.push({
         ...base, group: "stage", tone: STAGE_TONE[c.new],
-        badge: c.added ? "Added" : c.new === "live" ? "Went live" : "Stage change",
+        badge: c.added ? "Added" : c.new === "cycle_live" ? "Cycle live" : "Stage change",
         title: c.added ? `Added as a client in ${STAGE_LABEL[c.new]}` : `Moved to ${STAGE_LABEL[c.new]}`,
         change: c.added ? undefined : { label: "Stage", from: stageName(from ?? null), to: STAGE_LABEL[c.new] },
         note: after.get(a.id), source: "Clients board",
@@ -148,6 +152,12 @@ export function timelineEvents(
         ...base, group: "stage", tone: 1, badge: "Go-live date",
         title: c.new ? `Go-live date set to ${longDate(c.new)}` : "Go-live date cleared",
         change: { label: "Go-live", from: c.old ? longDate(c.old) : null, to: c.new ? longDate(c.new) : "None" }, source: "Client details",
+      });
+    } else if (c?.field === "csm") {
+      out.push({
+        ...base, group: "stage", tone: 1, badge: "CSM",
+        title: c.new ? `${c.new} is now the CSM` : "No CSM now",
+        change: { label: "CSM", from: c.old, to: c.new ?? "No one" }, source: "Client details",
       });
     } else if (c?.field === "owner") {
       out.push({

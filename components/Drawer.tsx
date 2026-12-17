@@ -122,6 +122,8 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
                 <dl className="kv">
                   <dt>Go-live</dt><dd>{shortDate(c.go_live)}</dd>
                   <dt>Owner</dt><dd>{c.productOwner?.name ?? "—"}</dd>
+                  <dt>CSM</dt><dd>{c.csm?.name ?? "—"}</dd>
+                  <dt>Cycle month</dt><dd>{c.cycle_month || "—"}</dd>
                   <dt>Team</dt><dd>{c.team.length ? <Avatars names={c.team.map((p) => p.name)} max={8} /> : "—"}</dd>
                   <dt>Updated</dt><dd>{relativeTime(c.updated_at)}</dd>
                 </dl>
@@ -298,6 +300,8 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
   const [health, setHealth] = useState<Health>(c?.health ?? "good");
   const [goLive, setGoLive] = useState(c?.go_live ?? "");
   const [owner, setOwner] = useState(c?.product_owner_id ?? "");
+  const [csm, setCsm] = useState(c?.csm_id ?? "");
+  const [cycleMonth, setCycleMonth] = useState(c?.cycle_month ?? "");
   const [team, setTeam] = useState<string[]>(c ? c.team.filter((p) => p.id !== c.product_owner_id).map((p) => p.id) : []);
   const [update, setUpdate] = useState(c?.latest_update ?? "");
   const [website, setWebsite] = useState(c?.website ?? "");
@@ -308,7 +312,7 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
     e.preventDefault();
     if (!name.trim()) return;
     run(() => actions.saveClient({
-      website: website.trim(), logo_url: logoUrl.trim(),
+      website: website.trim(), logo_url: logoUrl.trim(), csm_id: csm || null, cycle_month: cycleMonth.trim(),
       id: id ?? undefined, name: name.trim(), stage, health, go_live: goLive || null,
       product_owner_id: owner || null, latest_update: update.trim(), team_ids: team,
     }), id ? "Client saved" : "Client added");
@@ -322,13 +326,23 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
         <Field label="Health" id="f-health"><select className="in" id="f-health" value={health} onChange={(e) => setHealth(e.target.value as Health)}>{HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}</select></Field>
       </div>
       <div className="g">
-        <Field label={stage === "live" ? "Went live on" : "Go-live date"} id="f-golive"><input className="in" id="f-golive" type="date" value={goLive} onChange={(e) => setGoLive(e.target.value)} /></Field>
+        <Field label={stage === "cycle_live" ? "Went live on" : "Go-live date"} id="f-golive"><input className="in" id="f-golive" type="date" value={goLive} onChange={(e) => setGoLive(e.target.value)} /></Field>
         <Field label="Implementation owner" id="f-owner">
           <select className="in" id="f-owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
             <option value="">No one yet</option>
             {board.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </Field>
+      </div>
+      <div className="g">
+        <Field label="CSM" id="f-csm">
+          <select className="in" id="f-csm" value={csm} onChange={(e) => setCsm(e.target.value)}>
+            <option value="">No one yet</option>
+            {[...board.people.filter((p) => p.role === "cs" || p.role === "sales"), ...board.people.filter((p) => p.role !== "cs" && p.role !== "sales")]
+              .map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </Field>
+        <Field label="Cycle month" id="f-cycle"><input className="in" id="f-cycle" maxLength={80} value={cycleMonth} onChange={(e) => setCycleMonth(e.target.value)} placeholder="e.g. May & October" /></Field>
       </div>
       <div className="field"><label>Team working on it</label>
         <Picks label="Team" options={board.people.filter((p) => p.id !== owner)} value={team} onChange={setTeam} />
