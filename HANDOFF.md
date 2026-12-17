@@ -119,3 +119,9 @@ Client aliases for the standup reader live in `lib/match.ts`.
 ## Daily tasks are hidden
 
 At the user's request the Daily tasks UI was removed everywhere (People tab, person panel, client timeline, Post update → Daily standup, task form). The `tasks` table, its data, the store actions and `lib/standup.ts` are kept, so the Slack automation idea can still write tasks and the UI can come back from git history (commit before "Remove daily tasks").
+
+## Cross-page consistency
+
+- A client's **Team** is its implementation owner, its CSM and the extra members (each once) — the same people whose People row lists that client. The client form's team chips are the extra members only.
+- Insights **Go-lives ahead** counts only clients not live yet (Onboarding → Prod refresh), the same set the hero's "going live in 30 days" uses.
+- `tests/cross-page.js` checks every page against the Client list (nav counts, hero and KPIs, Needs attention, Insights, Go-lives, Products tabs, People) and repeats after edits (health, stage, go-live, CSM, product, owner, new person, feature move, client delete). Run it against demo data after changes.

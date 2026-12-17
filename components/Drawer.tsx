@@ -293,7 +293,7 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
   const [owner, setOwner] = useState(c?.product_owner_id ?? "");
   const [csm, setCsm] = useState(c?.csm_id ?? "");
   const [cycleMonth, setCycleMonth] = useState(c?.cycle_month ?? "");
-  const [team, setTeam] = useState<string[]>(c ? c.team.filter((p) => p.id !== c.product_owner_id).map((p) => p.id) : []);
+  const [team, setTeam] = useState<string[]>(c ? c.team.filter((p) => p.id !== c.product_owner_id && p.id !== c.csm_id).map((p) => p.id) : []);
   const [update, setUpdate] = useState(c?.latest_update ?? "");
   const [website, setWebsite] = useState(c?.website ?? "");
   const [logoUrl, setLogoUrl] = useState(c?.logo_url ?? "");
@@ -353,7 +353,7 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
         <Picks label="Products" options={PRODUCTS.map((k) => ({ id: k, name: PRODUCT_LABEL[k] }))} value={products} onChange={setProducts} colors={PRODUCT_COLOR} />
       </div>
       <div className="field"><label>Team working on it</label>
-        <Picks label="Team" options={board.people.filter((p) => p.id !== owner)} value={team} onChange={setTeam} />
+        <Picks label="Team" options={board.people.filter((p) => p.id !== owner && p.id !== csm)} value={team} onChange={setTeam} />
       </div>
       <Field label="Latest update" id="f-update"><textarea className="in" id="f-update" maxLength={500} style={{ height: 96 }} value={update} onChange={(e) => setUpdate(e.target.value)} /></Field>
       <div className="g">

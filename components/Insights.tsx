@@ -1,6 +1,6 @@
 import { useContext, type CSSProperties, type ReactNode } from "react";
 import type { Board, ClientView, Health, Stage } from "@/lib/types";
-import { HEALTHS, PRODUCTS, STAGES } from "@/lib/types";
+import { HEALTHS, PRODUCTS, STAGES, isInProgressStage } from "@/lib/types";
 import { HEALTH_LABEL, PRODUCT_LABEL, STAGE_LABEL, localDate, plural } from "@/lib/format";
 import { PeopleColors, usePersonStyle } from "./ui";
 
@@ -97,10 +97,10 @@ export function Insights({ board }: { board: Board }) {
   const months = Array.from({ length: 6 }, (_, i) => {
     const d = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 + i, 1);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-    return { key, label: MONTH.format(d), list: all.filter((c) => c.go_live?.startsWith(key)) };
+    return { key, label: MONTH.format(d), list: all.filter((c) => isInProgressStage(c.stage) && c.go_live?.startsWith(key)) };
   });
   const monthMax = Math.max(1, ...months.map((m) => m.list.length));
-  const overdue = all.filter((c) => c.go_live && c.go_live < today && !["cycle_live", "bonus_cycle", "cycle_closed"].includes(c.stage));
+  const overdue = all.filter((c) => isInProgressStage(c.stage) && c.go_live && c.go_live < today);
 
   return (
     <section className="sec">
@@ -137,7 +137,7 @@ export function Insights({ board }: { board: Board }) {
           </ul>
         </Card>
 
-        <Card hue="#0F766E" title="Go-lives ahead" sub={overdue.length ? `${plural(overdue.length, "client")} past the go-live date and not live` : "By go-live date, this month and the next five"}>
+        <Card hue="#0F766E" title="Go-lives ahead" sub={overdue.length ? `${plural(overdue.length, "client")} past the go-live date and not live` : "Clients not live yet, by go-live date: this month and the next five"}>
           <ol className="cols" aria-label="Go-lives by month">
             {months.map((m) => (
               <li key={m.key} className="col-i" tabIndex={m.list.length ? 0 : -1}>

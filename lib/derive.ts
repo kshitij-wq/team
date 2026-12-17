@@ -30,8 +30,9 @@ export function deriveBoard(t: Tables): Board {
         .map((m) => person.get(m.person_id))
         .filter((p): p is NonNullable<typeof p> => Boolean(p))
         .sort(byName);
-      const team = owner ? [owner, ...members.filter((m) => m.id !== owner.id)] : members;
       const csm = c.csm_id ? person.get(c.csm_id) ?? null : null;
+      // Owner first, then the CSM, then everyone else on it (each once): the same people whose People row lists this client.
+      const team = [owner, csm, ...members].filter((p, i, all): p is NonNullable<typeof p> => !!p && all.findIndex((x) => x?.id === p.id) === i);
       return { ...c, productOwner: owner, csm, team, features: features.filter((f) => f.client_id === c.id) };
     })
     .sort(byName);

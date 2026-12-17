@@ -1,0 +1,154 @@
+// Cross-page check: reads every client from the Client list, works out what the other pages should show
+// (header counts, Overview, Insights, Go-lives, Products, People), compares, then edits on one page and checks the rest.
+// Run against demo data: npm run build && npm start (no Supabase settings), then: node tests/cross-page.js
+// Needs Playwright with a Chromium browser (npx playwright install chromium).
+const { chromium } = require('playwright');
+const U = process.env.LINEUP_URL || 'http://127.0.0.1:3000/';
+const LIVE = ['Cycle live', 'Bonus cycle'], PROGRESS = ['Onboarding', 'Integration', 'UAT', 'Prod refresh'];
+const fails = []; const ok = (cond, what, detail) => { if (!cond) fails.push(`${what}: ${detail ?? ''}`); return cond; };
+const eqSet = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+
+async function readClients(p) {
+  await p.goto(U + '#list'); await p.waitForTimeout(700);
+  return p.$$eval('.ltbl .lr:not(.th)', rows => rows.map(r => {
+    const name = r.querySelector('.lr-name b').textContent;
+    const sel = (label) => { const s = r.querySelector(`select[aria-label^="${label} for "]`); return s ? s.options[s.selectedIndex].text : null; };
+    const val = (label) => r.querySelector(`input[aria-label^="${label} for "]`)?.value ?? '';
+    return { name, stage: sel('Stage'), health: sel('Health'), owner: sel('Implementation owner'), csm: sel('CSM'),
+      cycle: val('Cycle month'), goLive: val('Go-live date'), products: [...r.querySelectorAll('.lr-prods .tg')].map(t => t.textContent) };
+  }));
+}
+
+async function check(p, label) {
+  const C = await readClients(p);
+  const today = new Date(); const iso = (d) => d.toISOString().slice(0, 10);
+  const todayS = await p.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; });
+  const live = C.filter(c => LIVE.includes(c.stage)), prog = C.filter(c => PROGRESS.includes(c.stage));
+  const days = (d) => Math.round((Date.parse(d) - Date.parse(todayS)) / 86400000);
+  const soon = prog.filter(c => c.goLive && days(c.goLive) >= 0 && days(c.goLive) <= 30);
+  const risk = C.filter(c => c.health === 'At risk').map(c => c.name);
+  const tag = (s) => `[${label}] ${s}`;
+
+  // nav counts
+  await p.goto(U + '#overview'); await p.waitForTimeout(800);
+  const nav = Object.fromEntries(await p.$$eval('.nav a', as => as.map(a => [a.getAttribute('href').slice(1), (a.querySelector('i')?.textContent ?? '').trim()])));
+  ok(nav.list == C.length, tag('nav Client list count'), `${nav.list} vs ${C.length} rows`);
+  ok(nav.products == C.filter(c => c.products.length).length, tag('nav Products count'), `${nav.products} vs ${C.filter(c => c.products.length).length}`);
+
+  // Overview hero + KPIs + summary + needs attention + go-lives
+  const h = await p.locator('.hero h1, .hero h2').first().innerText();
+  ok(h.includes(`${live.length} client`), tag('hero live count'), `"${h.replace(/\n/g,' ')}" vs ${live.length} live`);
+  ok(h.includes(`${soon.length} going live`), tag('hero going-live-30d'), `"${h.replace(/\n/g,' ')}" vs ${soon.length}`);
+  const kpis = await p.$$eval('.kpi', ks => ks.map(k => [k.querySelector('span').textContent.replace(/[\[\]]/g,'').trim(), k.querySelector('strong').textContent.trim()]));
+  const kv = Object.fromEntries(kpis);
+  ok(kv['Live clients'] == live.length, tag('KPI Live clients'), `${kv['Live clients']} vs ${live.length}`);
+  ok(kv['In progress'] == prog.length, tag('KPI In progress'), `${kv['In progress']} vs ${prog.length}`);
+  const summary = await p.textContent('.hero .side p');
+  ok(risk.length ? risk.every(n => summary.includes(n)) : summary.includes('No client is at risk'), tag('hero at-risk line'), `"${summary}" vs ${risk}`);
+  const att = await p.locator('section.sec', { hasText: 'Needs attention.' }).locator('.tr.att:not(.th) .nm b').allInnerTexts();
+  ok(eqSet(att, risk), tag('Needs attention = At risk clients'), `${att} vs ${risk}`);
+  // Insights
+  const card = (t) => p.locator('.icard').filter({ has: p.locator(`h3:text-is("${t}")`) });
+  const meters = async (t) => Object.fromEntries(await card(t).locator('.mrow').evaluateAll(rs => rs.map(r => [r.querySelector('.mname').innerText.replace(/^[✓!✕]\s*/, '').trim(), Number(r.querySelector('.mnum').textContent)])));
+  const st = await meters('Clients by stage');
+  for (const [s, n] of Object.entries(st)) { const exp = C.filter(c => (c.stage === s) || (s === 'Not placed yet' && c.stage === 'Clients')).length; ok(n === exp, tag(`Insights stage ${s}`), `${n} vs ${exp}`); }
+  const hl = await meters('Health');
+  for (const [s, n] of Object.entries(hl)) ok(n === C.filter(c => c.health === s).length, tag(`Insights health ${s}`), `${n} vs ${C.filter(c => c.health === s).length}`);
+  const SHORT = { 'Workforce planning': 'Workforce', 'Performance moderation': 'Moderation', 'Appraisal': 'Appraisal', 'Sales incentive': 'Incentive', 'Offer proposal': 'Offer' };
+  const pr = await meters('Product adoption');
+  for (const [s, n] of Object.entries(pr)) ok(n === C.filter(c => c.products.includes(SHORT[s])).length, tag(`Insights product ${s}`), `${n} vs ${C.filter(c => c.products.includes(SHORT[s])).length}`);
+  const active = C.filter(c => c.stage !== 'Cycle closed');
+  const own = await meters('Implementation owners');
+  for (const [s, n] of Object.entries(own)) { if (/other|No owner/.test(s)) continue; ok(n === active.filter(c => c.owner === s).length, tag(`Insights owner ${s}`), `${n} vs ${active.filter(c => c.owner === s).length}`); }
+  if (own['No owner yet'] !== undefined) ok(own['No owner yet'] === active.filter(c => c.owner === 'No one yet').length, tag('Insights no owner'), '');
+  const cs = await meters('CSMs');
+  for (const [s, n] of Object.entries(cs)) { if (/other|No CSM/.test(s)) continue; ok(n === active.filter(c => c.csm === s).length, tag(`Insights CSM ${s}`), `${n} vs ${active.filter(c => c.csm === s).length}`); }
+  // Go-lives (annual, this year) = live clients with a go-live date this year; undated chips = live without a date
+  const gl = p.locator('section.sec', { hasText: 'Go-lives.' });
+  const yearRows = await gl.locator('.gl2-who > span:not(.logo):not(.bd)').allInnerTexts();
+  const expYear = live.filter(c => c.goLive.startsWith(todayS.slice(0, 4))).map(c => c.name);
+  ok(eqSet(yearRows, expYear), tag('Go-lives annual rows'), `${yearRows} vs ${expYear}`);
+  const undated = await gl.locator('.gl2-chip').allInnerTexts();
+  ok(eqSet(undated.map(t => t.replace(/^[A-Z]{1,3}\n/, '').trim()), live.filter(c => !c.goLive).map(c => c.name)), tag('Go-lives undated'), `${undated} vs ${live.filter(c => !c.goLive).map(c => c.name)}`);
+  await gl.locator('button', { hasText: 'Monthly' }).click(); await p.waitForTimeout(200);
+  const monthRows = await gl.locator('.gl2-item .gl2-it-main b').allInnerTexts();
+  const expMonth = live.filter(c => c.goLive.startsWith(todayS.slice(0, 7))).map(c => c.name);
+  ok(eqSet(monthRows, expMonth), tag('Go-lives monthly (this month)'), `${monthRows} vs ${expMonth}`);
+  // Products page tabs
+  await p.goto(U + '#products'); await p.waitForTimeout(600);
+  const tabs = Object.fromEntries(await p.$$eval('[aria-label="Product"] button', bs => bs.map(b => [b.childNodes[0].textContent.trim(), Number(b.querySelector('em').textContent)])));
+  for (const [s, n] of Object.entries(tabs)) ok(n === C.filter(c => c.products.includes(SHORT[s])).length, tag(`Products tab ${s}`), `${n} vs ${C.filter(c => c.products.includes(SHORT[s])).length}`);
+  await p.locator('[aria-label="Product"] button').first().click(); await p.waitForTimeout(200);
+  const wf = await p.locator('.ltbl .lr:not(.th) .lr-name b').allInnerTexts();
+  ok(eqSet(wf, C.filter(c => c.products.includes('Workforce')).map(c => c.name)), tag('Products Workforce rows'), `${wf}`);
+  // People: each person's client logos include every client where they're owner or CSM (team members can add more)
+  await p.goto(U + '#people'); await p.waitForTimeout(600);
+  const ppl = await p.$$eval('.ptbl .pr:not(.th)', rs => rs.map(r => ({ name: r.querySelector('.nm .pname, .nm b')?.textContent.trim(), clients: [...r.querySelectorAll('.cmark')].map(m => m.getAttribute('aria-label').replace('Client: ', '')), more: r.querySelector('.cmore')?.getAttribute('aria-label') ?? '' })));
+  for (const person of ppl) {
+    const must = C.filter(c => c.owner === person.name || c.csm === person.name).map(c => c.name);
+    const shown = person.clients.join('|') + '|' + person.more;
+    const missing = must.filter(n => !shown.includes(n));
+    if (person.clients.length || must.length) ok(missing.length === 0, tag(`People ${person.name} shows their owned/CSM clients`), `missing ${missing}`);
+  }
+  return C;
+}
+
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(U + '#list'); await p.waitForTimeout(1200);
+  await check(p, 'start');
+
+  // Edits on one page, checked everywhere.
+  const row = (n) => p.locator('.ltbl .lr:not(.th)', { hasText: n });
+  await p.goto(U + '#list'); await p.waitForTimeout(600);
+  await p.locator('select[aria-label="Health for Cobalt Foods"]').selectOption('risk');
+  await p.locator('select[aria-label="Stage for Kestrel Bank"]').selectOption('cycle_live');
+  const gl = p.locator('input[aria-label="Go-live date for Kestrel Bank"]'); await gl.fill(await p.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })); await gl.press('Enter');
+  const anaya = await p.locator('select[aria-label="CSM for Brightline Retail"] option', { hasText: 'Anaya Sen' }).getAttribute('value');
+  await p.locator('select[aria-label="CSM for Brightline Retail"]').selectOption(anaya);
+  await row('Helio Pharma').locator('.lr-prods').click(); await p.locator('.pmenu-i', { hasText: 'Sales incentive' }).click(); await p.keyboard.press('Escape');
+  await p.waitForTimeout(500);
+  await check(p, 'after row edits');
+
+  // Client form: owner change + team member; the CSM must appear in the client's Team.
+  await p.goto(U + '#list'); await p.waitForTimeout(600); await row('Brightline Retail').locator('.lr-name').click(); await p.waitForTimeout(500);
+  const teamText = await p.locator('.drawer.on .kv').innerText();
+  ok(/team/i.test(teamText), 'client panel has Team', teamText.slice(0,120));
+  const avs = await p.locator('.drawer.on .kv .avs').getAttribute('aria-label');
+  ok(/Anaya Sen/.test(avs), 'client panel Team includes the CSM', avs);
+  await p.selectOption('#f-owner', { label: 'Meera Iyer' }); await p.click('.drawer.on button:has-text("Save changes")'); await p.waitForTimeout(600); await p.keyboard.press('Escape');
+  await check(p, 'after form owner change');
+
+  // Add a person: shows on People and in owner/CSM dropdowns.
+  await p.goto(U + '#people'); await p.waitForTimeout(500); await p.click('button:has-text("Add person")'); await p.waitForTimeout(300);
+  await p.fill('#f-name', 'Test Person'); await p.selectOption('#f-role', 'cs'); await p.click('.drawer.on button:has-text("Add person")'); await p.waitForTimeout(600); await p.keyboard.press('Escape');
+  ok(await p.locator('.ptbl .pr', { hasText: 'Test Person' }).count() === 1, 'new person on People', '');
+  await p.goto(U + '#list'); await p.waitForTimeout(500);
+  ok(await p.locator('select[aria-label="CSM for Vista Motors"] option', { hasText: 'Test Person' }).count() === 1, 'new person in CSM dropdown', '');
+  ok(await p.locator('select[aria-label="Implementation owner for Vista Motors"] option', { hasText: 'Test Person' }).count() === 1, 'new person in owner dropdown', '');
+
+  // Move a feature on the board: Overview delivery counts and People building tag follow.
+  await p.goto(U + '#features'); await p.waitForTimeout(600);
+  const before = await p.locator('.colh', { hasText: 'On prod' }).locator('.cnt').innerText();
+  await p.locator('.tile', { hasText: 'SAML SSO' }).locator('select').selectOption('merged_prod'); await p.waitForTimeout(500);
+  const after = await p.locator('.colh', { hasText: 'On prod' }).locator('.cnt').innerText();
+  ok(Number(after) === Number(before) + 1, 'feature moved to On prod', `${before} -> ${after}`);
+  await p.goto(U + '#people'); await p.waitForTimeout(500);
+  ok(!(await p.locator('.ptbl .pr', { hasText: 'Dev Menon' }).innerText()).includes('SAML SSO'), 'People: shipped feature leaves Building', '');
+  await p.goto(U + '#overview'); await p.waitForTimeout(500);
+  ok((await p.locator('.card', { hasText: 'Delivery' }).innerText()).includes(`${after}\n`), 'Overview delivery shows new On prod count', '');
+
+  // Delete a client: gone from every page.
+  await p.goto(U + '#list'); await p.waitForTimeout(500); await row('Vista Motors').locator('.lr-name').click(); await p.waitForTimeout(400);
+  await p.click('.drawer.on button:has-text("Delete")'); await p.waitForTimeout(300);
+  const confirm = p.locator('.drawer.on .confirm button', { hasText: /yes, delete/i }); if (await confirm.count()) await confirm.first().click(); await p.waitForTimeout(600);
+  await p.keyboard.press('Escape');
+  
+  await p.waitForTimeout(3500); // let the "deleted" toast go
+  for (const v of ['list', 'products', 'overview', 'people']) { await p.goto(U + '#' + v); await p.waitForTimeout(400); const t = await p.evaluate(() => document.querySelector('main')?.innerText ?? document.body.innerText); const i = t.indexOf('Vista Motors'); ok(i < 0, `deleted client gone from ${v}`, i >= 0 ? t.slice(Math.max(0, i - 80), i + 40).replace(/\n/g, ' | ') : ''); }
+  await check(p, 'after delete');
+
+  console.log(fails.length ? 'FAILS:\n' + fails.join('\n') : 'ALL CROSS-PAGE CHECKS PASS');
+  console.log('errors', errs); await b.close();
+})();
