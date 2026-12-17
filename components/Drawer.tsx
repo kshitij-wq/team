@@ -122,9 +122,16 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
                 <h4>Details</h4>
                 <dl className="kv">
                   <dt>Go-live</dt><dd>{shortDate(c.go_live)}</dd>
-                  <dt>Owner</dt><dd>{c.productOwner ? <span className="who-line"><Avatar name={c.productOwner.name} bare /><PersonName name={c.productOwner.name} as="span" /></span> : "—"}</dd>
+                  <dt>Implementation owner</dt><dd>{c.productOwner ? <span className="who-line"><Avatar name={c.productOwner.name} bare /><PersonName name={c.productOwner.name} as="span" /></span> : "—"}</dd>
                   <dt>CSM</dt><dd>{c.csm ? <span className="who-line"><Avatar name={c.csm.name} bare /><PersonName name={c.csm.name} as="span" /></span> : "—"}</dd>
                   <dt>Cycle month</dt><dd>{c.cycle_month || "—"}</dd>
+                  <dt>Products</dt><dd>{c.products?.length ? c.products.map((k) => PRODUCT_LABEL[k]).join(", ") : "—"}</dd>
+                  {(() => {
+                    const parent = board.clients.find((x) => x.id === c.parent_id);
+                    const kids = board.clients.filter((x) => x.parent_id === c.id).map((x) => x.name).sort();
+                    return parent ? <><dt>Part of</dt><dd>{parent.name}</dd></>
+                      : kids.length ? <><dt>Sub-clients</dt><dd>{kids.join(", ")}</dd></> : null;
+                  })()}
                   <dt>Team</dt><dd>{c.team.length ? <Avatars names={c.team.map((p) => p.name)} max={8} /> : "—"}</dd>
                   <dt>Updated</dt><dd>{relativeTime(c.updated_at)}</dd>
                 </dl>

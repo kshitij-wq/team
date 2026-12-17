@@ -23,7 +23,7 @@ function summary(b: Board): string {
   if (risk.length) parts.push(`${listNames(risk.map((c) => c.name))} ${risk.length === 1 ? "is" : "are"} at risk`);
   const lead = parts.length ? `${parts.join("; ")}. ` : "";
   const building = b.features.filter((f) => inFlightFeature(f.status)).length;
-  return `${lead}${plural(b.people.length, "person", "people")} across product and engineering, ${plural(building, "feature")} in flight.`;
+  return `${lead}${plural(b.people.length, "person", "people")} on the team, ${plural(building, "feature")} in flight.`;
 }
 
 export function Overview({ board, q, match, open, onPost, onSearch }: {

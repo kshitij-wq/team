@@ -19,16 +19,17 @@ Context for continuing this project in a new chat or account. Paste this file (o
 | Page | What it shows |
 |---|---|
 | **Overview** | Blue band: live clients, clients going live in 30 days, KPIs (Live clients, In progress, Features in flight, Blockers and risks). **Needs attention**: only clients at risk/watch, past or near go-live, in progress with no implementation owner, or moved stage in the last 7 days, each with the reason. Activity feed, Delivery summary, go-live runway. |
-| **Client list** | Every client, editable in the row: Stage, Health, Cycle month, Go-live, Implementation owner, CSM (owner/CSM shown as coloured avatar + name). Stage filter buttons. Click a client for its panel. |
-| **People** | Team buttons first: All · Product / Implementation · Engineering · Customer success · Other. Then **Members** (default) or **Daily tasks**. Members: name, title (as the team tag), Clients (logos, max 6 then "+N" with hover list; not shown for Engineering), Building (features; only for engineers). No status anywhere (everyone listed is active). Daily tasks: grouped by day then person, filters Date / Client / Name / Status, in-row status change. |
+| **Client list** | Every client, editable in the row: Products (tags; set in the client form), Stage, Health, Cycle month, Go-live, Implementation owner, CSM. Stage, health and cycle month are coloured text. Stage buttons (no "Clients" button; unplaced clients show under All) and a filter bar (Health, Implementation owner, CSM, Cycle month, Clear filters, count). **Client groups**: a group (e.g. CRED) shows an arrow that opens its sub-clients under it; any filter or search lists every match flat. Click a client for its panel. |
+| **Products** | One tab per product (Workforce planning, Performance moderation, Appraisal, Sales incentive, Offer proposal) with the same table, stage buttons and filters as the Client list, for clients that use (or will use) that product. |
+| **People** | Team buttons first: All · Product / Implementation · Engineering · Customer success · Sales & marketing · Operations · Leadership (no Other tab; role `other` still exists in the form). Then **Members** (default) or **Daily tasks**. Members: name, title (as the team tag), Clients (logos, max 6 then "+N" with hover list; not shown for Engineering), Building (features; only for engineers). No status anywhere (everyone listed is active). Daily tasks: grouped by day then person, filters Date / Client / Name / Status, in-row status change. |
 | **Features** | Board in six columns grouped from the weekly tracker's statuses: To pick up, Building, Demo, Ready for prod, On prod, On hold. Each card: client logo (name on hover), exact tracker status, "from X · date" if it moved in the last 7 days, product owner + devs, notes, "Move to" menu (drag also works). Summary counts update live. |
 | **Client panel** | Details (go-live, owner, CSM, cycle month, team), features, **Timeline**: strip with time spent in each stage, then dated events like an audit log (stage moves with from→to and "after N days in X", health, go-live, owner, CSM, notes, daily tasks, feature moves). |
 | **Post update** (header button) | Menu: **Daily standup** (paste Slack standup → preview → tasks; matches people by name/first name and clients by name/alias; skips tasks already added that day), **Weekly feature tracker** (upload CSV or paste the sheet → compares the two latest "Status - …" columns → only moved/new items → preview → apply), **Note** (free-text feed post). |
 
 ## Data model (Supabase, all in `public`)
 
-- `people` — name (unique), role (`product`, `tech`, `cs`, `sales`, `leadership`, `other`), title (shown as their tag), status (kept but unused in UI), focus.
-- `clients` — name, stage, health (`good`=Healthy, `watch`, `risk`), go_live, `product_owner_id` (= **Implementation owner**), `csm_id`, `cycle_month` (text), latest_update, website, logo_url.
+- `people` — name (unique), role (`product`, `tech`, `cs`, `sales` = Sales & marketing, `operations`, `leadership`, `other`), title (shown as their tag), status (kept but unused in UI), focus.
+- `clients` — name, stage, health (`good`=Healthy, `watch`, `risk`), go_live, `product_owner_id` (= **Implementation owner**), `csm_id`, `cycle_month` (text), latest_update, website, logo_url, `parent_id` (group, one level deep), `products` (text[] of `workforce_planning`, `performance_moderation`, `compensation` (shown as "Appraisal"), `sales_incentive`, `offer_proposal`).
 - `client_people` — extra team members on a client.
 - `features` — name, status (tracker statuses), prev_status, moved_on, client_id, product_owner_id, eta, shipped_at, latest_update. `feature_owners` = the devs.
 - `tasks` — day, person_id, client_id, text, status (`todo`, `doing`, `done`, `blocked`), source.
@@ -50,23 +51,31 @@ Context for continuing this project in a new chat or account. Paste this file (o
 6. `20261221000000_feature_product_owner.sql`
 7. `20261222000000_feature_tracker_statuses.sql`
 8. `20261223000000_client_tracker_fields.sql` — tracker stages, csm_id, cycle_month
+9. `20261224000000_people_teams.sql` — `operations` role; adds Manoj P, Shalini, Shradha Vadhone (sales), Meenal Jha (operations), Ramesh Konatham, Anurag, Anshul Mishra (leadership)
+10. `20261225000000_client_groups.sql` — `parent_id`; splits "VA Tech / New Tap / Kuvera" into three, adds Prefr, puts CreditVidya, Prefr, VA Tech, New Tap, Kuvera under CRED
+11. `20261226000000_client_products.sql` — `products`
 
 Imports (also run): `supabase/imports/2026-12-10_tracker_moves.sql` (33 features that moved or were new on the 10 Dec tracker) and `supabase/imports/2026-12-17_client_tracker.sql` (stage, CSM, SPOC, cycle month, health for 41 clients; added CreditVidya, VA Tech / New Tap / Kuvera, Ionic, Infocepts, RPG KACL, NSDL).
 
-Also run by hand in chat (not in files): people's roles and titles (below), deleting Anshul Mishra, setting all clients to `unsorted` early on, deleting early fake features.
+Also run by hand in chat (not in files): people's roles and titles (below), deleting Anshul Mishra (later added back as a leader), setting all clients to `unsorted` early on, deleting early fake features, deleting the churned clients HCC, Infocepts and GoKwik.
+
+All migrations and imports were run twice on a scratch Postgres 16 to confirm they are safe to repeat.
 
 ## Team (as stored)
 
 - **Product / Implementation (role `product`)**: Kesava Reddy — Product Analyst; Spandana J — Business Analyst; Kshitij — Associate Product Manager; Harshiv — Implementation Analyst; Simran Jha — Implementation Analyst.
 - **Engineering (role `tech`)**: Frontend — Yash Nigam, Rohit Ranjan, Aryan Jain. Backend — Aastha Mittal, Anugrah Agarwal, Ashish Singh, Murari, Prashant Kumar Singh, Prince Kumar. QA — J Prasath. Integration — Chinmaya.
 - **Customer success (role `cs`)**: Anmol, Bhavesh.
-- Not added on purpose (no longer at CompUp): Kreena, Akshat, Ramesh, Anshul Mishra.
+- **Sales & marketing (role `sales`)**: Manoj P — Director of Sales; Shalini — SDR; Shradha Vadhone — Marketing Manager.
+- **Operations (role `operations`)**: Meenal Jha.
+- **Leadership (role `leadership`)**: Ramesh Konatham, Anurag, Anshul Mishra (no titles yet).
+- Not added on purpose (no longer at CompUp): Kreena, Akshat, Ramesh (the old account; Ramesh Konatham is current). In Slack but not added: Anjali, raksha, the old "anugrah" account.
 
-Each person has a fixed colour (avatar fill + name), handed out in join order from a 14-colour palette (`lib/colors.ts`).
+Each person has a fixed colour (soft tinted avatar + coloured name), handed out in join order from a 14-colour palette (`lib/colors.ts`; every colour passes 4.5:1).
 
 ## Clients
 
-46 clients. 40 have bundled logos in `public/logos/icon/*.png` (cut from compup.io screenshots; `lib/logos.ts` maps names to files). The 6 added from the tracker show initials until logos are added.
+About 46 clients after the deletes and the CRED split. Logos are bundled in `public/logos/icon/*.png` (cut from compup.io screenshots, trimmed and squared the same way; wordmarks that don't read small are cut to their symbol: Canara HSBC, FPI, RPG Life Sciences, KEC; Spark Minda and Tata Hitachi are stacked). `lib/logos.ts` maps names to files. Clients without a logo show initials (the tracker additions, Prefr, VA Tech, New Tap, Kuvera).
 
 Name matches used when importing the client tracker (sheet → Lineup): CHL → Canara HSBC Life Insurance, MindaCorp → Spark Minda, "RPG - HML & Enterprise" → RPG, NRUCFC → CFC, Oxane → Oxane Partners, FPI → Future Pipe Industries, Go Digit → Digit, PhysicsWallah → PW, RPG - CEAT → CEAT, RPG - KEC → KEC International, RPG - LifeSciences → RPG Life Sciences, RPG - Raychem → Raychem, Redbus → redBus, VFS → VFS Global, IIFL → IIFL Finance, IIFL Home Loans → IIFL Home Loan, Light House Canton → Lighthouse Canton, Angelone → Angel One. EQT and UC were skipped on purpose. Altius, Apna, Cipla, GoKwik, MoEngage aren't in the tracker and stay in "Clients".
 
@@ -79,7 +88,9 @@ Client aliases for the standup reader live in `lib/match.ts`.
 - People page: team first, then Members/Daily tasks; no Status column/tag/field; Clients column hidden for Engineering; Building only for engineers.
 - Features: no "All / Moved this week" toggle; moves shown for the last 7 days.
 - The old Clients kanban board was removed (Client list covers it). Overview shows "Needs attention", not every client.
-- Logos: same small white rounded square for every client everywhere; client logo instead of client name in tight places, with the name on hover.
+- Logos: same white rounded square (24% corners, even inner space) for every client everywhere; client logo instead of client name in tight places, with the name on hover.
+- Type: buttons, tabs, status tags, menus and the nav use the normal font in normal case; the mono uppercase style is only for small labels.
+- Colour: stage, health and cycle month values are coloured text (no dot); product tags have one colour each.
 
 ## How the user likes to work
 
@@ -92,7 +103,9 @@ Client aliases for the standup reader live in `lib/match.ts`.
 
 - **Slack automation**: once Slack is connected to Claude, a scheduled job reads the Product and Tech channels daily and writes tasks the same way as the standup paste (`lib/standup.ts`).
 - **Weekly feature tracker**: upload each week via Post update → Weekly feature tracker.
-- Logos for the 6 new clients.
+- Logos for the clients that show initials.
+- Fill in each client's products (Products page is empty until then).
+- Titles for Meenal Jha, Ramesh Konatham, Anurag, Anshul Mishra.
 - A "Client tracker" upload in Post update (like the feature tracker) if the client sheet keeps being the source.
 - Login (Supabase Auth, e.g. Google) — change RLS policies from `anon, authenticated` to `authenticated`.
 - Product owner and devs for the 33 imported features (sheet only had Murari).
