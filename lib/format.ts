@@ -65,6 +65,12 @@ export function monthColor(text: string): string | undefined {
   return m ? MONTH_COLORS[MONTH_NAMES.indexOf(m[0])] : undefined;
 }
 
+/** Engineering designations get a colour each on the People page; other titles stay plain. */
+const DESIGNATION_COLORS: [RegExp, string][] = [
+  [/front ?end/i, "#1D4ED8"], [/back ?end/i, "#7E22CE"], [/\bqa\b|quality|test/i, "#C2410C"], [/integration/i, "#0F766E"],
+];
+export const designationColor = (title: string) => DESIGNATION_COLORS.find(([rx]) => rx.test(title))?.[1];
+
 export const HEALTH_LABEL: Record<Health, string> = { good: "Healthy", watch: "Watch", risk: "At risk" };
 
 export const ROLE_LABEL: Record<Role, string> = {

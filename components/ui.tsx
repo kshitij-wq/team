@@ -24,9 +24,9 @@ export function Avatar({ name, size, bare }: { name: string; size?: "md" | "lg";
 }
 
 /** A person's name in their colour. */
-export function PersonName({ name, as: Tag = "b", className = "" }: { name: string; as?: "b" | "span"; className?: string }) {
+export function PersonName({ name, as: Tag = "b", className = "", text }: { name: string; as?: "b" | "span"; className?: string; text?: string }) {
   const style = usePersonStyle(name);
-  return <Tag className={`${className}${style ? " pname" : ""}`.trim() || undefined} style={style}>{name}</Tag>;
+  return <Tag className={`${className}${style ? " pname" : ""}`.trim() || undefined} style={style} title={text && text !== name ? name : undefined}>{text ?? name}</Tag>;
 }
 
 /** Overlapping avatars; hovering them lists everyone, including those behind the "+N". */
@@ -137,6 +137,9 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 /** Pick a person, shown as their avatar and coloured name. The native select sits on top, so click, keyboard and screen readers work as usual. */
+/** "Kesava Reddy" → "Kesava"; keeps short first parts like "J Prasath" whole. */
+const firstName = (n: string) => { const [a] = n.split(" "); return a.length > 2 ? a : n; };
+
 export function PersonSelect({ value, people, onChange, label, empty = "No one yet" }: {
   value: string | null | undefined; people: { id: string; name: string }[]; onChange: (id: string | null) => void; label: string; empty?: string;
 }) {
@@ -144,7 +147,7 @@ export function PersonSelect({ value, people, onChange, label, empty = "No one y
   return (
     <span className="psel">
       {person
-        ? <span className="psel-v"><Avatar name={person.name} bare /><PersonName name={person.name} as="span" /></span>
+        ? <span className="psel-v"><Avatar name={person.name} bare /><PersonName name={person.name} as="span" text={firstName(person.name)} /></span>
         : <span className="psel-v muted">{empty}</span>}
       <select value={value ?? ""} aria-label={label} onChange={(e) => onChange(e.target.value || null)}>
         <option value="">{empty}</option>

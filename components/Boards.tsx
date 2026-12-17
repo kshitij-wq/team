@@ -3,6 +3,7 @@ import type React from "react";
 import type { Board, FeatureStatus, Role, TaskPatch, TaskStatus } from "@/lib/types";
 import { FEATURE_GROUPS, FEATURE_STATUSES, TASK_STATUSES, featureGroup } from "@/lib/types";
 import {
+  designationColor,
   GROUP_TONE, ROLE_LABEL, STATUS_LABEL, STATUS_TONE, TASK_STATUS_LABEL, TONE_COLOR, localDate, logoSrc, longDate, plural, shortDate, weekday,
 } from "@/lib/format";
 import { groupTasks } from "@/lib/timeline";
@@ -313,7 +314,11 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
                   <span className="nm"><Avatar name={p.name} size="md" />
                     <span><PersonName name={p.name} /></span>
                   </span>
-                  <span className="c-role"><Tag tone={0}>{p.title || ROLE_LABEL[p.role]}</Tag></span>
+                  <span className="c-role">{(() => {
+                    const t = p.title || ROLE_LABEL[p.role];
+                    const c = designationColor(t);
+                    return c ? <span className="bd tint" style={{ ["--c" as string]: c }}>{t}</span> : <Tag tone={0}>{t}</Tag>;
+                  })()}</span>
                   {showClients && (
                     <span className="c-cl lab" data-l="Clients">
                       <span className="tags">

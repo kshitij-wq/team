@@ -15,7 +15,7 @@ import type {
 } from "./types";
 
 /** Fields the client list edits in place. */
-export type ClientPatch = Partial<Pick<Client, "stage" | "health" | "go_live" | "product_owner_id" | "latest_update" | "csm_id" | "cycle_month">>;
+export type ClientPatch = Partial<Pick<Client, "stage" | "health" | "go_live" | "product_owner_id" | "latest_update" | "csm_id" | "cycle_month" | "products">>;
 
 export type Mode = "demo" | "live";
 export type LoadState = "loading" | "ready" | "error";

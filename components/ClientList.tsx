@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Board, ClientView, Health, Product, Stage } from "@/lib/types";
 import { HEALTHS, PRODUCTS, STAGES } from "@/lib/types";
 import { HEALTH_COLOR, HEALTH_LABEL, PRODUCT_COLOR, PRODUCT_LABEL, PRODUCT_SHORT, STAGE_COLOR, STAGE_LABEL, logoSrc, monthColor, plural } from "@/lib/format";
@@ -38,6 +38,58 @@ function SaveOnBlur({ value, onSave, type = "text", label, placeholder, maxLengt
   );
 }
 
+/** Tick products right in the row; each tick saves, and the client shows up on that product's tab. */
+function ProductPicker({ name, value, onChange }: { name: string; value: Product[]; onChange: (v: Product[]) => void }) {
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
+  const place = () => {
+    const r = btn.current!.getBoundingClientRect();
+    const h = 214; // five 40px rows plus padding; opens upward when there's no room below
+    const top = r.bottom + 4 + h > window.innerHeight && r.top - 4 - h > 0 ? r.top - 4 - h : r.bottom + 4;
+    return { top, left: Math.max(8, Math.min(r.left, window.innerWidth - 278)) };
+  };
+  const btn = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!at) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key !== "Escape") return;
+      if (e.type === "mousedown" && (menu.current?.contains(e.target as Node) || btn.current?.contains(e.target as Node))) return;
+      setAt(null);
+      if (e instanceof KeyboardEvent) btn.current?.focus();
+    };
+    // The table scrolls and clips, so the menu is placed on the page and follows its button when anything scrolls.
+    const follow = () => setAt(place());
+    window.addEventListener("mousedown", close); window.addEventListener("keydown", close);
+    window.addEventListener("scroll", follow, true); window.addEventListener("resize", follow);
+    return () => {
+      window.removeEventListener("mousedown", close); window.removeEventListener("keydown", close);
+      window.removeEventListener("scroll", follow, true); window.removeEventListener("resize", follow);
+    };
+  }, [!!at]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toggle = () => {
+    setAt(at ? null : place());
+  };
+  const flip = (k: Product) => onChange(value.includes(k) ? value.filter((x) => x !== k) : PRODUCTS.filter((p) => p === k || value.includes(p)));
+  return (
+    <>
+      <button ref={btn} type="button" className="cell lr-prods" aria-haspopup="true" aria-expanded={!!at} onClick={toggle}
+        aria-label={`Products for ${name}: ${value.length ? value.map((k) => PRODUCT_LABEL[k]).join(", ") : "none"}`}>
+        {value.length ? value.map((k) => <span key={k} className="tg tint" style={tint(PRODUCT_COLOR[k])}>{PRODUCT_SHORT[k]}</span>) : <span className="muted">Add</span>}
+      </button>
+      {at && (
+        <div ref={menu} className="pmenu" role="group" aria-label={`Products for ${name}`} style={{ top: at.top, left: at.left }}>
+          {PRODUCTS.map((k) => (
+            <label key={k} className="pmenu-i">
+              <input type="checkbox" checked={value.includes(k)} onChange={() => flip(k)} />
+              <i style={tint(PRODUCT_COLOR[k])} aria-hidden="true" />{PRODUCT_LABEL[k]}
+            </label>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 function Row({ c, board, save, open, kids = 0, expanded, onToggle, sub }: {
   c: ClientView; board: Board; save: Saver; open: Opener; kids?: number; expanded?: boolean; onToggle?: () => void; sub?: boolean;
 }) {
@@ -53,10 +105,9 @@ function Row({ c, board, save, open, kids = 0, expanded, onToggle, sub }: {
           <span><b title={c.name}>{c.name}</b>{kids > 0 && <small>{kids} sub-clients</small>}</span>
         </button>
       </div>
-      <button type="button" className="lab lr-prods" data-l="Products" onClick={() => open("client", c.id)}
-        title={c.products?.length ? c.products.map((k) => PRODUCT_LABEL[k]).join(", ") : "No products yet: open to add"}>
-        {c.products?.length ? c.products.map((k) => <span key={k} className="tg tint" style={tint(PRODUCT_COLOR[k])}>{PRODUCT_SHORT[k]}</span>) : <span className="muted">—</span>}
-      </button>
+      <div className="lab" data-l="Products">
+        <ProductPicker name={c.name} value={c.products ?? []} onChange={(products) => save(c.id, { products })} />
+      </div>
       <label className="lab" data-l="Stage">
         <span className="stage-sel">
           <select className="cell tint" style={tint(STAGE_COLOR[c.stage])} value={c.stage} aria-label={`Stage for ${c.name}`} onChange={(e) => save(c.id, { stage: e.target.value as Stage })}>
