@@ -12,8 +12,8 @@ export const FEATURE_STATUSES = [
 export const PRODUCTS = ["workforce_planning", "performance_moderation", "compensation", "sales_incentive", "offer_proposal"] as const;
 export type Product = (typeof PRODUCTS)[number];
 
-/** How much a client matters right now: P1 first. */
-export const PRIORITIES = ["p1", "p2", "p3"] as const;
+/** How much a client matters right now: P0 highest, then P1, P2, P3. */
+export const PRIORITIES = ["p0", "p1", "p2", "p3"] as const;
 export type Priority = (typeof PRIORITIES)[number];
 export const KINDS = ["golive", "ship", "blocker", "milestone", "update"] as const;
 export const TASK_STATUSES = ["todo", "doing", "done", "blocked"] as const;

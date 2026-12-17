@@ -319,7 +319,7 @@ a.kpi{display:block;color:var(--bandink)}
 @media (hover:hover) and (pointer:fine){.move select:hover{border-color:var(--ink)}}
 /* client list */
 .ltbl{overflow:hidden}
-.lr{display:grid;grid-template-columns:minmax(190px,1.5fr) 76px 150px 158px 112px 120px 140px minmax(130px,1fr) minmax(130px,1fr);gap:10px;align-items:center;padding:10px 20px;border-top:1px solid var(--line);min-height:66px}
+.lr{display:grid;grid-template-columns:minmax(170px,1.4fr) 70px 132px 136px 100px 92px 146px minmax(120px,1fr) minmax(120px,1fr);gap:8px;align-items:center;padding:8px 20px;border-top:1px solid var(--line);min-height:66px}
 .lr:first-child{border-top:0}
 .lr.th{min-height:44px;font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--ink3)}
 .lr-name{background:none;border:0;padding:0;margin:0;text-align:left;color:inherit;cursor:pointer;font:inherit}
@@ -332,9 +332,8 @@ select.cell{appearance:none;padding-right:28px;cursor:pointer;background:url("da
 @media (hover:hover) and (pointer:fine){.cell:hover{border-color:var(--line2)}
 .lr-name:hover b{text-decoration:underline;text-underline-offset:3px}}
 /* Products page: one product at each client, so no Priority or Products columns. */
-.byp .lr{grid-template-columns:minmax(220px,1.6fr) 158px 112px 120px 140px minmax(150px,1fr) minmax(150px,1fr)}
-@media(max-width:1380px){.ltbl{overflow-x:auto}.lr{min-width:1326px}.byp .lr{min-width:0}}
-@media(max-width:1200px){.byp .lr{min-width:1150px}}
+.byp .lr{grid-template-columns:minmax(220px,1.6fr) 150px 112px 104px 146px minmax(140px,1fr) minmax(140px,1fr)}
+@media(max-width:1300px){.ltbl{overflow-x:auto}.lr{min-width:1180px}.byp .lr{min-width:1060px}}
 @media(max-width:860px){.lr{grid-template-columns:1fr 1fr;gap:10px 12px;padding:14px 16px;min-width:0}
 .lr.th{display:none}
 .lr-first{grid-column:1/-1}
@@ -665,8 +664,11 @@ select.tint option{color:var(--ink);font-weight:400}
 @media(max-width:1000px){.nm small.ptitle.narrow{display:block}}
 .nm small.ptitle.tint{color:light-dark(var(--c),color-mix(in srgb,var(--c) 68%,#fff))}
 /* Insights (Overview): meter lists, a health split bar and go-lives by month. Bars carry colour; text stays in text inks. */
-.igrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-@media(max-width:1100px){.igrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Four across on wide screens (Go-lives ahead spans two), two across below: every row ends full. */
+.igrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.icard.wide{grid-column:span 2}
+@media(max-width:1240px){.igrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.icard.wide{grid-column:auto}}
 @media(max-width:700px){.igrid{grid-template-columns:minmax(0,1fr)}}
 .icard{padding:20px 22px 22px;display:flex;flex-direction:column;gap:16px;--ibar:light-dark(#387DFF,#5E95FF)}
 .ich h3{font-size:18px}
@@ -829,3 +831,47 @@ button.tg{background:transparent;font:inherit;cursor:pointer}
 .ro input.cell:disabled::-webkit-calendar-picker-indicator{display:none}
 .ro .lr-prods:disabled{cursor:default}
 @media(max-width:860px){.byp .lr{grid-template-columns:1fr 1fr;min-width:0}}
+
+/* ===== Polish pass ===================================================================================== */
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+h1,h2,h3,.sech p,.hero .side p{text-wrap:balance}
+p{text-wrap:pretty}
+.kpi strong,.mnum,.col-n,.cnt,.fcount,.seg em,.ship-day,.dt b,.nav i{font-variant-numeric:tabular-nums}
+
+/* Client table: values read as data, controls show up when you reach for them.
+   Filled cells carry the colour with no outline; empty ones are a quiet dash; outline + chevron on row hover or focus. */
+.ltbl .cell,.ltbl .psel{height:34px;border-radius:6px;border-color:transparent}
+.ltbl .cell:not(.tint),.ltbl .psel:not(.tint){background-color:transparent}
+.ltbl .cell.tint,.ltbl .psel.tint{border-color:transparent}
+.ltbl .lr-prods{padding:0 6px;height:34px}
+.ltbl select.cell{padding-right:22px;background-position:right 6px center}
+/* Empty cells stay blank; the format hint ("e.g. May") shows when an editor reaches for the cell. */
+.ltbl .cell::placeholder{color:transparent}
+.ltbl:not(.ro) .lr:hover .cell::placeholder,.ltbl .cell:focus::placeholder{color:var(--ink3)}
+.lr.th span{max-width:15ch}
+.ltbl .psel-v.muted,.ltbl .lr-prods .muted{color:var(--ink3)}
+.ltbl .cell:focus,.ltbl .cell:focus-visible{border-color:var(--blue);box-shadow:0 0 0 3px rgba(56,125,255,.2);outline:0}
+@media (hover:hover) and (pointer:fine){
+  .ltbl select.cell,.ltbl .psel{background-size:0}
+  .ltbl input[type=date].cell::-webkit-calendar-picker-indicator{opacity:0}
+  .ltbl:not(.ro) .lr:hover select.cell,.ltbl:not(.ro) .lr:hover .psel,.ltbl select.cell:focus,.ltbl .psel:focus-within{background-size:14px}
+  .ltbl:not(.ro) .lr:hover input[type=date].cell::-webkit-calendar-picker-indicator,.ltbl input[type=date].cell:focus::-webkit-calendar-picker-indicator{opacity:.55}
+  .ltbl:not(.ro) .lr:hover .cell:not(.tint),.ltbl:not(.ro) .lr:hover .psel:not(.tint){border-color:var(--line)}
+  .ltbl:not(.ro) .cell:hover,.ltbl:not(.ro) .psel:hover{border-color:var(--line2)}
+  .ltbl:not(.ro) .cell.tint:hover,.ltbl:not(.ro) .psel.tint:hover{border-color:light-dark(color-mix(in srgb,var(--c) 45%,transparent),color-mix(in srgb,var(--c) 60%,transparent))}
+}
+.ro .psel{background-image:none}
+.lr:not(.th){transition:background-color .15s ease}
+@media (hover:hover) and (pointer:fine){.lr:not(.th):hover{background-color:var(--sunk)}}
+.lr.th{min-height:40px;font-size:12px;letter-spacing:.02em}
+.lr-name .logo{width:34px;height:34px}
+.lr-name b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+
+/* Insight meters: name and number on one line, the bar full width under them, so bars stay readable in narrow cards. */
+.mrow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name num" "bar bar";gap:6px 12px;min-height:0;padding:7px 8px;margin:0 -8px}
+.mrow .mname{grid-area:name}.mrow .mnum{grid-area:num}.mrow .mbar{grid-area:bar;height:6px}
+
+/* Priority and other tinted tags next to Tag chips: same height and type. */
+.c-why{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.c-why .tg.tint{min-height:22px;padding:0 7px;font-size:12px;font-weight:600;border-width:1px}
+

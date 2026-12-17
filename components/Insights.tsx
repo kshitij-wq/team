@@ -36,9 +36,9 @@ function Meter({ label, n, max, clients, color, labelStyle, tip }: {
 }
 
 /** One hue per card: ranked bars within a card share it, so a bar's name, not its colour, says what it is. */
-function Card({ title, sub, hue, children }: { title: string; sub: string; hue?: string; children: ReactNode }) {
+function Card({ title, sub, hue, wide, children }: { title: string; sub: string; hue?: string; wide?: boolean; children: ReactNode }) {
   return (
-    <div className="card icard" style={hue ? ({ ["--ibar" as string]: both(hue) } as CSSProperties) : undefined}>
+    <div className={`card icard${wide ? " wide" : ""}`} style={hue ? ({ ["--ibar" as string]: both(hue) } as CSSProperties) : undefined}>
       <div className="ich"><h3>{title}</h3><p>{sub}</p></div>
       {children}
     </div>
@@ -89,7 +89,7 @@ export function Insights({ board }: { board: Board }) {
   const health = HEALTHS.map((h) => { const list = all.filter((c) => c.health === h); return { h, list, n: clientCount(list) }; });
   const prioRows = [...PRIORITIES.map((k) => ({ k: k as Priority | null, list: all.filter((c) => c.priority === k) })), { k: null, list: all.filter((c) => !c.priority) }]
     .map((x) => ({ ...x, n: clientCount(x.list) }));
-  const p1Risk = clientCount(all.filter((c) => c.priority === "p1" && c.health === "risk"));
+  const topRisk = clientCount(all.filter((c) => (c.priority === "p0" || c.priority === "p1") && c.health === "risk"));
   const productRows = PRODUCTS.map((k) => { const list = all.filter((c) => c.products?.includes(k)); return { k, list, n: clientCount(list) }; });
   const productMax = Math.max(1, ...productRows.map((r) => r.n));
   const noProduct = clientCount(all.filter((c) => !c.products?.length));
@@ -132,7 +132,7 @@ export function Insights({ board }: { board: Board }) {
           </ul>
         </Card>
 
-        <Card title="Priority" sub={p1Risk ? `${plural(p1Risk, "P1 client")} at risk` : "No P1 client is at risk"}>
+        <Card title="Priority" sub={topRisk ? `${plural(topRisk, "P0 or P1 client")} at risk` : "No P0 or P1 client is at risk"}>
           <ul className="mlist">
             {prioRows.map(({ k, list, n }) => (
               <Meter key={k ?? "none"} label={k ? PRIORITY_LABEL[k] : "Not set"} n={n} max={Math.max(1, ...prioRows.map((x) => x.n))} clients={list}
@@ -149,7 +149,7 @@ export function Insights({ board }: { board: Board }) {
           </ul>
         </Card>
 
-        <Card hue="#0F766E" title="Go-lives ahead" sub={overdue.length ? `${plural(clientCount(overdue), "client")} past the go-live date and not live` : "Clients not live yet, by go-live date: this month and the next five"}>
+        <Card wide hue="#0F766E" title="Go-lives ahead" sub={overdue.length ? `${plural(clientCount(overdue), "client")} past the go-live date and not live` : "Clients not live yet, by go-live date: this month and the next five"}>
           <ol className="cols" aria-label="Go-lives by month">
             {months.map((m) => (
               <li key={m.key} className="col-i" tabIndex={m.n ? 0 : -1}>

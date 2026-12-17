@@ -66,7 +66,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
     })
     .filter((x) => x.reasons.length)
     .sort((a, b) => Math.min(...a.reasons.map((r) => r.rank)) - Math.min(...b.reasons.map((r) => r.rank))
-      || (a.c.priority ?? "p9").localeCompare(b.c.priority ?? "p9") || a.c.name.localeCompare(b.c.name)); // P1 first
+      || (a.c.priority ?? "p9").localeCompare(b.c.priority ?? "p9") || a.c.name.localeCompare(b.c.name)); // P0 first
 
   const feed = board.activity.filter((a) => match(a.person?.name, a.text, a.client?.name, a.feature?.name)).slice(0, 40);
 

@@ -54,9 +54,9 @@ export const STAGE_COLOR: Record<Stage, string> = {
   prod_refresh: "#B45309", cycle_live: "#15803D", mid_year_cycle: "#4D7C0F", bonus_cycle: "#0F766E", cycle_closed: "#637381",
 };
 export const HEALTH_COLOR: Record<Health, string> = { good: "#15803D", watch: "#B45309", risk: "#BE123C" };
-export const PRIORITY_LABEL: Record<Priority, string> = { p1: "P1", p2: "P2", p3: "P3" };
-/** P1 red, P2 amber, P3 slate: urgency reads at a glance, and the label always says it too. */
-export const PRIORITY_COLOR: Record<Priority, string> = { p1: "#BE123C", p2: "#B45309", p3: "#475569" };
+export const PRIORITY_LABEL: Record<Priority, string> = { p0: "P0", p1: "P1", p2: "P2", p3: "P3" };
+/** P0 red, P1 orange, P2 ochre, P3 slate: hotter means more urgent, and the label always says it too. */
+export const PRIORITY_COLOR: Record<Priority, string> = { p0: "#BE123C", p1: "#C2410C", p2: "#A16207", p3: "#475569" };
 export const PRODUCT_COLOR: Record<Product, string> = {
   workforce_planning: "#1D4ED8", performance_moderation: "#7E22CE", compensation: "#15803D",
   sales_incentive: "#C2410C", offer_proposal: "#BE185D",

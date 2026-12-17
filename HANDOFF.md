@@ -57,7 +57,7 @@ Context for continuing this project in a new chat or account. Paste this file (o
 12. `20261227000000_mid_year_cycle.sql` — Mid-year cycle stage (counts as live: stage check, feed label, daily live count)
 13. `20261228000000_count_groups_once.sql` — daily numbers count a client group once (matches the page)
 14. `20261229000000_editors_login.sql` — sign-in for editing: `editors` table (owner / editor emails), `is_editor()`, every table read by all, written only by editors
-15. `20261230000000_client_priority.sql` — `clients.priority` (p1 / p2 / p3 / null)
+15. `20261230000000_client_priority.sql` — `clients.priority` (p0 / p1 / p2 / p3 / null)
 16. `20261231000000_product_tracks.sql` — per-product tracking per client (run after 14)
 
 Imports (also run): `supabase/imports/2026-12-10_tracker_moves.sql` (33 features that moved or were new on the 10 Dec tracker) and `supabase/imports/2026-12-17_client_tracker.sql` (stage, CSM, SPOC, cycle month, health for 41 clients; added CreditVidya, VA Tech / New Tap / Kuvera, Ionic, Infocepts, RPG KACL, NSDL).
@@ -87,6 +87,8 @@ Name matches used when importing the client tracker (sheet → Lineup): CHL → 
 Client aliases for the standup reader live in `lib/match.ts`.
 
 ## Design decisions the user made
+
+- **Launch polish (Option A chosen over a "fresh look" Option B, Dec 17):** keep the current look (Plus Jakarta Sans + IBM Plex Mono, blue header, editorial headings) with a polish pass at the end of `globals.css`: client table cells are quiet (coloured fill, no outline; empty cells plain; outline, chevron and date icon appear on row hover or focus), table fits 1440px without scrolling, row hover tint; Insights in 4 columns (Go-lives ahead spans 2; 2 columns under 1240px) with meters as name + number over a full-width bar; tabular numbers; balanced headings.
 
 - Look: editorial style (big bold headings with a full stop, mono uppercase labels in brackets). Header and Overview band colour **#3461A2**; header logo is the **white** CompUp tile; browser tab icon is the **dark** tile (`app/icon.png`). Primary buttons blue; Update button white on the blue header.
 - Wording: "Implementation owner" (not product owner); "Customer success" (not client success); team button "Product / Implementation", but each person shows their own title; Health "Healthy / Watch / At risk".
@@ -126,7 +128,7 @@ Client aliases for the standup reader live in `lib/match.ts`.
 
 ## Priority and per-product tracking
 
-- **Priority** P1 (red) / P2 (amber) / P3 (slate) / not set: Client list column + filter, client form and panel, Insights "Priority" card (sub-line: P1 clients at risk), Needs attention sorts P1 first and shows the tag.
+- **Priority** P0 (red, highest) / P1 (orange) / P2 (ochre) / P3 (slate) / not set: Client list column + filter, client form and panel, Insights "Priority" card (sub-line: P0 or P1 clients at risk), Needs attention sorts P0 first and shows the tag.
 - **Products page**: each row is one product at one client with its **own** Stage, Health, Cycle month, Go-live, Implementation owner, CSM (table `product_tracks`, key client_id + product). No Priority or Products columns there. A product with no row yet shows its client's values; the first edit on the Products page saves a full row, after which it is independent of the client. Client list edits never touch product rows.
 - Client list Products cell is one line: first product + "+N"; hover or open it for all.
 
