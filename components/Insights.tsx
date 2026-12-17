@@ -84,7 +84,6 @@ const MONTH = new Intl.DateTimeFormat("en", { month: "short" });
 /** The Overview's charts: where clients stand, how healthy they are, what they use, when they go live and who carries them. */
 export function Insights({ board }: { board: Board }) {
   const all = board.clients;
-  const active = all.filter((c) => c.stage !== "cycle_closed");
   const stageRows = STAGES.map((s) => ({ s, list: all.filter((c) => c.stage === s) })).filter((r) => r.list.length || r.s !== "unsorted");
   const stageMax = Math.max(1, ...stageRows.map((r) => r.list.length));
   const health = HEALTHS.map((h) => ({ h, list: all.filter((c) => c.health === h) }));
@@ -150,12 +149,12 @@ export function Insights({ board }: { board: Board }) {
           </ol>
         </Card>
 
-        <Card title="Implementation owners" sub={`Active clients each one owns (${plural(active.length, "client")}, closed cycles left out)`}>
-          <Load clients={active} pick={(c) => c.productOwner} empty="No owner yet" />
+        <Card title="Implementation owners" sub="Clients each one owns">
+          <Load clients={all} pick={(c) => c.productOwner} empty="No owner yet" />
         </Card>
 
-        <Card title="CSMs" sub="Active clients each CSM looks after">
-          <Load clients={active} pick={(c) => c.csm} empty="No CSM yet" />
+        <Card title="CSMs" sub="Clients each CSM looks after">
+          <Load clients={all} pick={(c) => c.csm} empty="No CSM yet" />
         </Card>
       </div>
     </section>

@@ -72,7 +72,7 @@ export default function Radar() {
     document.body.style.overflow = panel ? "hidden" : "";
   }, [panel]);
 
-  const colors = useMemo(() => personColors(board?.people ?? []), [board?.people]);
+  const colors = useMemo(() => personColors(board?.people ?? [], board?.clients), [board?.people, board?.clients]);
 
   const term = q.trim().toLowerCase();
   const match = useCallback(

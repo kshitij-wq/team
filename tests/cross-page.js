@@ -57,7 +57,7 @@ async function check(p, label) {
   const SHORT = { 'Workforce planning': 'Workforce', 'Performance moderation': 'Moderation', 'Appraisal': 'Appraisal', 'Sales incentive': 'Incentive', 'Offer proposal': 'Offer' };
   const pr = await meters('Product adoption');
   for (const [s, n] of Object.entries(pr)) ok(n === C.filter(c => c.products.includes(SHORT[s])).length, tag(`Insights product ${s}`), `${n} vs ${C.filter(c => c.products.includes(SHORT[s])).length}`);
-  const active = C.filter(c => c.stage !== 'Cycle closed');
+  const active = C; // owner and CSM cards count every client, closed cycles included
   const own = await meters('Implementation owners');
   for (const [s, n] of Object.entries(own)) { if (/other|No owner/.test(s)) continue; ok(n === active.filter(c => c.owner === s).length, tag(`Insights owner ${s}`), `${n} vs ${active.filter(c => c.owner === s).length}`); }
   if (own['No owner yet'] !== undefined) ok(own['No owner yet'] === active.filter(c => c.owner === 'No one yet').length, tag('Insights no owner'), '');

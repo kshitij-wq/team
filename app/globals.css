@@ -799,3 +799,19 @@ button.tg{background:transparent;font:inherit;cursor:pointer}
 .cell.tint,.psel.tint,.in.tint{background-color:light-dark(color-mix(in srgb,var(--c) 10%,var(--card)),color-mix(in srgb,var(--c) 16%,var(--card)));border-color:light-dark(color-mix(in srgb,var(--c) 35%,transparent),color-mix(in srgb,var(--c) 45%,transparent));color:light-dark(color-mix(in srgb,var(--c) 90%,#000),color-mix(in srgb,var(--c) 64%,#fff))}
 .psel.tint .pname{color:inherit}
 @media (hover:hover) and (pointer:fine){.cell.tint:hover,.psel.tint:hover{border-color:light-dark(color-mix(in srgb,var(--c) 60%,transparent),color-mix(in srgb,var(--c) 70%,transparent))}}
+/* Features → Shipped: everything on prod, a card per month, a row per feature. On prod on the board keeps 14 days. */
+.ship{display:flex;flex-direction:column;gap:16px}
+.ship-mo{padding:6px 0}
+.ship-mo h3{display:flex;align-items:baseline;gap:10px;padding:14px 22px 10px;font-size:18px}
+.ship-mo h3 em{font-style:normal;font-family:var(--mono);font-size:13px;font-weight:400;color:var(--ink3)}
+.ship-row{display:grid;grid-template-columns:auto minmax(0,1.6fr) minmax(0,1fr) 110px;align-items:center;gap:14px;width:100%;padding:12px 22px;border:0;border-top:1px solid var(--line);background:none;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.ship-row .logo{width:36px;height:36px}
+.ship-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ship-main b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ship-main small{font-size:13px;color:var(--ink3)}
+.ship-who{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+.ship-day{text-align:right;font-family:var(--mono);font-size:13px;color:var(--ink2)}
+@media (hover:hover) and (pointer:fine){.ship-row:hover{background:var(--t1)}.ship-row:hover .ship-main b{text-decoration:underline;text-underline-offset:3px}}
+@media(max-width:700px){.ship-row{grid-template-columns:auto minmax(0,1fr) auto;padding:12px 16px}.ship-who{grid-column:2/-1}.ship-day{grid-column:3;grid-row:1}}
+.ship-more{display:block;width:100%;margin-top:10px;padding:10px;border:1px dashed var(--line2);border-radius:6px;background:none;color:light-dark(var(--blue-dark),#8DB4FF);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+@media (hover:hover) and (pointer:fine){.ship-more:hover{border-color:currentColor}}
