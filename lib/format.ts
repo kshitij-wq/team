@@ -134,7 +134,7 @@ export const STATUS_TONE: Record<FeatureStatus, Tone> = {
 /** Board column colours, by group key. */
 export const GROUP_TONE: Record<string, Tone> = { pick: 0, build: 1, demo: 2, ready: 3, prod: 4, hold: 6 };
 
-export const HEALTH_TONE: Record<Health, Tone> = { good: 0, watch: 6, risk: 5 };
+export const HEALTH_TONE: Record<Health, Tone> = { good: 4, watch: 6, risk: 5 };
 
 export const TASK_STATUS_TONE: Record<TaskStatus, Tone> = { todo: 0, doing: 1, done: 4, blocked: 5 };
 
@@ -172,7 +172,10 @@ export function daysFromToday(s: string | null | undefined): number | null {
 
 export function shortDate(s: string | null | undefined): string {
   const t = parseDate(s);
-  return t == null ? "—" : new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (t == null) return "—";
+  const d = new Date(t);
+  // The year only when it isn't this year: "Dec 16", "Jan 12, 2027".
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
 }
 
 export function relativeTime(s: string | null | undefined, now = Date.now()): string {

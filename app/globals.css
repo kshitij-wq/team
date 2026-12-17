@@ -93,7 +93,7 @@ main{padding:0 0 96px}
 .kpi svg.sp{position:absolute;right:24px;top:22px;width:76px;height:26px;overflow:visible;color:var(--bandink)}
 @media(max-width:600px){.kpi{padding:16px 14px 20px}
 .kpi svg.sp{display:none}}
-.sec{padding-top:clamp(64px,8vw,120px)}
+.sec{padding-top:clamp(48px,5.5vw,84px)}
 .sech{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr);gap:20px 48px;align-items:end;margin-bottom:32px}
 .sech p{color:var(--ink2);font-size:18px;line-height:1.45;max-width:46ch}
 .sech .acts{display:flex;gap:12px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
@@ -160,10 +160,10 @@ main{padding:0 0 96px}
 .stackbar{display:flex;height:14px;gap:3px;margin:2px 0 26px}
 .stackbar i{display:block;height:100%;background:var(--c,var(--ink3));border-radius:1px}
 .stackbar i.g{background:var(--line2)}
-.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:18px 12px}
+.legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 12px}
 .legend div{display:grid;gap:6px}
 .legend div b{font-family:var(--display);font-weight:800;font-size:44px;line-height:.95;letter-spacing:-.05em}
-.legend div span{display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--ink2)}
+.legend div span{display:flex;align-items:center;gap:7px;font-size:14px;white-space:nowrap;color:var(--ink2)}
 .legend i{display:inline-block;width:8px;height:8px;background:var(--c,var(--ink3))}
 .legend i.g{background:var(--line2)}
 .next{margin-top:30px;border-top:1px solid var(--line2);padding-top:16px;display:grid}
@@ -201,8 +201,8 @@ main{padding:0 0 96px}
 .tile .t{gap:10px;flex-wrap:wrap}
 .tile .t b{flex:1 1 80px;font-size:15px}
 .tile p{font-size:14px;-webkit-line-clamp:2}
-.move{padding-top:10px}
-.move>span{display:none}
+.move{padding-top:10px;flex-direction:column;align-items:stretch;gap:6px}
+.move>span{display:block;text-align:left}
 .move select{flex:1 1 auto;width:100%}
 .empty{padding:16px 12px}}
 @container (max-width:184px){.colh h3{font-size:16px}}
@@ -792,3 +792,5 @@ button.tg{background:transparent;font:inherit;cursor:pointer}
 .gl2-key i.cyc{width:22px;height:10px;border-radius:3px;box-shadow:none;border:1.5px dashed var(--ink3)}
 .gl2-day b.mo{font-size:14px}
 .gl2-more{font-weight:500;color:var(--ink3)}
+/* UI pass: long cell values end in "…" instead of being cut mid-word. */
+.cell{text-overflow:ellipsis}
