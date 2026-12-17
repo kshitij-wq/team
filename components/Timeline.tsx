@@ -3,14 +3,12 @@ import { STAGE_LABEL, STAGE_TONE, TONE_COLOR, longDate, span } from "@/lib/forma
 import type { RadarActions } from "@/lib/store";
 import { stageStops, timelineEvents, type EventGroup } from "@/lib/timeline";
 import type { Board, ClientHistory, ClientView } from "@/lib/types";
-import { PersonName, Tag } from "./ui";
+import { PersonName } from "./ui";
 
-const FILTERS: [EventGroup | "all", string][] = [["all", "All"], ["stage", "Stage changes"], ["work", "Tasks & updates"]];
+const FILTERS: [EventGroup | "all", string][] = [["all", "All"], ["stage", "Stage changes"], ["work", "Updates"]];
 
 /** A client's path through the stages, then everything that happened to it, newest first. */
-export function ClientTimeline({ client, board, actions, onOpenTask }: {
-  client: ClientView; board: Board; actions: RadarActions; onOpenTask: (id: string) => void;
-}) {
+export function ClientTimeline({ client, board, actions }: { client: ClientView; board: Board; actions: RadarActions }) {
   const [history, setHistory] = useState<ClientHistory | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<EventGroup | "all">("all");
@@ -62,7 +60,7 @@ export function ClientTimeline({ client, board, actions, onOpenTask }: {
       </div>
 
       {visible.length === 0 ? (
-        <div className="empty">{filter === "all" ? "Nothing recorded yet. Moves, changes and daily tasks show here." : "Nothing of this kind yet."}</div>
+        <div className="empty">{filter === "all" ? "Nothing recorded yet. Moves, changes and updates show here." : "Nothing of this kind yet."}</div>
       ) : (
         <ol className="tl">
           {visible.map((e, i) => {
@@ -84,11 +82,7 @@ export function ClientTimeline({ client, board, actions, onOpenTask }: {
                       <b>{e.change.to}</b>
                     </p>
                   )}
-                  {e.quote && (
-                    e.taskId
-                      ? <button type="button" className="qt" onClick={() => onOpenTask(e.taskId as string)}>{e.quote}{e.status && <Tag tone={e.status.tone}>{e.status.label}</Tag>}</button>
-                      : <p className="qt">“{e.quote}”</p>
-                  )}
+                  {e.quote && <p className="qt">“{e.quote}”</p>}
                   <p className="src">{e.source}{e.note ? ` · ${e.note}` : ""}</p>
                 </div>
               </li>

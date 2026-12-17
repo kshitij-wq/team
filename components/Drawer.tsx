@@ -1,19 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import type { Board, FeatureStatus, Health, Kind, PersonStatus, Product, Role, Stage, TaskStatus } from "@/lib/types";
-import { FEATURE_STATUSES, HEALTHS, KINDS, PRODUCTS, STAGES, TASK_STATUSES } from "@/lib/types";
+import type { Board, FeatureStatus, Health, Kind, PersonStatus, Product, Role, Stage } from "@/lib/types";
+import { FEATURE_STATUSES, HEALTHS, KINDS, PRODUCTS, STAGES } from "@/lib/types";
 import {
-  PRODUCT_LABEL,
-  HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, ROLE_LABEL, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, TASK_STATUS_LABEL, TASK_STATUS_TONE,
-  localDate, logoSrc, longDate, relativeTime, shortDate,
+  PRODUCT_LABEL, HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, ROLE_LABEL, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, localDate, logoSrc, relativeTime, shortDate,
 } from "@/lib/format";
 import { ClientTimeline } from "./Timeline";
-import { PostChooser, StandupForm, TrackerForm } from "./Imports";
+import { PostChooser, TrackerForm } from "./Imports";
 import type { RadarActions } from "@/lib/store";
 import { Avatar, Avatars, Icon, Logo, PersonName, Square, Tag } from "./ui";
 
 /** Values a new task starts with, e.g. the day and person of the list it was added from. */
 export type TaskPreset = { day?: string; person_id?: string; client_id?: string; role?: Role };
-export type Panel = { kind: "client" | "person" | "feature" | "update" | "task" | "post" | "standup" | "tracker"; id: string | null; preset?: TaskPreset };
+export type Panel = { kind: "client" | "person" | "feature" | "update" | "post" | "tracker"; id: string | null; preset?: TaskPreset };
 
 const ROLE_OPTIONS: Role[] = ["product", "tech", "cs", "sales", "operations", "leadership", "other"];
 
@@ -150,7 +148,7 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
               )}
               <div className="dsec">
                 <h4>Timeline</h4>
-                <ClientTimeline client={c} board={board} actions={actions} onOpenTask={(id) => onOpen({ kind: "task", id })} />
+                <ClientTimeline client={c} board={board} actions={actions} />
               </div>
             </>
           )}
@@ -184,10 +182,6 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
                     <button key={c.id} type="button" className="tg" onClick={() => onOpen({ kind: "client", id: c.id })}><Square /><span>{c.name}</span></button>
                   )) : <span className="muted">No clients</span>}
                 </div>
-              </div>
-              <div className="dsec">
-                <h4>Daily tasks</h4>
-                <PersonTasks board={board} personId={p.id} onOpen={onOpen} />
               </div>
               <div className="dsec">
                 <h4>Building</h4>
@@ -244,28 +238,10 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
     }
   }
 
-  if (panel?.kind === "task") {
-    const t = panel.id ? board.tasks.find((x) => x.id === panel.id) : null;
-    if (panel.id && !t) body = <p className="note">This task was removed, or is older than the days loaded on the People page.</p>;
-    else {
-      head = (
-        <div className="tt">
-          <h2>{t ? "Edit task" : "Add tasks"}</h2>
-          <p>{t ? `${t.person?.name ?? "Someone"} · ${longDate(t.day)}` : "What someone worked on, for which client and on which day."}</p>
-        </div>
-      );
-      body = <TaskForm key={t?.id ?? "new"} board={board} id={t?.id ?? null} preset={panel.preset} actions={actions} onDone={done} />;
-    }
-  }
-
   const toMenu = () => onOpen({ kind: "post", id: null });
   if (panel?.kind === "post") {
     head = <div className="tt"><h2>Post an update</h2><p>What are you adding?</p></div>;
     body = <PostChooser onPick={(kind) => onOpen({ kind, id: null })} />;
-  }
-  if (panel?.kind === "standup") {
-    head = <div className="tt"><h2>Daily standup</h2><p>Paste the standup from Slack. Every item becomes a daily task on the People page.</p></div>;
-    body = <StandupForm board={board} actions={actions} onDone={done} onBack={toMenu} />;
   }
   if (panel?.kind === "tracker") {
     head = <div className="tt"><h2>Weekly feature tracker</h2><p>Update the Features board from the Product &amp; Engineering tracker.</p></div>;
@@ -284,7 +260,7 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
   return (
     <>
       <div className={`scrim${panel ? " on" : ""}`} onClick={onClose} />
-      <div className={`drawer${panel ? " on" : ""}${panel && ["standup", "tracker"].includes(panel.kind) ? " wide" : ""}`} role="dialog" aria-modal="true" aria-label="Details" aria-hidden={!panel}>
+      <div className={`drawer${panel ? " on" : ""}${panel && panel.kind === "tracker" ? " wide" : ""}`} role="dialog" aria-modal="true" aria-label="Details" aria-hidden={!panel}>
         {panel && (
           <>
             <div className="dh">
@@ -505,79 +481,3 @@ function UpdateForm({ board, actions, onDone }: Omit<FormProps, "id">) {
   );
 }
 
-/** The last few days of one person's tasks, in their drawer. */
-function PersonTasks({ board, personId, onOpen }: { board: Board; personId: string; onOpen: (p: Panel) => void }) {
-  const tasks = board.tasks.filter((t) => t.person_id === personId).slice(0, 12);
-  return (
-    <div className="ptasks">
-      {tasks.length === 0 && <p className="muted">No tasks in the last two months.</p>}
-      {tasks.map((t, i) => (
-        <button key={t.id} type="button" className="ptask" onClick={() => onOpen({ kind: "task", id: t.id })}>
-          <small>{i === 0 || tasks[i - 1].day !== t.day ? longDate(t.day) : ""}</small>
-          <span>{t.text}{t.client && <em> · {t.client.name}</em>}</span>
-          <Tag tone={TASK_STATUS_TONE[t.status]}>{TASK_STATUS_LABEL[t.status]}</Tag>
-        </button>
-      ))}
-      <div className="row">
-        <button type="button" className="btn" onClick={() => onOpen({ kind: "task", id: null, preset: { person_id: personId } })}>Add tasks</button>
-      </div>
-    </div>
-  );
-}
-
-function TaskForm({ board, id, preset, actions, onDone }: FormProps & { preset?: TaskPreset }) {
-  const t = id ? board.tasks.find((x) => x.id === id) : null;
-  const [day, setDay] = useState(t?.day ?? preset?.day ?? localDate(0));
-  const [person, setPerson] = useState(t?.person_id ?? preset?.person_id ?? "");
-  const [client, setClient] = useState(t?.client_id ?? preset?.client_id ?? "");
-  const [status, setStatus] = useState<TaskStatus>(t?.status ?? "doing");
-  const [text, setText] = useState(t?.text ?? "");
-  const { busy, err, run } = useSubmit(onDone);
-  const lines = text.split("\n").map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").trim()).filter(Boolean);
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!person || !lines.length) return;
-    run(() => actions.saveTasks({ id: id ?? undefined, day, person_id: person, client_id: client || null, status, texts: id ? [lines.join(" ")] : lines }),
-      id ? "Task saved" : lines.length === 1 ? "Task added" : `${lines.length} tasks added`);
-  };
-
-  return (
-    <form className="form" onSubmit={submit}>
-      <div className="g">
-        <Field label="Day" id="t-day"><input className="in" id="t-day" type="date" required value={day} onChange={(e) => setDay(e.target.value)} /></Field>
-        <Field label="Who" id="t-who">
-          <select className="in" id="t-who" required value={person} onChange={(e) => setPerson(e.target.value)}>
-            <option value="">Choose a person</option>
-            {board.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-        </Field>
-      </div>
-      <div className="g">
-        <Field label="Client" id="t-client">
-          <select className="in" id="t-client" value={client} onChange={(e) => setClient(e.target.value)}>
-            <option value="">No client</option>
-            {board.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </Field>
-        <Field label="Status" id="t-status">
-          <select className="in" id="t-status" value={status} onChange={(e) => setStatus(e.target.value as TaskStatus)}>
-            {TASK_STATUSES.map((s) => <option key={s} value={s}>{TASK_STATUS_LABEL[s]}</option>)}
-          </select>
-        </Field>
-      </div>
-      {id ? (
-        <Field label="Task" id="t-text"><input className="in" id="t-text" required maxLength={280} value={text} onChange={(e) => setText(e.target.value)} /></Field>
-      ) : (
-        <Field label="Tasks, one per line" id="t-text">
-          <textarea className="in" id="t-text" required style={{ height: 140 }} value={text} onChange={(e) => setText(e.target.value)}
-            placeholder={"LatentView bands update\nFixing FPI bands"} />
-        </Field>
-      )}
-      {!id && lines.length > 1 && <p className="note">Adds {lines.length} tasks for the same person, client and day.</p>}
-      {lines.some((l) => l.length > 280) && <p className="formerr">Each task can be up to 280 characters.</p>}
-      <Actions busy={busy} err={err} isNew={!id} saveLabel={id ? "Save task" : lines.length > 1 ? `Add ${lines.length} tasks` : "Add task"} what="task"
-        onDelete={id ? () => run(() => actions.deleteTask(id), "Task deleted") : undefined} />
-    </form>
-  );
-}

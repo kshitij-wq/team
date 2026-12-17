@@ -1,7 +1,8 @@
-import { HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, KIND_TONE, STAGE_LABEL, STAGE_TONE, TASK_STATUS_LABEL, TASK_STATUS_TONE,
-  clockTime, dayOf, longDate, parseDate, span, type Tone } from "./format";
+import {
+  HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, KIND_TONE, STAGE_LABEL, STAGE_TONE, clockTime, dayOf, longDate, parseDate, span, type Tone,
+} from "./format";
 import { HEALTHS, STAGES } from "./types";
-import type { Activity, ClientHistory, Health, Person, Stage, Task, TaskStatus } from "./types";
+import type { Activity, ClientHistory, Health, Person, Stage, Task } from "./types";
 
 export type EventGroup = "stage" | "work" | "other";
 
@@ -125,9 +126,6 @@ export function timelineEvents(
   });
   const oldStage = new Map(moves.map((m) => [m.a.id, m.c.old]));
 
-  // Standup posts that were copied into daily tasks show once, as the task.
-  const taskKeys = new Set(history.tasks.map((t) => `${t.person_id}|${t.text}`));
-
   for (const a of history.activity) {
     const at = parseDate(a.at) ?? 0;
     const base = { id: a.id, at, day: dayOf(at), time: clockTime(at) };
@@ -167,7 +165,6 @@ export function timelineEvents(
       });
     } else if (a.source !== "system") {
       const p = a.person_id ? person.get(a.person_id) : null;
-      if (p && a.kind === "update" && taskKeys.has(`${p.id}|${a.text}`)) continue;
       out.push({
         ...base, group: "work", tone: KIND_TONE[a.kind] || 1, badge: KIND_LABEL[a.kind],
         who: p?.name, title: p ? "posted an update" : "Update posted", quote: a.text, source: "Update",
@@ -175,18 +172,6 @@ export function timelineEvents(
     } else {
       out.push({ ...base, group: a.feature_id ? "work" : "other", tone: a.feature_id ? 2 : 0, badge: a.feature_id ? "Feature" : "Update", title: a.text, source: a.feature_id ? "Features board" : "System" });
     }
-  }
-
-  for (const t of history.tasks) {
-    const created = parseDate(t.created_at);
-    const sameDay = created != null && dayOf(created) === t.day;
-    const at = sameDay ? (created as number) : (parseDate(t.day) ?? 0) + 12 * 3_600_000;
-    const st = t.status as TaskStatus;
-    out.push({
-      id: `task-${t.id}`, taskId: t.id, at, day: t.day, time: sameDay ? clockTime(created) : "",
-      group: "work", tone: 1, badge: "Daily task", who: person.get(t.person_id)?.name ?? "Someone", title: "worked on",
-      quote: t.text, status: { label: TASK_STATUS_LABEL[st], tone: TASK_STATUS_TONE[st] }, source: "Daily tasks",
-    });
   }
 
   return out.sort((x, y) => y.at - x.at);
