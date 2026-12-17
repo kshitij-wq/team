@@ -85,7 +85,7 @@ Client aliases for the standup reader live in `lib/match.ts`.
 
 - Look: editorial style (big bold headings with a full stop, mono uppercase labels in brackets). Header and Overview band colour **#3461A2**; header logo is the **white** CompUp tile; browser tab icon is the **dark** tile (`app/icon.png`). Primary buttons blue; Post update button white on the blue header.
 - Wording: "Implementation owner" (not product owner); "Customer success" (not client success); team button "Product / Implementation", but each person shows their own title; Health "Healthy / Watch / At risk".
-- People page: team first, then Members/Daily tasks; no Status column/tag/field; Clients column hidden for Engineering; Building only for engineers.
+- People page: team buttons, then the members list (no Daily tasks); no Status column/tag/field; Clients column hidden for Engineering; Building only for engineers.
 - Features: no "All / Moved this week" toggle; moves shown for the last 7 days.
 - The old Clients kanban board was removed (Client list covers it). Overview shows "Needs attention", not every client.
 - Logos: same white rounded square (24% corners, even inner space) for every client everywhere; client logo instead of client name in tight places, with the name on hover.
@@ -113,7 +113,7 @@ Client aliases for the standup reader live in `lib/match.ts`.
 ## Code map
 
 - `components/Radar.tsx` — app shell, header, menu, routing by `#hash`, toasts.
-- `components/Overview.tsx`, `ClientList.tsx`, `Boards.tsx` (People, Features), `Drawer.tsx` (all side panels and forms), `Timeline.tsx` (client timeline), `Imports.tsx` (Post update menu, standup + tracker previews), `ui.tsx` (Avatar, Logo, ClientMark(s), PersonName, PersonSelect, Tag…).
+- `components/Overview.tsx`, `ClientList.tsx`, `Boards.tsx` (People, Features), `Drawer.tsx` (all side panels and forms), `Timeline.tsx` (client timeline), `Imports.tsx` (Post update menu, tracker preview), `ui.tsx` (Avatar, Logo, ClientMark(s), PersonName, PersonSelect, Tag…).
 - `lib/store.ts` — loading from Supabase, realtime, every save action (and the demo-mode equivalents). `lib/derive.ts` joins tables for the screens. `lib/timeline.ts`, `lib/standup.ts`, `lib/tracker.ts`, `lib/match.ts` are the pure logic. `lib/format.ts` has labels, tones and dates.
 
 ## Daily tasks are hidden
