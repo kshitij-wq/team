@@ -6,7 +6,6 @@ const LOGOS = new Set([
   "acko",
   "altius",
   "angel-one",
-  "apna",
   "canara-hsbc-life-insurance",
   "ceat",
   "cfc",

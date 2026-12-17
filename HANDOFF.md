@@ -57,7 +57,7 @@ Context for continuing this project in a new chat or account. Paste this file (o
 
 Imports (also run): `supabase/imports/2026-12-10_tracker_moves.sql` (33 features that moved or were new on the 10 Dec tracker) and `supabase/imports/2026-12-17_client_tracker.sql` (stage, CSM, SPOC, cycle month, health for 41 clients; added CreditVidya, VA Tech / New Tap / Kuvera, Ionic, Infocepts, RPG KACL, NSDL).
 
-Also run by hand in chat (not in files): people's roles and titles (below), deleting Anshul Mishra (later added back as a leader), setting all clients to `unsorted` early on, deleting early fake features, deleting the churned clients HCC, Infocepts and GoKwik. Groups set by hand: RPG (itself = HML & Enterprise) over CEAT, KEC International, RPG Life Sciences, Raychem, RPG KACL; Angel One over Ionic. CreditVidya merged into Prefr (`supabase/imports/2026-12-18_prefr_merge.sql`: one row named Prefr, with CreditVidya's stage, owners and history).
+Also run by hand in chat (not in files): people's roles and titles (below), deleting Anshul Mishra (later added back as a leader), setting all clients to `unsorted` early on, deleting early fake features, deleting the churned clients HCC, Infocepts and GoKwik, and Apna (not a client). Groups set by hand: RPG (itself = HML & Enterprise) over CEAT, KEC International, RPG Life Sciences, Raychem, RPG KACL; Angel One over Ionic. CreditVidya merged into Prefr (`supabase/imports/2026-12-18_prefr_merge.sql`: one row named Prefr, with CreditVidya's stage, owners and history).
 
 All migrations and imports were run twice on a scratch Postgres 16 to confirm they are safe to repeat.
 
@@ -75,7 +75,7 @@ Each person has a fixed colour (soft tinted avatar + coloured name), handed out 
 
 ## Clients
 
-About 46 clients after the deletes and the CRED split. Logos are bundled in `public/logos/icon/*.png` (cut from compup.io screenshots, trimmed and squared the same way; wordmarks that don't read small are cut to their symbol: Canara HSBC, FPI, RPG Life Sciences, KEC; Spark Minda and Tata Hitachi are stacked). `lib/logos.ts` maps names to files. Clients without a logo show initials (the tracker additions, Prefr, VA Tech, New Tap, Kuvera).
+About 45 clients after the deletes (HCC, Infocepts, GoKwik, Apna removed) and the CRED split. Logos are bundled in `public/logos/icon/*.png` (cut from compup.io screenshots, trimmed and squared the same way; wordmarks that don't read small are cut to their symbol: Canara HSBC, FPI, RPG Life Sciences, KEC; Spark Minda and Tata Hitachi are stacked). `lib/logos.ts` maps names to files. Clients without a logo show initials (the tracker additions, Prefr, VA Tech, New Tap, Kuvera).
 
 Name matches used when importing the client tracker (sheet → Lineup): CHL → Canara HSBC Life Insurance, MindaCorp → Spark Minda, "RPG - HML & Enterprise" → RPG, NRUCFC → CFC, Oxane → Oxane Partners, FPI → Future Pipe Industries, Go Digit → Digit, PhysicsWallah → PW, RPG - CEAT → CEAT, RPG - KEC → KEC International, RPG - LifeSciences → RPG Life Sciences, RPG - Raychem → Raychem, Redbus → redBus, VFS → VFS Global, IIFL → IIFL Finance, IIFL Home Loans → IIFL Home Loan, Light House Canton → Lighthouse Canton, Angelone → Angel One. EQT and UC were skipped on purpose. Altius, Apna, Cipla, GoKwik, MoEngage aren't in the tracker and stay in "Clients".
 
