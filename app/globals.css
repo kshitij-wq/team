@@ -698,7 +698,7 @@ select.tint option{color:var(--ink);font-weight:400}
 @media (hover:hover) and (pointer:fine){.pick.cpick:hover:not([aria-pressed=true]){border-color:light-dark(var(--c),color-mix(in srgb,var(--c) 68%,#fff));color:light-dark(var(--c),color-mix(in srgb,var(--c) 68%,#fff))}}
 .in.tint{font-weight:600}
 /* Go-lives (Overview): a row per live client on a Jan-Dec track; marks on each cycle month, the dashed line is today. */
-.gl2{padding-top:8px}
+.gl2{padding-top:8px;max-height:calc(54px * 10 + 8px);overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior-y:auto}
 .gl2-row,.gl2-ticks{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;padding:0 24px}
 .gl2-who{display:flex;align-items:center;gap:10px;min-width:0;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
 .gl2-who .logo{width:32px;height:32px;font-size:12px}
@@ -713,7 +713,7 @@ select.tint option{color:var(--ink);font-weight:400}
 .gl2-mk i{width:12px;height:12px;border-radius:3px;background:var(--cc);box-shadow:0 0 0 3px var(--card)}
 .gl2-mk em{font-style:normal;font-size:12px;font-weight:600;white-space:nowrap;padding:2px 8px;border-radius:999px;color:var(--cc);background:light-dark(color-mix(in srgb,var(--c) 10%,var(--card)),color-mix(in srgb,var(--c) 16%,var(--card)));border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
 .gl2-none{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:2;padding:0 6px;background:var(--card);font-size:13px;color:var(--ink3)}
-.gl2-ticks{padding-top:10px;padding-bottom:16px;border-top:1px solid var(--line)}
+.gl2-ticks{padding-top:10px;padding-bottom:16px;border-top:1px solid var(--line);overflow:hidden;scrollbar-gutter:stable}
 .gl2-ticks div{position:relative;height:20px}
 .gl2-ticks div span{position:absolute;transform:translateX(-50%);font-size:13px;font-weight:600;color:light-dark(var(--c),color-mix(in srgb,var(--c) 68%,#fff))}
 .gl2-ticks div span.now{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
@@ -791,3 +791,4 @@ button.tg{background:transparent;font:inherit;cursor:pointer}
 .gl2-band em{font-style:normal;font-size:12px;font-weight:600;color:light-dark(color-mix(in srgb,var(--c) 90%,#000),color-mix(in srgb,var(--c) 68%,#fff))}
 .gl2-key i.cyc{width:22px;height:10px;border-radius:3px;box-shadow:none;border:1.5px dashed var(--ink3)}
 .gl2-day b.mo{font-size:14px}
+.gl2-more{font-weight:500;color:var(--ink3)}

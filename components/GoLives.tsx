@@ -71,7 +71,7 @@ export function GoLives({ clients, open, q }: { clients: ClientView[]; open: Ope
               {mode === "year"
                 ? <YearChart rows={rows} year={year} today={today} open={open} />
                 : <MonthChart rows={rows} m={m} year={year} today={today} open={open} />}
-              <div className="gl2-sum">{liveN} live · {rows.length - liveN} going live in {where}</div>
+              <div className="gl2-sum">{liveN} live · {rows.length - liveN} going live in {where}{rows.length > 10 && <span className="gl2-more"> · showing 10 at a time, scroll the chart for the other {rows.length - 10}</span>}</div>
               {mode === "month" && <List rows={rows} m={m} year={year} open={open} />}
             </>
           )}
