@@ -15,16 +15,11 @@ function listNames(names: string[]): string {
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-/** One plain sentence about what matters right now, built from the data. */
+/** One plain sentence for the blue band: only the clients tagged At risk. */
 function summary(b: Board): string {
-  const soon = b.clients.filter((c) => inFlight(c) && (daysFromToday(c.go_live) ?? 99) >= 0 && (daysFromToday(c.go_live) ?? 99) <= 14);
-  const risk = b.clients.filter((c) => c.health === "risk");
-  const parts: string[] = [];
-  if (soon.length) parts.push(`${listNames(soon.map((c) => c.name))} ${soon.length === 1 ? "goes" : "go"} live in the next two weeks`);
-  if (risk.length) parts.push(`${listNames(risk.map((c) => c.name))} ${risk.length === 1 ? "is" : "are"} at risk`);
-  const lead = parts.length ? `${parts.join("; ")}. ` : "";
-  const building = b.features.filter((f) => inFlightFeature(f.status)).length;
-  return `${lead}${plural(b.people.length, "person", "people")} on the team, ${plural(building, "feature")} in flight.`;
+  const risk = b.clients.filter((c) => c.health === "risk").map((c) => c.name).sort((x, y) => x.localeCompare(y));
+  if (!risk.length) return "No client is at risk right now.";
+  return `${listNames(risk)} ${risk.length === 1 ? "is" : "are"} at risk.`;
 }
 
 export function Overview({ board, q, match, open, onPost, onSearch }: {
