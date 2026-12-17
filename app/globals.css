@@ -356,7 +356,7 @@ select.cell{appearance:none;padding-right:28px;cursor:pointer;background:url("da
 @media(max-width:1240px){.ltbl{overflow-x:auto}.lr{min-width:1120px}}
 @media(max-width:860px){.lr{grid-template-columns:1fr 1fr;gap:10px 12px;padding:14px 16px;min-width:0}
 .lr.th{display:none}
-.lr-name{grid-column:1/-1}
+.lr-first{grid-column:1/-1}
 .lr .lab::before{content:attr(data-l);display:block;font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--ink3);margin-bottom:4px}
 .cell{border-color:var(--line2);font-size:16px}}
 /* ---- CompUp palette (colours only) ---- */
@@ -644,3 +644,15 @@ button.qt:hover{border-color:var(--ink)}}
 .btn,.more{font-size:14px;font-weight:600}
 .ribbon a,.x,.move,.clr,.back,.empty{font-size:14px}
 .bd{font-size:12px;font-weight:500}
+
+/* Client groups: an arrow opens a group's sub-clients right under it. */
+.lr-first{display:flex;align-items:center;gap:6px;min-width:0}
+.lr-first .lr-name{flex:1;min-width:0}
+.lr-tog{display:grid;place-items:center;flex:none;width:28px;height:28px;margin-left:-8px;border:0;border-radius:4px;background:none;color:var(--ink2)}
+.lr-tog:hover{background:var(--t1)}
+.lr-tog .i{width:16px;height:16px;transition:transform 160ms var(--ease)}
+.lr-tog[aria-expanded=true] .i{transform:rotate(90deg)}
+.lr.sub{background:var(--sunk)}
+.lr.sub .lr-first{padding-left:34px;position:relative}
+.lr.sub .lr-first::before{content:"";position:absolute;left:12px;top:-10px;bottom:50%;width:12px;border-left:1px solid var(--line2);border-bottom:1px solid var(--line2);border-bottom-left-radius:6px}
+@media (prefers-reduced-motion:reduce){.lr-tog .i{transition:none}}

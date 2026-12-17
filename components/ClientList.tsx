@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useState, type KeyboardEvent } from "react";
 import type { Board, ClientView, Health, Stage } from "@/lib/types";
 import { HEALTHS, STAGES } from "@/lib/types";
 import { HEALTH_LABEL, STAGE_LABEL, STAGE_TONE, TONE_COLOR, logoSrc } from "@/lib/format";
@@ -34,13 +34,22 @@ function SaveOnBlur({ value, onSave, type = "text", label, placeholder, maxLengt
   );
 }
 
-function Row({ c, board, save, open }: { c: ClientView; board: Board; save: Saver; open: Opener }) {
+function Row({ c, board, save, open, kids = 0, expanded, onToggle, sub }: {
+  c: ClientView; board: Board; save: Saver; open: Opener; kids?: number; expanded?: boolean; onToggle?: () => void; sub?: boolean;
+}) {
+  const team = c.team.length ? `${c.team.length} on the team` : "No team yet";
   return (
-    <div className="lr">
-      <button type="button" className="nm lr-name" onClick={() => open("client", c.id)} title="Open details">
-        <Logo name={c.name} src={logoSrc(c)} />
-        <span><b title={c.name}>{c.name}</b><small>{c.team.length ? `${c.team.length} on the team` : "No team yet"}</small></span>
-      </button>
+    <div className={`lr${sub ? " sub" : ""}`}>
+      <div className="lr-first">
+        {kids > 0 && (
+          <button type="button" className="lr-tog" aria-expanded={!!expanded} onClick={onToggle}
+            aria-label={`${expanded ? "Hide" : "Show"} ${c.name}'s ${kids} sub-clients`}><Icon name="chev" /></button>
+        )}
+        <button type="button" className="nm lr-name" onClick={() => open("client", c.id)} title="Open details">
+          <Logo name={c.name} src={logoSrc(c)} />
+          <span><b title={c.name}>{c.name}</b><small>{kids > 0 ? `${kids} sub-clients · ${team}` : team}</small></span>
+        </button>
+      </div>
       <label className="lab" data-l="Stage">
         <span className="stage-sel" style={{ ["--c" as string]: TONE_COLOR[STAGE_TONE[c.stage]] }}>
           <select className="cell" value={c.stage} aria-label={`Stage for ${c.name}`} onChange={(e) => save(c.id, { stage: e.target.value as Stage })}>
@@ -77,14 +86,20 @@ export function ClientList({ board, q, match, open, onSearch, save }: {
   const list = board.clients
     .filter((c) => (stage === "all" || c.stage === stage) && match(c.name, c.latest_update, c.team.map((p) => p.name), STAGE_LABEL[c.stage]))
     .sort((a, b) => a.name.localeCompare(b.name));
-  const filters: (Stage | "all")[] = ["all", ...STAGES.filter((s) => board.clients.some((c) => c.stage === s))];
+  // Sub-clients sit under their group in the full list; a stage filter or search lists every match on its own.
+  const grouped = stage === "all" && !q;
+  const ids = new Set(board.clients.map((c) => c.id));
+  const kidsOf = (id: string) => list.filter((c) => c.parent_id === id);
+  const top = grouped ? list.filter((c) => !c.parent_id || !ids.has(c.parent_id)) : list;
+  const [openIds, setOpenIds] = useState<Set<string>>(new Set());
+  const toggle = (id: string) => setOpenIds((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const filters: (Stage | "all")[] = ["all", ...STAGES.filter((s) => s !== "unsorted" && board.clients.some((c) => c.stage === s))];
 
   return (
     <>
       <div className="phd">
         <div><span className="lbl">Every client</span><h2>Client list.</h2></div>
         <div>
-          <p>Change a stage, health, cycle month, date or owner right in the row. It saves as you go, for everyone.</p>
           <div className="acts">
             <label className="search">
               <Icon name="search" />
@@ -111,7 +126,16 @@ export function ClientList({ board, q, match, open, onSearch, save }: {
           <span>Client</span><span>Stage</span><span>Health</span><span>Cycle month</span><span>Go-live</span><span>Implementation owner</span><span>CSM</span>
         </div>
         {list.length === 0 && <div className="cb"><div className="empty">{q ? "No clients match your search." : "No clients in this stage."}</div></div>}
-        {list.map((c) => <Row key={c.id} c={c} board={board} save={save} open={open} />)}
+        {top.map((c) => {
+          const kids = grouped ? kidsOf(c.id) : [];
+          const on = openIds.has(c.id);
+          return (
+            <Fragment key={c.id}>
+              <Row c={c} board={board} save={save} open={open} kids={kids.length} expanded={on} onToggle={() => toggle(c.id)} />
+              {on && kids.map((k) => <Row key={k.id} c={k} board={board} save={save} open={open} sub />)}
+            </Fragment>
+          );
+        })}
       </div>
     </>
   );

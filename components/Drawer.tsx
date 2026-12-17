@@ -306,13 +306,17 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
   const [update, setUpdate] = useState(c?.latest_update ?? "");
   const [website, setWebsite] = useState(c?.website ?? "");
   const [logoUrl, setLogoUrl] = useState(c?.logo_url ?? "");
+  const [parent, setParent] = useState(c?.parent_id ?? "");
+  // One level only: a group can't sit inside another client, and a sub-client can't hold others.
+  const hasKids = !!id && board.clients.some((x) => x.parent_id === id);
+  const groups = board.clients.filter((x) => x.id !== id && !x.parent_id).sort((a, b) => a.name.localeCompare(b.name));
   const { busy, err, run } = useSubmit(onDone);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
     run(() => actions.saveClient({
-      website: website.trim(), logo_url: logoUrl.trim(), csm_id: csm || null, cycle_month: cycleMonth.trim(),
+      website: website.trim(), logo_url: logoUrl.trim(), csm_id: csm || null, cycle_month: cycleMonth.trim(), parent_id: parent || null,
       id: id ?? undefined, name: name.trim(), stage, health, go_live: goLive || null,
       product_owner_id: owner || null, latest_update: update.trim(), team_ids: team,
     }), id ? "Client saved" : "Client added");
@@ -321,6 +325,14 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
   return (
     <form className="form" onSubmit={submit}>
       <Field label="Client name" id="f-name"><input className="in" id="f-name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" /></Field>
+      {!hasKids && (
+        <Field label="Part of (group)" id="f-parent">
+          <select className="in" id="f-parent" value={parent} onChange={(e) => setParent(e.target.value)}>
+            <option value="">Not part of a group</option>
+            {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+          </select>
+        </Field>
+      )}
       <div className="g">
         <Field label="Stage" id="f-stage"><select className="in" id="f-stage" value={stage} onChange={(e) => setStage(e.target.value as Stage)}>{STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></Field>
         <Field label="Health" id="f-health"><select className="in" id="f-health" value={health} onChange={(e) => setHealth(e.target.value as Health)}>{HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}</select></Field>

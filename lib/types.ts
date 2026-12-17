@@ -66,6 +66,8 @@ export interface Client {
   csm_id?: string | null;
   /** When the client's comp cycle runs, as the tracker says it ("May & October"). */
   cycle_month?: string;
+  /** The group this client belongs to (e.g. CreditVidya under CRED). Missing until the sub-client migration runs. */
+  parent_id?: string | null;
 }
 
 export interface ClientPerson {
@@ -198,6 +200,7 @@ export interface ClientInput {
   logo_url?: string;
   csm_id?: string | null;
   cycle_month?: string;
+  parent_id?: string | null;
 }
 
 export interface PersonInput {

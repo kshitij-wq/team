@@ -99,12 +99,13 @@ export function Square() {
   return <i className="sq" />;
 }
 
-export function Icon({ name }: { name: "search" | "cal" | "plus" | "x" | "layers" }) {
+export function Icon({ name }: { name: "search" | "cal" | "plus" | "x" | "layers" | "chev" }) {
   const paths: Record<string, ReactNode> = {
     search: (<><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>),
     cal: (<><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></>),
     plus: <path d="M12 5v14M5 12h14" />,
     x: <path d="M18 6 6 18M6 6l12 12" />,
+    chev: <path d="m9 6 6 6-6 6" />,
     layers: (<><path d="m12 2 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5" /><path d="m3 17 9 5 9-5" /></>),
   };
   return (
