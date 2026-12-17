@@ -18,7 +18,7 @@ h3{font-family:var(--display);font-weight:700;font-size:22px;line-height:1.15;le
 .lbl::before{content:"[ "}
 .lbl::after{content:" ]"}
 .muted{color:var(--ink3)}
-.nav i,.cnt,.seg em,.dt,.ticks,.nx em,.kv dd,.status,.kpi strong,.legend b{font-variant-numeric:tabular-nums}
+.nav i,.cnt,.seg em,.dt,.nx em,.kv dd,.status,.kpi strong,.legend b{font-variant-numeric:tabular-nums}
 svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .wrap{max-width:1360px;margin:0 auto;padding:0 clamp(18px,2.8vw,40px)}
 /* top bar */
@@ -178,26 +178,6 @@ main{padding:0 0 96px}
 .nx small{display:block;font-size:14px;color:var(--ink3)}
 .nx em{font-style:normal;font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--ink2);white-space:nowrap}
 /* runway */
-.rwl{padding:10px 0 0}
-.rw{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:center;padding:6px 24px}
-.rw>button{display:flex;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;font-weight:600;font-size:16px;color:var(--ink);min-height:44px}
-.rw>button .logo{width:32px;height:32px;font-size:12px}
-.rw>button span:not(.logo){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.trk{position:relative;height:44px}
-.trk::before{content:"";position:absolute;left:0;right:0;top:21px;height:1px;background:var(--line2)}
-.trk .seg{position:absolute;top:20px;height:3px;background:var(--c,var(--ink))}
-.trk .mk{position:absolute;top:50%;transform:translate(-6px,-50%);display:flex;align-items:center;gap:8px;white-space:nowrap}
-.trk .mk.r{flex-direction:row-reverse;transform:translate(calc(-100% + 6px),-50%)}
-.trk .mk i{width:12px;height:12px;background:var(--c,var(--ink));box-shadow:0 0 0 3px var(--card);flex:none}
-.trk .mk em{font-style:normal;font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--ink);background:var(--card);padding:2px 6px;border:1px solid var(--line2);border-radius:3px}
-.trk .today{position:absolute;top:2px;bottom:2px;width:0;border-left:1px dashed var(--coral)}
-.ticks{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;padding:8px 24px 24px}
-.ticks div{position:relative;height:18px;font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--ink3)}
-.ticks div span{position:absolute;transform:translateX(-50%);white-space:nowrap}
-@media(max-width:700px){.rk{display:none}
-.rw,.ticks{grid-template-columns:104px minmax(0,1fr);padding-left:18px;padding-right:18px}
-.rw .logo{display:none}
-.ticks div span:nth-child(2),.ticks div span:nth-child(4){display:none}}
 /* boards */
 /* every stage column shares the width so the whole pipeline is on screen;
    only when a column would get narrower than --min does the board scroll sideways */
@@ -299,7 +279,7 @@ main{padding:0 0 96px}
 .kpi:hover{background:rgba(249,244,235,.04)}
 .tr:hover:not(.th),.pr:hover:not(.th),.ev:hover{background:var(--sunk)}
 .tile:hover{border-color:var(--ink)}
-.rw>button:hover span:not(.logo),.nx:hover b{text-decoration:underline;text-underline-offset:3px}
+.nx:hover b{text-decoration:underline;text-underline-offset:3px}
 .x button:hover{background:var(--ink);color:var(--bg)}
 .dclose:hover{background:var(--cream);color:var(--char)}
 .seg button:hover:not([aria-pressed=true]){background:var(--t1)}}
@@ -381,7 +361,6 @@ select.cell{appearance:none;padding-right:28px;cursor:pointer;background:url("da
 .band .bd.t4,.dh .bd.t4{background:#AAF27F;color:#08660D}
 .band .bd.t5,.dh .bd.t5{background:#FADEE1;color:var(--coralink)}
 .band .bd.t6,.dh .bd.t6{background:#FFF7CD;border-color:#FFF7CD;color:var(--warnink)}
-.trk .today{border-left-color:var(--blue)}
 .col.drop{background:rgba(56,125,255,.06);outline-color:var(--blue)}
 .toast.err{background:var(--coral);color:#fff}
 .errbox,.confirm{border-color:var(--coral)}
@@ -395,7 +374,7 @@ select.cell{appearance:none;padding-right:28px;cursor:pointer;background:url("da
 /* every client box looks the same: white rounded square with a border, logo or initials inside */
 .logo{background:#fff;color:var(--char);box-shadow:inset 0 0 0 1px rgba(16,24,40,.1),0 1px 2px rgba(16,24,40,.06)}
 .dh .logo{background:#fff;color:var(--char);box-shadow:none}
-.rw>button .logo,.nx .logo{width:40px;height:40px;font-size:14px}
+.nx .logo{width:40px;height:40px;font-size:14px}
 /* ---- People: daily tasks ---- */
 .ptabs{flex-wrap:wrap;align-items:center}
 .seg.sm button{min-height:34px;padding:0 12px}
@@ -713,3 +692,11 @@ select.tint option{color:var(--ink);font-weight:400}
 @media (prefers-reduced-motion:no-preference){.mbar i,.col-b i{transition:width .4s var(--ease),height .4s var(--ease)}}
 .hicon{display:inline-grid;place-items:center;width:16px;height:16px;margin-right:8px;border-radius:50%;font-size:10px;font-weight:700;color:#fff;vertical-align:-2px}
 .hicon.h-good{background:#15803D}.hicon.h-watch{background:#B45309}.hicon.h-risk{background:#BE123C}
+/* Go-lives (Overview): the clients live now, one card each. */
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.lcard{display:flex;align-items:flex-start;gap:14px;padding:16px 18px;text-align:left;color:inherit;font:inherit;cursor:pointer;transition:border-color .15s ease,box-shadow .15s ease}
+.lcard:hover{border-color:var(--line2);box-shadow:0 4px 16px rgba(16,24,40,.08)}
+.lc-main{display:flex;flex-direction:column;gap:6px;min-width:0}
+.lc-main b{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lc-tags{display:flex;flex-wrap:wrap;gap:6px}
+.lc-main small{font-size:13px;color:var(--ink3)}

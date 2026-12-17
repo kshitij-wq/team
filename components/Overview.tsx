@@ -72,10 +72,10 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
 
   const feed = board.activity.filter((a) => match(a.person?.name, a.text, a.client?.name, a.feature?.name)).slice(0, 40);
 
-  const lo = -14, hi = 60, pct = (d: number) => ((d - lo) / (hi - lo)) * 100;
-  const runway = board.clients
-    .filter((c) => { const d = daysFromToday(c.go_live); return d != null && d >= lo && d <= hi && match(c.name); })
-    .sort((a, b) => (daysFromToday(a.go_live) ?? 0) - (daysFromToday(b.go_live) ?? 0));
+  // Clients live now, by stage (not by go-live date, which nobody keeps up to date once a client is live).
+  const liveNow = live
+    .filter((c) => match(c.name, c.productOwner?.name, c.csm?.name))
+    .sort((a, b) => (b.go_live ?? "").localeCompare(a.go_live ?? "") || a.name.localeCompare(b.name));
 
   const total = board.features.length || 1;
   const next = board.features
@@ -247,44 +247,26 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
       <section className="sec">
         <div className="sech">
           <h2>Go-lives.</h2>
-          <p>From two weeks ago to eight weeks out. The dashed line is today.</p>
         </div>
-        <div className="card">
-          <div className="rwl">
-            {runway.length === 0 && <div className="cb"><Empty>No go-live dates in this window.</Empty></div>}
-            {runway.map((c) => {
-              const d = daysFromToday(c.go_live) ?? 0;
-              const tone: Tone = c.health === "risk" ? 5 : STAGE_TONE[c.stage];
-              const x = pct(d), t0 = pct(0);
-              return (
-                <div key={c.id} className="rw">
-                  <button type="button" onClick={() => open("client", c.id)}>
-                    <Logo name={c.name} src={logoSrc(c)} /><span>{c.name}</span>
-                  </button>
-                  <div className="trk" style={{ ["--c" as string]: TONE_COLOR[tone] }}>
-                    <span className="today" style={{ left: `${t0}%` }} />
-                    <span className="seg" style={{ left: `${Math.min(t0, x)}%`, width: `${Math.abs(x - t0)}%` }} />
-                    <span className={`mk${x > 55 ? " r" : ""}`} style={{ left: `${x}%` }}>
-                      <i />
-                      <em>
-                        {isLiveStage(c.stage) ? "Live · " : ""}{shortDate(c.go_live)}
-                        {c.health === "risk" && <span className="rk"> · at risk</span>}
-                      </em>
+        {liveNow.length === 0
+          ? <div className="card"><div className="cb"><Empty>{q ? "No live client matches your search." : "No client is live right now."}</Empty></div></div>
+          : (
+            <div className="lgrid">
+              {liveNow.map((c) => (
+                <button key={c.id} type="button" className="card lcard" onClick={() => open("client", c.id)}>
+                  <Logo name={c.name} src={logoSrc(c)} />
+                  <span className="lc-main">
+                    <b title={c.name}>{c.name}</b>
+                    <span className="lc-tags">
+                      <Tag tone={STAGE_TONE[c.stage]}>{STAGE_LABEL[c.stage]}</Tag>
+                      {c.health !== "good" && <Tag tone={HEALTH_TONE[c.health]}>{HEALTH_LABEL[c.health]}</Tag>}
                     </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          <div className="ticks">
-            <span />
-            <div>
-              {[[0, "Today"], [14, "+2 wk"], [28, "+4 wk"], [42, "+6 wk"], [56, "+8 wk"]].map(([d, l]) => (
-                <span key={l} style={{ left: `${pct(d as number)}%` }}>{l}</span>
+                    <small>{[c.cycle_month && `Cycle: ${c.cycle_month}`, c.productOwner && `Implementation: ${c.productOwner.name}`].filter(Boolean).join(" · ") || "No cycle month or owner yet"}</small>
+                  </span>
+                </button>
               ))}
             </div>
-          </div>
-        </div>
+          )}
       </section>
     </>
   );
