@@ -24,6 +24,7 @@ const LOGOS = new Set([
   "moengage",
   "moneyview",
   "navi",
+  "nsdl",
   "oxane-partners",
   "pgp-glass",
   "porter",
