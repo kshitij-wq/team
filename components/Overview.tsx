@@ -164,6 +164,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
                   <span className="c-why">
                     {c.priority && <span className="tg tint" style={{ ["--c" as string]: PRIORITY_COLOR[c.priority] }}>{PRIORITY_LABEL[c.priority]}</span>}
                     {reasons.map((r) => <Tag key={r.label} tone={r.tone}>{r.label}</Tag>)}
+                    {c.health_reason && <small className="why-txt">{c.health_reason}</small>}
                   </span>
                 </button>
               );

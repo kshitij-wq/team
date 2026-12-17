@@ -148,7 +148,7 @@ function Row({ c, board, save, open, kids = 0, expanded, onToggle, sub, product 
         </span>
       </label>
       <label className="lab" data-l="Health">
-        <select className="cell tint" style={tint(HEALTH_COLOR[c.health])} value={c.health} disabled={ro} aria-label={`Health for ${c.name}${product ? ` (${PRODUCT_LABEL[product]})` : ""}`} onChange={(e) => save(c.id, { health: e.target.value as Health })}>
+        <select className="cell tint" style={tint(HEALTH_COLOR[c.health])} value={c.health} disabled={ro} title={c.health_reason || undefined} aria-label={`Health for ${c.name}${product ? ` (${PRODUCT_LABEL[product]})` : ""}`} onChange={(e) => save(c.id, { health: e.target.value as Health })}>
           {HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}
         </select>
       </label>

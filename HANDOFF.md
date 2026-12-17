@@ -59,6 +59,8 @@ Context for continuing this project in a new chat or account. Paste this file (o
 14. `20261229000000_editors_login.sql` — sign-in for editing: `editors` table (owner / editor emails), `is_editor()`, every table read by all, written only by editors
 15. `20261230000000_client_priority.sql` — `clients.priority` (p0 / p1 / p2 / p3 / null)
 16. `20261231000000_product_tracks.sql` — per-product tracking per client (run after 14)
+17. `20270101000000_health_reason_and_p4.sql` — `clients.health_reason` (≤500 chars) and priority P4
+- Data load (Dec 17): priority and health reason per client from the Client Tracker sheet were loaded with a one-off SQL given in chat, not stored in the repo (it holds client notes). It matched names loosely (case, spaces, punctuation ignored) with aliases: FPI → Future Pipe Industries, CHL → Canara HSBC Life, NRUCFC → CFC, CreditVidya → Prefr, Go Digit → Digit, Oxane → Oxane Partners, VA Tech / New Tap / Kuvera → three rows.
 
 Imports (also run): `supabase/imports/2026-12-10_tracker_moves.sql` (33 features that moved or were new on the 10 Dec tracker) and `supabase/imports/2026-12-17_client_tracker.sql` (stage, CSM, SPOC, cycle month, health for 41 clients; added CreditVidya, VA Tech / New Tap / Kuvera, Ionic, Infocepts, RPG KACL, NSDL).
 
@@ -130,7 +132,7 @@ Client aliases for the standup reader live in `lib/match.ts`.
 
 ## Priority and per-product tracking
 
-- **Priority** P0 (red, highest) / P1 (orange) / P2 (ochre) / P3 (slate) / not set: Client list column + filter, client form and panel, Insights "Priority" card (sub-line: P0 or P1 clients at risk), Needs attention sorts P0 first and shows the tag.
+- **Priority** P0 (red, highest) / P1 (orange) / P2 (ochre) / P3 (slate) / P4 (stone) / not set: Client list column + filter, client form and panel, Insights "Priority" card (sub-line: P0 or P1 clients at risk), Needs attention sorts P0 first and shows the tag. **Health reason** (`health_reason`, from the tracker's "Health Reason" column): shown under the tags in Needs attention's Why column, as "Health, because" in the client panel, as the Health cell's tooltip in the Client list, and editable in the client form.
 - **Products page**: each row is one product at one client with its **own** Stage, Health, Cycle month, Go-live, Implementation owner, CSM (table `product_tracks`, key client_id + product). No Priority or Products columns there. A product with no row yet shows its client's values; the first edit on the Products page saves a full row, after which it is independent of the client. Client list edits never touch product rows.
 - Client list Products cell is one line: first product + "+N"; hover or open it for all.
 

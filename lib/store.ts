@@ -15,7 +15,7 @@ import type {
 } from "./types";
 
 /** Fields the client list edits in place. */
-export type ClientPatch = Partial<Pick<Client, "stage" | "health" | "go_live" | "product_owner_id" | "latest_update" | "csm_id" | "cycle_month" | "products" | "priority">>;
+export type ClientPatch = Partial<Pick<Client, "stage" | "health" | "go_live" | "product_owner_id" | "latest_update" | "csm_id" | "cycle_month" | "products" | "priority" | "health_reason">>;
 
 export type Mode = "demo" | "live";
 export type LoadState = "loading" | "ready" | "error";
@@ -397,6 +397,8 @@ export function useRadar() {
         if (current.current?.clients.some((c) => "products" in c)) row.products = input.products ?? [];
         // priority exists only after the priority migration.
         if (current.current?.clients.some((c) => "priority" in c)) row.priority = input.priority ?? null;
+        // health_reason exists only after the health reason migration.
+        if (current.current?.clients.some((c) => "health_reason" in c)) row.health_reason = input.health_reason ?? "";
         let id = input.id;
         if (id) {
           const r = await sb.from("clients").update(row).eq("id", id);

@@ -131,6 +131,7 @@ export function Drawer({ panel: asked, board, actions, access, onClose, onToast,
                 <h4>Details</h4>
                 <dl className="kv">
                   <dt>Priority</dt><dd>{c.priority ? PRIORITY_LABEL[c.priority] : "—"}</dd>
+                  {c.health_reason && <><dt>Health, because</dt><dd>{c.health_reason}</dd></>}
                   <dt>Go-live</dt><dd>{shortDate(c.go_live)}</dd>
                   <dt>Implementation owner</dt><dd>{c.productOwner ? <span className="who-line"><Avatar name={c.productOwner.name} bare /><PersonName name={c.productOwner.name} as="span" /></span> : "—"}</dd>
                   <dt>CSM</dt><dd>{c.csm ? <span className="who-line"><Avatar name={c.csm.name} bare /><PersonName name={c.csm.name} as="span" /></span> : "—"}</dd>
@@ -306,6 +307,7 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
   const personColors = useContext(PeopleColors);
   const [products, setProducts] = useState<string[]>(c?.products ?? []);
   const [priority, setPriority] = useState<"" | Priority>(c?.priority ?? "");
+  const [healthReason, setHealthReason] = useState(c?.health_reason ?? "");
   // One level only: a group can't sit inside another client, and a sub-client can't hold others.
   const hasKids = !!id && board.clients.some((x) => x.parent_id === id);
   const groups = board.clients.filter((x) => x.id !== id && !x.parent_id).sort((a, b) => a.name.localeCompare(b.name));
@@ -315,7 +317,7 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
     e.preventDefault();
     if (!name.trim()) return;
     run(() => actions.saveClient({
-      website: website.trim(), logo_url: logoUrl.trim(), csm_id: csm || null, cycle_month: cycleMonth.trim(), parent_id: parent || null, products: products as Product[], priority: priority || null,
+      website: website.trim(), logo_url: logoUrl.trim(), csm_id: csm || null, cycle_month: cycleMonth.trim(), parent_id: parent || null, products: products as Product[], priority: priority || null, health_reason: healthReason.trim(),
       id: id ?? undefined, name: name.trim(), stage, health, go_live: goLive || null,
       product_owner_id: owner || null, latest_update: update.trim(), team_ids: team,
     }), id ? "Client saved" : "Client added");
@@ -342,6 +344,7 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
         <Field label="Stage" id="f-stage"><select className="in tint" style={tintOf(STAGE_COLOR[stage])} id="f-stage" value={stage} onChange={(e) => setStage(e.target.value as Stage)}>{STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></Field>
         <Field label="Health" id="f-health"><select className="in tint" style={tintOf(HEALTH_COLOR[health])} id="f-health" value={health} onChange={(e) => setHealth(e.target.value as Health)}>{HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}</select></Field>
       </div>
+      <Field label="Health reason" id="f-hreason"><textarea className="in" id="f-hreason" maxLength={500} style={{ height: 76 }} value={healthReason} onChange={(e) => setHealthReason(e.target.value)} placeholder="Why this health? e.g. No reply since Sep; data still missing" /></Field>
       <div className="g">
         <Field label={isLiveStage(stage) ? "Went live on" : "Go-live date"} id="f-golive"><input className="in" id="f-golive" type="date" value={goLive} onChange={(e) => setGoLive(e.target.value)} /></Field>
         <Field label="Implementation owner" id="f-owner">

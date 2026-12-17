@@ -49,6 +49,7 @@ export function sampleTables(): Tables {
     parent_id: name === "Northwind Freight" ? "c1" : null, // a demo group: Northwind Logistics with one sub-client
     products: PRODUCTS.filter((_, k) => k === i % 5 || k === (i * 2 + 2) % 5),
     priority: i === 5 ? null : PRIORITIES[i % 3],
+    health_reason: health === "risk" ? "HRIS credentials still missing; three follow-ups with no reply." : health === "watch" ? "Scope changes late in UAT; timeline under review." : "",
   }));
   const cid = (name: string | null) => (name ? clients.find((c) => c.name === name)?.id ?? null : null);
 

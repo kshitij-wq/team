@@ -12,8 +12,8 @@ export const FEATURE_STATUSES = [
 export const PRODUCTS = ["workforce_planning", "performance_moderation", "compensation", "sales_incentive", "offer_proposal"] as const;
 export type Product = (typeof PRODUCTS)[number];
 
-/** How much a client matters right now: P0 highest, then P1, P2, P3. */
-export const PRIORITIES = ["p0", "p1", "p2", "p3"] as const;
+/** How much a client matters right now: P0 highest, then P1 to P4 (the tracker sheet uses all five). */
+export const PRIORITIES = ["p0", "p1", "p2", "p3", "p4"] as const;
 export type Priority = (typeof PRIORITIES)[number];
 export const KINDS = ["golive", "ship", "blocker", "milestone", "update"] as const;
 export const TASK_STATUSES = ["todo", "doing", "done", "blocked"] as const;
@@ -77,8 +77,10 @@ export interface Client {
   parent_id?: string | null;
   /** CompUp products the client uses or will use. Missing until the products migration runs. */
   products?: Product[];
-  /** P1, P2 or P3. Missing until the priority migration runs. */
+  /** P0 to P4. Missing until the priority migration runs. */
   priority?: Priority | null;
+  /** Why the client has its health, e.g. "No reply since Sep". Missing until the health reason migration runs. */
+  health_reason?: string;
 }
 
 /** One product at one client, tracked on its own: its stage, health, cycle, go-live and people. */
@@ -232,6 +234,7 @@ export interface ClientInput {
   parent_id?: string | null;
   products?: Product[];
   priority?: Priority | null;
+  health_reason?: string;
 }
 
 export interface PersonInput {
