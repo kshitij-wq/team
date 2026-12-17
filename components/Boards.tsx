@@ -347,16 +347,17 @@ function PersonFilter({ name, onClick }: { name: string; onClick: () => void }) 
 
 export function Features({ board, q, match, open, onSearch, onMove }: { board: Board; q: string; match: Match; open: Opener; onSearch: (v: string) => void; onMove: Mover }) {
   const drag = useDrag();
-  // The latest week anything moved in, e.g. the 10 Dec tracker update.
-  const lastMove = board.features.map((f) => f.moved_on ?? "").sort().pop() || null;
+  // Moves in the last 7 days: the weekly tracker plus anything moved on the board since.
+  const since = localDate(-7);
+  const recent = (f: { moved_on?: string | null }) => !!f.moved_on && f.moved_on >= since;
   const list = board.features.filter((f) =>
     match(f.name, f.client?.name, f.owners.map((o) => o.name), f.productOwner?.name, f.latest_update, STATUS_LABEL[f.status]));
   const inGroup = (key: string) => board.features.filter((f) => featureGroup(f.status).key === key).length;
-  const movedCount = lastMove ? board.features.filter((f) => f.moved_on === lastMove).length : 0;
+  const movedCount = board.features.filter(recent).length;
   return (
     <>
       <PageHead label="Delivery" title="Features."
-        sub={`${inGroup("build")} building, ${inGroup("demo")} on demo, ${inGroup("ready")} ready for prod, ${inGroup("prod")} on prod${lastMove ? `. ${movedCount} moved on ${shortDate(lastMove)}` : ""}`}>
+        sub={`${inGroup("build")} building, ${inGroup("demo")} on demo, ${inGroup("ready")} ready for prod, ${inGroup("prod")} on prod${movedCount ? `. ${movedCount} moved in the last 7 days` : ""}`}>
         <Search q={q} onSearch={onSearch} label="Search features" />
         <button type="button" className="btn pri addbtn" onClick={() => open("feature", null)}><Icon name="plus" />Add feature</button>
       </PageHead>
@@ -371,7 +372,7 @@ export function Features({ board, q, match, open, onSearch, onMove }: { board: B
               </div>
               {fs.length === 0 && <div className="empty">Nothing here</div>}
               {fs.map((f) => {
-                const moved = f.moved_on && f.moved_on === lastMove;
+                const moved = recent(f);
                 return (
                   <div key={f.id} className={`card tile${drag.dragId === f.id ? " dragging" : ""}`} {...drag.card(f.id)}>
                     <button type="button" className="open" onClick={() => open("feature", f.id)}>
