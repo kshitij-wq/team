@@ -106,7 +106,6 @@ export function Insights({ board }: { board: Board }) {
     <section className="sec">
       <div className="sech">
         <h2>Insights.</h2>
-        <p>Where every client stands, how healthy they are, what they use, when they go live and who carries them. Hover a bar to see the clients.</p>
       </div>
       <div className="igrid">
         <Card hue="#1D4ED8" title="Clients by stage" sub={`${plural(all.length, "client")} in total`}>
