@@ -1,4 +1,4 @@
-import { STAGE_LABEL, localDate } from "./format";
+import { STAGE_LABEL, clientCount, localDate } from "./format";
 import { PRODUCTS, inFlightFeature, isInProgressStage, isLiveStage } from "./types";
 import type { Activity, Client, Feature, FeatureStatus, Health, Kind, Person, PersonStatus, Role, Stage, Tables, Task, TaskStatus } from "./types";
 
@@ -42,9 +42,11 @@ export function sampleTables(): Tables {
     ["Lumen Telecom", "bonus_cycle", "good", -96, "Anaya Sen", "Q4 increment cycle running on CompUp."],
     ["Cobalt Foods", "uat", "watch", 4, "Meera Iyer", "Asked to change bell-curve buckets during UAT."],
     ["Vista Motors", "onboarding", "good", 48, "Anaya Sen", "Contract signed; implementation plan shared."],
+    ["Northwind Freight", "uat", "good", 12, "Meera Iyer", "Second Northwind entity; UAT on its own payroll."],
   ];
   const clients: Client[] = C.map(([name, stage, health, days, owner, note], i) => ({
     id: `c${i + 1}`, name, stage, health, go_live: localDate(days), product_owner_id: pid(owner), latest_update: note, updated_at: stamp,
+    parent_id: name === "Northwind Freight" ? "c1" : null, // a demo group: Northwind Logistics with one sub-client
     products: PRODUCTS.filter((_, k) => k === i % 5 || k === (i * 2 + 2) % 5),
   }));
   const cid = (name: string | null) => (name ? clients.find((c) => c.name === name)?.id ?? null : null);
@@ -166,12 +168,12 @@ export function sampleTables(): Tables {
 export function countToday(t: Tables) {
   return {
     day: localDate(0),
-    live: t.clients.filter((c) => isLiveStage(c.stage)).length,
-    impl: t.clients.filter((c) => isInProgressStage(c.stage)).length,
+    live: clientCount(t.clients.filter((c) => isLiveStage(c.stage))),
+    impl: clientCount(t.clients.filter((c) => isInProgressStage(c.stage))),
     building: t.features.filter((f) => inFlightFeature(f.status)).length,
     blockers:
       t.people.filter((p) => p.status === "blocked").length +
-      t.clients.filter((c) => c.health === "risk").length,
+      clientCount(t.clients.filter((c) => c.health === "risk")),
   };
 }
 

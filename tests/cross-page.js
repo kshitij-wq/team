@@ -6,17 +6,23 @@ const { chromium } = require('playwright');
 const U = process.env.LINEUP_URL || 'http://127.0.0.1:3000/';
 const LIVE = ['Cycle live', 'Mid-year cycle', 'Bonus cycle'], PROGRESS = ['Onboarding', 'Integration', 'UAT', 'Prod refresh'];
 const fails = []; const ok = (cond, what, detail) => { if (!cond) fails.push(`${what}: ${detail ?? ''}`); return cond; };
+// A group (a client with sub-clients) counts once wherever its clients show up.
+const n = (list) => new Set(list.map(c => c.group)).size;
 const eqSet = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 
 async function readClients(p) {
   await p.goto(U + '#list'); await p.waitForTimeout(700);
+  for (const t of await p.locator('.lr-tog[aria-expanded="false"]').all()) await t.click(); // open every group
+  await p.waitForTimeout(200);
+  let group = null;
   return p.$$eval('.ltbl .lr:not(.th)', rows => rows.map(r => {
     const name = r.querySelector('.lr-name b').textContent;
+    const sub = r.classList.contains('sub');
     const sel = (label) => { const s = r.querySelector(`select[aria-label^="${label} for "]`); return s ? s.options[s.selectedIndex].text : null; };
     const val = (label) => r.querySelector(`input[aria-label^="${label} for "]`)?.value ?? '';
-    return { name, stage: sel('Stage'), health: sel('Health'), owner: sel('Implementation owner'), csm: sel('CSM'),
+    return { name, sub, stage: sel('Stage'), health: sel('Health'), owner: sel('Implementation owner'), csm: sel('CSM'),
       cycle: val('Cycle month'), goLive: val('Go-live date'), products: [...r.querySelectorAll('.lr-prods .tg')].map(t => t.textContent) };
-  }));
+  })).then(cs => cs.map(c => ({ ...c, group: c.sub ? group : (group = c.name) })));
 }
 
 async function check(p, label) {
@@ -32,17 +38,17 @@ async function check(p, label) {
   // nav counts
   await p.goto(U + '#overview'); await p.waitForTimeout(800);
   const nav = Object.fromEntries(await p.$$eval('.nav a', as => as.map(a => [a.getAttribute('href').slice(1), (a.querySelector('i')?.textContent ?? '').trim()])));
-  ok(nav.list == C.length, tag('nav Client list count'), `${nav.list} vs ${C.length} rows`);
-  ok(nav.products == C.filter(c => c.products.length).length, tag('nav Products count'), `${nav.products} vs ${C.filter(c => c.products.length).length}`);
+  ok(nav.list == n(C), tag('nav Client list count (groups once)'), `${nav.list} vs ${n(C)}`);
+  ok(nav.products == n(C.filter(c => c.products.length)), tag('nav Products count'), `${nav.products} vs ${n(C.filter(c => c.products.length))}`);
 
   // Overview hero + KPIs + summary + needs attention + go-lives
   const h = await p.locator('.hero h1, .hero h2').first().innerText();
-  ok(h.includes(`${live.length} client`), tag('hero live count'), `"${h.replace(/\n/g,' ')}" vs ${live.length} live`);
-  ok(h.includes(`${soon.length} going live`), tag('hero going-live-30d'), `"${h.replace(/\n/g,' ')}" vs ${soon.length}`);
+  ok(h.includes(`${n(live)} client`), tag('hero live count'), `"${h.replace(/\n/g,' ')}" vs ${n(live)} live`);
+  ok(h.includes(`${n(soon)} going live`), tag('hero going-live-30d'), `"${h.replace(/\n/g,' ')}" vs ${n(soon)}`);
   const kpis = await p.$$eval('.kpi', ks => ks.map(k => [k.querySelector('span').textContent.replace(/[\[\]]/g,'').trim(), k.querySelector('strong').textContent.trim()]));
   const kv = Object.fromEntries(kpis);
-  ok(kv['Live clients'] == live.length, tag('KPI Live clients'), `${kv['Live clients']} vs ${live.length}`);
-  ok(kv['In progress'] == prog.length, tag('KPI In progress'), `${kv['In progress']} vs ${prog.length}`);
+  ok(kv['Live clients'] == n(live), tag('KPI Live clients'), `${kv['Live clients']} vs ${n(live)}`);
+  ok(kv['In progress'] == n(prog), tag('KPI In progress'), `${kv['In progress']} vs ${n(prog)}`);
   const summary = await p.textContent('.hero .side p');
   ok(risk.length ? risk.every(n => summary.includes(n)) : summary.includes('No client is at risk'), tag('hero at-risk line'), `"${summary}" vs ${risk}`);
   const att = await p.locator('section.sec', { hasText: 'Needs attention.' }).locator('.tr.att:not(.th) .nm b').allInnerTexts();
@@ -51,18 +57,18 @@ async function check(p, label) {
   const card = (t) => p.locator('.icard').filter({ has: p.locator(`h3:text-is("${t}")`) });
   const meters = async (t) => Object.fromEntries(await card(t).locator('.mrow').evaluateAll(rs => rs.map(r => [r.querySelector('.mname').innerText.replace(/^[✓!✕]\s*/, '').trim(), Number(r.querySelector('.mnum').textContent)])));
   const st = await meters('Clients by stage');
-  for (const [s, n] of Object.entries(st)) { const exp = C.filter(c => (c.stage === s) || (s === 'Not placed yet' && c.stage === 'Clients')).length; ok(n === exp, tag(`Insights stage ${s}`), `${n} vs ${exp}`); }
+  for (const [s, got] of Object.entries(st)) { const exp = n(C.filter(c => (c.stage === s) || (s === 'Not placed yet' && c.stage === 'Clients'))); ok(got === exp, tag(`Insights stage ${s}`), `${got} vs ${exp}`); }
   const hl = await meters('Health');
-  for (const [s, n] of Object.entries(hl)) ok(n === C.filter(c => c.health === s).length, tag(`Insights health ${s}`), `${n} vs ${C.filter(c => c.health === s).length}`);
+  for (const [s, got] of Object.entries(hl)) ok(got === n(C.filter(c => c.health === s)), tag(`Insights health ${s}`), `${got} vs ${n(C.filter(c => c.health === s))}`);
   const SHORT = { 'Workforce planning': 'Workforce', 'Performance moderation': 'Moderation', 'Appraisal': 'Appraisal', 'Sales incentive': 'Incentive', 'Offer proposal': 'Offer' };
   const pr = await meters('Product adoption');
-  for (const [s, n] of Object.entries(pr)) ok(n === C.filter(c => c.products.includes(SHORT[s])).length, tag(`Insights product ${s}`), `${n} vs ${C.filter(c => c.products.includes(SHORT[s])).length}`);
+  for (const [s, got] of Object.entries(pr)) ok(got === n(C.filter(c => c.products.includes(SHORT[s]))), tag(`Insights product ${s}`), `${got} vs ${n(C.filter(c => c.products.includes(SHORT[s])))}`);
   const active = C; // owner and CSM cards count every client, closed cycles included
   const own = await meters('Implementation owners');
-  for (const [s, n] of Object.entries(own)) { if (/other|No owner/.test(s)) continue; ok(n === active.filter(c => c.owner === s).length, tag(`Insights owner ${s}`), `${n} vs ${active.filter(c => c.owner === s).length}`); }
-  if (own['No owner yet'] !== undefined) ok(own['No owner yet'] === active.filter(c => c.owner === 'No one yet').length, tag('Insights no owner'), '');
+  for (const [s, got] of Object.entries(own)) { if (/other|No owner/.test(s)) continue; ok(got === n(active.filter(c => c.owner === s)), tag(`Insights owner ${s}`), `${got} vs ${n(active.filter(c => c.owner === s))}`); }
+  if (own['No owner yet'] !== undefined) ok(own['No owner yet'] === n(active.filter(c => c.owner === 'No one yet')), tag('Insights no owner'), '');
   const cs = await meters('CSMs');
-  for (const [s, n] of Object.entries(cs)) { if (/other|No CSM/.test(s)) continue; ok(n === active.filter(c => c.csm === s).length, tag(`Insights CSM ${s}`), `${n} vs ${active.filter(c => c.csm === s).length}`); }
+  for (const [s, got] of Object.entries(cs)) { if (/other|No CSM/.test(s)) continue; ok(got === n(active.filter(c => c.csm === s)), tag(`Insights CSM ${s}`), `${got} vs ${n(active.filter(c => c.csm === s))}`); }
   // Go-lives: live + going-live clients, each in its go-live month (go-live date month, else cycle month)
   const gl = p.locator('section.sec', { hasText: 'Go-lives.' });
   const yearRows = await gl.locator('.gl2-who > span:not(.logo):not(.bd)').allInnerTexts();
@@ -81,7 +87,7 @@ async function check(p, label) {
   // Products page tabs
   await p.goto(U + '#products'); await p.waitForTimeout(600);
   const tabs = Object.fromEntries(await p.$$eval('[aria-label="Product"] button', bs => bs.map(b => [b.childNodes[0].textContent.trim(), Number(b.querySelector('em').textContent)])));
-  for (const [s, n] of Object.entries(tabs)) ok(n === C.filter(c => c.products.includes(SHORT[s])).length, tag(`Products tab ${s}`), `${n} vs ${C.filter(c => c.products.includes(SHORT[s])).length}`);
+  for (const [s, got] of Object.entries(tabs)) ok(got === n(C.filter(c => c.products.includes(SHORT[s]))), tag(`Products tab ${s}`), `${got} vs ${n(C.filter(c => c.products.includes(SHORT[s])))}`);
   await p.locator('[aria-label="Product"] button').first().click(); await p.waitForTimeout(200);
   const wf = await p.locator('.ltbl .lr:not(.th) .lr-name b').allInnerTexts();
   ok(eqSet(wf, C.filter(c => c.products.includes('Workforce')).map(c => c.name)), tag('Products Workforce rows'), `${wf}`);

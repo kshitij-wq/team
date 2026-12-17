@@ -1,7 +1,7 @@
 import type { Board, ClientView, Metric, Stage } from "@/lib/types";
 import {
   GROUP_TONE, HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, KIND_TONE, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, TONE_COLOR,
-  daysFromToday, logoSrc, parseDate, plural, relativeTime, shortDate, type Tone,
+  daysFromToday, logoSrc, parseDate, clientCount, plural, relativeTime, shortDate, type Tone,
 } from "@/lib/format";
 import { FEATURE_GROUPS, FEATURE_STATUSES, inFlightFeature, isInProgressStage, isLiveStage } from "@/lib/types";
 import { Avatar, Avatars, Empty, Icon, Logo, PersonName, Spark, Tag } from "./ui";
@@ -32,13 +32,13 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
   const building = board.features.filter((f) => inFlightFeature(f.status));
   const blockers =
     board.people.filter((p) => p.status === "blocked").length +
-    board.clients.filter((c) => c.health === "risk").length;
+    clientCount(board.clients.filter((c) => c.health === "risk"));
 
   const hist = board.metrics;
   const prev: Metric | undefined = hist.length > 1 ? hist[hist.length - 2] : undefined;
   const kpis: { label: string; value: number; key: keyof Omit<Metric, "day">; tone: Tone; go: string }[] = [
-    { label: "Live clients", value: live.length, key: "live", tone: 4, go: "#list" },
-    { label: "In progress", value: progress.length, key: "impl", tone: 2, go: "#list" },
+    { label: "Live clients", value: clientCount(live), key: "live", tone: 4, go: "#list" },
+    { label: "In progress", value: clientCount(progress), key: "impl", tone: 2, go: "#list" },
     { label: "Features in flight", value: building.length, key: "building", tone: 1, go: "#features" },
     { label: "Blockers and risks", value: blockers, key: "blockers", tone: 5, go: "#features" },
   ];
@@ -85,9 +85,9 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
             <div>
               <span className="lbl">CompUp · team</span>
               <h1>
-                {plural(live.length, "client")} live.
+                {plural(clientCount(live), "client")} live.
                 <br />
-                <span className="dim">{soon.length} going live in 30 days.</span>
+                <span className="dim">{clientCount(soon)} going live in 30 days.</span>
               </h1>
             </div>
             <div className="side">
@@ -125,9 +125,9 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
         <div className="sech">
           <h2>Needs attention.</h2>
           <div>
-            <p>{attention.length ? `${plural(attention.length, "client")} tagged at risk` : "No client is tagged at risk"}</p>
+            <p>{attention.length ? `${plural(clientCount(attention.map((x) => x.c)), "client")} tagged at risk` : "No client is tagged at risk"}</p>
             <div style={{ marginTop: 12 }}>
-              <a className="more" href="#list">View all {board.clients.length} clients</a>
+              <a className="more" href="#list">View all {clientCount(board.clients)} clients</a>
             </div>
           </div>
         </div>

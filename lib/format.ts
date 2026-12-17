@@ -209,6 +209,9 @@ export function initials(name: string | null | undefined): string {
   );
 }
 
+/** How many clients a list holds, a group (e.g. CRED with its sub-clients) counting once. */
+export const clientCount = (list: { id: string; parent_id?: string | null }[]) => new Set(list.map((c) => c.parent_id || c.id)).size;
+
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }

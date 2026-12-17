@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Board, ClientView, Health, Product, Stage } from "@/lib/types";
 import { HEALTHS, PRODUCTS, STAGES, isLiveStage } from "@/lib/types";
-import { HEALTH_COLOR, HEALTH_LABEL, PRODUCT_COLOR, PRODUCT_LABEL, PRODUCT_SHORT, STAGE_COLOR, STAGE_LABEL, localDate, logoSrc, monthColor, plural } from "@/lib/format";
+import { HEALTH_COLOR, HEALTH_LABEL, PRODUCT_COLOR, PRODUCT_LABEL, PRODUCT_SHORT, STAGE_COLOR, STAGE_LABEL, localDate, clientCount, logoSrc, monthColor, plural } from "@/lib/format";
 import type { CSSProperties } from "react";
 import type { ClientPatch } from "@/lib/store";
 import { Icon, Logo, PersonSelect } from "./ui";
@@ -205,7 +205,7 @@ export function ClientList({ board, q, match, open, onSearch, save, byProduct }:
           <div className="seg" role="group" aria-label="Product">
             {PRODUCTS.map((k) => (
               <button key={k} type="button" aria-pressed={product === k} onClick={() => { setProduct(k); setStage("all"); }}>
-                {PRODUCT_LABEL[k]}<em>{board.clients.filter((c) => c.products?.includes(k)).length}</em>
+                {PRODUCT_LABEL[k]}<em>{clientCount(board.clients.filter((c) => c.products?.includes(k)))}</em>
               </button>
             ))}
           </div>
@@ -216,7 +216,7 @@ export function ClientList({ board, q, match, open, onSearch, save, byProduct }:
           {filters.map((s) => (
             <button key={s} type="button" aria-pressed={stage === s} onClick={() => setStage(s)}>
               {s === "all" ? "All" : STAGE_LABEL[s]}
-              <em>{s === "all" ? pool.length : pool.filter((c) => c.stage === s).length}</em>
+              <em>{clientCount(s === "all" ? pool : pool.filter((c) => c.stage === s))}</em>
             </button>
           ))}
         </div>
@@ -250,7 +250,7 @@ export function ClientList({ board, q, match, open, onSearch, save, byProduct }:
           </select>
         </label>
         {(filtered || q) && <button type="button" className="clr" onClick={clear}>Clear filters</button>}
-        <span className="fcount">{plural(list.length, "client")}</span>
+        <span className="fcount">{plural(clientCount(list), "client")}</span>
       </div>
 
       <div className="card ltbl">

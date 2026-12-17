@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import type { ClientView } from "@/lib/types";
 import { isLiveStage } from "@/lib/types";
-import { HEALTH_LABEL, HEALTH_TONE, MONTH_COLORS, STAGE_LABEL, STAGE_TONE, cycleMonths, localDate, logoSrc, shortDate } from "@/lib/format";
+import { HEALTH_LABEL, HEALTH_TONE, MONTH_COLORS, STAGE_LABEL, STAGE_TONE, clientCount, cycleMonths, localDate, logoSrc, shortDate } from "@/lib/format";
 import { Empty, Icon, Logo, Tag } from "./ui";
 import type { Opener } from "./Radar";
 
@@ -38,7 +38,7 @@ export function GoLives({ clients, open, q }: { clients: ClientView[]; open: Ope
   const unplaced = clients.filter((c) => !marks(c).length).sort((a, b) => a.name.localeCompare(b.name));
   const cohort = placed.filter((c) => marks(c).some((k) => k.m === m));
   const rows = mode === "year" ? placed : cohort;
-  const liveN = rows.filter((c) => isLiveStage(c.stage)).length;
+  const liveN = clientCount(rows.filter((c) => isLiveStage(c.stage))), goingN = clientCount(rows.filter((c) => !isLiveStage(c.stage)));
   const where = mode === "year" ? "the year" : MONTH_NAMES[m];
 
   return (
@@ -71,7 +71,7 @@ export function GoLives({ clients, open, q }: { clients: ClientView[]; open: Ope
               {mode === "year"
                 ? <YearChart rows={rows} year={year} today={today} open={open} />
                 : <MonthChart rows={rows} m={m} year={year} today={today} open={open} />}
-              <div className="gl2-sum">{liveN} live · {rows.length - liveN} going live in {where}{rows.length > 10 && <span className="gl2-more"> · showing 10 at a time, scroll the chart for the other {rows.length - 10}</span>}</div>
+              <div className="gl2-sum">{liveN} live · {goingN} going live in {where}{rows.length > 10 && <span className="gl2-more"> · showing 10 at a time, scroll the chart for the other {rows.length - 10}</span>}</div>
               {mode === "month" && <List rows={rows} m={m} year={year} open={open} />}
             </>
           )}

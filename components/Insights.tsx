@@ -1,7 +1,7 @@
 import { useContext, type CSSProperties, type ReactNode } from "react";
 import type { Board, ClientView, Health, Stage } from "@/lib/types";
 import { HEALTHS, PRODUCTS, STAGES, isInProgressStage } from "@/lib/types";
-import { HEALTH_LABEL, PRODUCT_LABEL, STAGE_LABEL, localDate, plural } from "@/lib/format";
+import { HEALTH_LABEL, PRODUCT_LABEL, STAGE_LABEL, clientCount, localDate, plural } from "@/lib/format";
 import { PeopleColors, usePersonStyle } from "./ui";
 
 /** A colour that is a little lighter in dark mode, so bars don't sink into the black. */
@@ -62,15 +62,15 @@ function Load({ clients, pick, empty }: { clients: ClientView[]; pick: (c: Clien
     e.list.push(c); by.set(p.id, e);
   }
   const colors = useContext(PeopleColors);
-  const rows = [...by.values()].sort((a, b) => b.list.length - a.list.length || a.name.localeCompare(b.name));
-  const max = Math.max(1, ...rows.map((r) => r.list.length), none.length);
+  const rows = [...by.values()].map((r) => ({ ...r, n: clientCount(r.list) })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+  const max = Math.max(1, ...rows.map((r) => r.n), clientCount(none));
   const shown = rows.slice(0, 7);
   const rest = rows.slice(7);
   return (
     <ul className="mlist">
-      {shown.map((r) => <Meter key={r.name} label={<Who name={r.name} />} tip={r.name} n={r.list.length} max={max} clients={r.list} color={colors.get(r.name)} />)}
-      {rest.length > 0 && <Meter label={`${plural(rest.length, "other")}`} n={rest.reduce((s, r) => s + r.list.length, 0)} max={max} clients={rest.flatMap((r) => r.list)} color="#637381" />}
-      {none.length > 0 && <Meter label={empty} n={none.length} max={max} clients={none} color="#BE123C" labelStyle={{ color: "var(--coralink)" }} />}
+      {shown.map((r) => <Meter key={r.name} label={<Who name={r.name} />} tip={r.name} n={r.n} max={max} clients={r.list} color={colors.get(r.name)} />)}
+      {rest.length > 0 && <Meter label={`${plural(rest.length, "other")}`} n={clientCount(rest.flatMap((r) => r.list))} max={max} clients={rest.flatMap((r) => r.list)} color="#637381" />}
+      {none.length > 0 && <Meter label={empty} n={clientCount(none)} max={max} clients={none} color="#BE123C" labelStyle={{ color: "var(--coralink)" }} />}
     </ul>
   );
 }
@@ -84,21 +84,22 @@ const MONTH = new Intl.DateTimeFormat("en", { month: "short" });
 /** The Overview's charts: where clients stand, how healthy they are, what they use, when they go live and who carries them. */
 export function Insights({ board }: { board: Board }) {
   const all = board.clients;
-  const stageRows = STAGES.map((s) => ({ s, list: all.filter((c) => c.stage === s) })).filter((r) => r.list.length || r.s !== "unsorted");
-  const stageMax = Math.max(1, ...stageRows.map((r) => r.list.length));
-  const health = HEALTHS.map((h) => ({ h, list: all.filter((c) => c.health === h) }));
-  const productRows = PRODUCTS.map((k) => ({ k, list: all.filter((c) => c.products?.includes(k)) }));
-  const productMax = Math.max(1, ...productRows.map((r) => r.list.length));
-  const noProduct = all.filter((c) => !c.products?.length).length;
+  const stageRows = STAGES.map((s) => { const list = all.filter((c) => c.stage === s); return { s, list, n: clientCount(list) }; }).filter((r) => r.n || r.s !== "unsorted");
+  const stageMax = Math.max(1, ...stageRows.map((r) => r.n));
+  const health = HEALTHS.map((h) => { const list = all.filter((c) => c.health === h); return { h, list, n: clientCount(list) }; });
+  const productRows = PRODUCTS.map((k) => { const list = all.filter((c) => c.products?.includes(k)); return { k, list, n: clientCount(list) }; });
+  const productMax = Math.max(1, ...productRows.map((r) => r.n));
+  const noProduct = clientCount(all.filter((c) => !c.products?.length));
 
   // Go-lives in this month and the next five, from each client's go-live date.
   const today = localDate(0);
   const months = Array.from({ length: 6 }, (_, i) => {
     const d = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 + i, 1);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-    return { key, label: MONTH.format(d), list: all.filter((c) => isInProgressStage(c.stage) && c.go_live?.startsWith(key)) };
+    const list = all.filter((c) => isInProgressStage(c.stage) && c.go_live?.startsWith(key));
+    return { key, label: MONTH.format(d), list, n: clientCount(list) };
   });
-  const monthMax = Math.max(1, ...months.map((m) => m.list.length));
+  const monthMax = Math.max(1, ...months.map((m) => m.n));
   const overdue = all.filter((c) => isInProgressStage(c.stage) && c.go_live && c.go_live < today);
 
   return (
@@ -107,41 +108,41 @@ export function Insights({ board }: { board: Board }) {
         <h2>Insights.</h2>
       </div>
       <div className="igrid">
-        <Card hue="#1D4ED8" title="Clients by stage" sub={`${plural(all.length, "client")} in total`}>
+        <Card hue="#1D4ED8" title="Clients by stage" sub={`${plural(clientCount(all), "client")} in total`}>
           <ul className="mlist">
-            {stageRows.map(({ s, list }) => (
-              <Meter key={s} label={s === "unsorted" ? "Not placed yet" : STAGE_LABEL[s as Stage]} n={list.length} max={stageMax} clients={list} />
+            {stageRows.map(({ s, list, n }) => (
+              <Meter key={s} label={s === "unsorted" ? "Not placed yet" : STAGE_LABEL[s as Stage]} n={n} max={stageMax} clients={list} />
             ))}
           </ul>
         </Card>
 
-        <Card title="Health" sub={`${health[2].list.length} at risk, ${health[1].list.length} to watch`}>
-          <div className="seg-bar" role="img" aria-label={health.map(({ h, list }) => `${HEALTH_LABEL[h]} ${list.length}`).join(", ")}>
-            {health.filter(({ list }) => list.length).map(({ h, list }) => (
-              <i key={h} style={{ ...v(HEALTH_BAR[h as Health]), flexGrow: list.length }} />
+        <Card title="Health" sub={`${health[2].n} at risk, ${health[1].n} to watch`}>
+          <div className="seg-bar" role="img" aria-label={health.map(({ h, n }) => `${HEALTH_LABEL[h]} ${n}`).join(", ")}>
+            {health.filter(({ n }) => n).map(({ h, n }) => (
+              <i key={h} style={{ ...v(HEALTH_BAR[h as Health]), flexGrow: n }} />
             ))}
           </div>
           <ul className="mlist">
-            {health.map(({ h, list }) => (
-              <Meter key={h} label={<><span className={`hicon h-${h}`} aria-hidden="true">{HEALTH_ICON[h]}</span>{HEALTH_LABEL[h]}</>} tip={HEALTH_LABEL[h]} n={list.length} max={Math.max(1, ...health.map((x) => x.list.length))} clients={list} color={HEALTH_BAR[h]} />
+            {health.map(({ h, list, n }) => (
+              <Meter key={h} label={<><span className={`hicon h-${h}`} aria-hidden="true">{HEALTH_ICON[h]}</span>{HEALTH_LABEL[h]}</>} tip={HEALTH_LABEL[h]} n={n} max={Math.max(1, ...health.map((x) => x.n))} clients={list} color={HEALTH_BAR[h]} />
             ))}
           </ul>
         </Card>
 
         <Card hue="#7E22CE" title="Product adoption" sub={noProduct ? `${plural(noProduct, "client")} with no product set yet` : "Clients using or about to use each product"}>
           <ul className="mlist">
-            {productRows.map(({ k, list }) => (
-              <Meter key={k} label={PRODUCT_LABEL[k]} n={list.length} max={productMax} clients={list} />
+            {productRows.map(({ k, list, n }) => (
+              <Meter key={k} label={PRODUCT_LABEL[k]} n={n} max={productMax} clients={list} />
             ))}
           </ul>
         </Card>
 
-        <Card hue="#0F766E" title="Go-lives ahead" sub={overdue.length ? `${plural(overdue.length, "client")} past the go-live date and not live` : "Clients not live yet, by go-live date: this month and the next five"}>
+        <Card hue="#0F766E" title="Go-lives ahead" sub={overdue.length ? `${plural(clientCount(overdue), "client")} past the go-live date and not live` : "Clients not live yet, by go-live date: this month and the next five"}>
           <ol className="cols" aria-label="Go-lives by month">
             {months.map((m) => (
-              <li key={m.key} className="col-i" tabIndex={m.list.length ? 0 : -1}>
-                <span className="col-n">{m.list.length || ""}</span>
-                <span className="col-b" aria-hidden="true"><i style={{ height: `${(m.list.length / monthMax) * 100}%` }} /></span>
+              <li key={m.key} className="col-i" tabIndex={m.n ? 0 : -1}>
+                <span className="col-n">{m.n || ""}</span>
+                <span className="col-b" aria-hidden="true"><i style={{ height: `${(m.n / monthMax) * 100}%` }} /></span>
                 <span className="col-l">{m.label}</span>
                 <Tip title={m.label} clients={m.list} />
               </li>

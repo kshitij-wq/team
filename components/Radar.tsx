@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { personColors } from "@/lib/colors";
 import { PeopleColors } from "./ui";
 import { useRadar } from "@/lib/store";
-import { STATUS_LABEL, relativeTime } from "@/lib/format";
+import { STATUS_LABEL, clientCount, relativeTime } from "@/lib/format";
 import type { FeatureStatus } from "@/lib/types";
 import { Overview } from "./Overview";
 import { Features, People } from "./Boards";
@@ -102,7 +102,7 @@ export default function Radar() {
   };
 
   const counts = board
-    ? { list: board.clients.length, products: board.clients.filter((c) => c.products?.length).length, people: board.people.length, features: board.features.filter((f) => f.status !== "merged_prod").length }
+    ? { list: clientCount(board.clients), products: clientCount(board.clients.filter((c) => c.products?.length)), people: board.people.length, features: board.features.filter((f) => f.status !== "merged_prod").length }
     : { list: 0, products: 0, people: 0, features: 0 };
 
   let status = "Loading";
