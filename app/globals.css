@@ -4,15 +4,15 @@
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);font-stretch:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:clip;-webkit-tap-highlight-color:transparent;caret-color:currentColor;accent-color:var(--char)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);font-variant-numeric:tabular-nums;font-stretch:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:clip;-webkit-tap-highlight-color:transparent;caret-color:currentColor;accent-color:var(--char)}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid currentColor;outline-offset:3px}
 h1,h2,h3,h4,p{margin:0}
 h1,h2,h3,h4{text-wrap:balance}
 p{text-wrap:pretty}
-h1{font-family:var(--display);font-weight:800;font-size:clamp(40px,6vw,84px);line-height:.98;letter-spacing:-.045em}
-h2{font-family:var(--display);font-weight:800;font-size:clamp(36px,5vw,68px);line-height:1;letter-spacing:-.045em}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(40px,6vw,84px);line-height:.98;letter-spacing:-.03em}
+h2{font-family:var(--display);font-weight:800;font-size:clamp(36px,5vw,68px);line-height:1;letter-spacing:-.03em}
 h3{font-family:var(--display);font-weight:700;font-size:22px;line-height:1.15;letter-spacing:-.025em}
 .lbl{font-family:var(--mono);font-size:13px;font-weight:400;text-transform:uppercase;letter-spacing:0;line-height:1.4}
 .lbl::before{content:"[ "}
@@ -120,8 +120,8 @@ main{padding:0 0 96px}
 .av{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;font-family:var(--mono);font-size:12px;color:var(--ink);background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line2),0 0 0 2px var(--card)}
 .av.md{width:38px;height:38px;font-size:13px}
 .av.lg{width:64px;height:64px;font-size:20px}
-.logo{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;border-radius:6px;font-family:var(--display);font-weight:800;font-size:14px}
-.logo.lg{width:64px;height:64px;font-size:22px;border-radius:6px}
+.logo{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;border-radius:24%;font-family:var(--display);font-weight:800;font-size:14px}
+.logo.lg{width:64px;height:64px;font-size:22px}
 .logo svg{width:20px;height:20px}
 .logo.lg svg{width:28px;height:28px}
 .avs{display:flex;align-items:center}
@@ -394,11 +394,10 @@ select.cell{appearance:none;padding-right:28px;cursor:pointer;background:url("da
 .tr:hover:not(.th),.pr:hover:not(.th),.ev:hover{background:rgba(56,125,255,.05)}}
 /* client logos */
 /* client logos: a small rounded square, like an app icon, with the logo fitted inside */
-.logo.img{background:#fff;box-shadow:inset 0 0 0 1px var(--line);padding:2px;overflow:hidden}
-.logo.img img{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit}
-.logo.lg.img{padding:4px}
+.logo.img{background:#fff;overflow:hidden}
+.logo.img img{display:block;width:80%;height:80%;object-fit:contain}
 /* every client box looks the same: white rounded square with a border, logo or initials inside */
-.logo{background:#fff;color:var(--char);box-shadow:inset 0 0 0 1px var(--line)}
+.logo{background:#fff;color:var(--char);box-shadow:inset 0 0 0 1px rgba(16,24,40,.1),0 1px 2px rgba(16,24,40,.06)}
 .dh .logo{background:#fff;color:var(--char);box-shadow:none}
 .rw>button .logo,.nx .logo{width:40px;height:40px;font-size:14px}
 /* ---- People: daily tasks ---- */
@@ -445,7 +444,7 @@ select.cell{appearance:none;padding-right:28px;cursor:pointer;background:url("da
 .tst:focus{outline:none;box-shadow:0 0 0 3px rgba(56,125,255,.25)}
 .tk .tx{background:none;border:0;padding:6px 0;text-align:left;font-size:16px;line-height:1.4;color:var(--ink);min-height:40px}
 .tcl{display:inline-flex;align-items:center;gap:8px;justify-self:end;max-width:100%;min-height:36px;padding:0 10px 0 4px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font-size:14px}
-.tcl .logo{width:28px;height:28px;font-size:11px;border-radius:5px}
+.tcl .logo{width:28px;height:28px;font-size:11px}
 .tcl span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tcl.none{border-style:dashed;padding:0 10px;color:var(--ink3);font-size:13px}
 @media(max-width:760px){.day{grid-template-columns:minmax(0,1fr)}
@@ -532,7 +531,7 @@ button.qt:hover{border-color:var(--ink)}}
 @media (hover:hover){.avs:hover .avs-tip{opacity:1;visibility:visible;transform:none}}
 /* client logo on a feature card, with its name on hover */
 .cmark{position:relative;flex:none;display:inline-flex;align-self:flex-start}
-.cmark .logo{width:30px;height:30px;font-size:11px;border-radius:6px}
+.cmark .logo{width:30px;height:30px;font-size:11px}
 .cmark-tip{position:absolute;right:-4px;bottom:calc(100% + 8px);z-index:25;padding:7px 11px;border-radius:5px;background:var(--ink);color:var(--bg);font:500 14px/1.2 var(--sans);white-space:nowrap;box-shadow:0 10px 24px rgba(16,34,60,.22);opacity:0;visibility:hidden;transform:translateY(4px);pointer-events:none;transition:opacity .12s ease,transform .12s ease,visibility .12s}
 .cmark-tip::after{content:"";position:absolute;right:13px;top:100%;border:6px solid transparent;border-top-color:var(--ink)}
 @media (hover:hover){.cmark:hover .cmark-tip{opacity:1;visibility:visible;transform:none}}
@@ -543,7 +542,7 @@ button.qt:hover{border-color:var(--ink)}}
 @media(max-width:600px){.brand{font-size:22px;gap:10px}
 .brand svg{width:30px;height:30px}}
 .cmarks{display:flex;flex-wrap:wrap;gap:8px}
-.cmarks .logo{width:36px;height:36px;font-size:12px;border-radius:7px}
+.cmarks .logo{width:36px;height:36px;font-size:12px}
 /* feature cards and panel: product owner and devs */
 .fpeople{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px;margin:0;padding:10px 12px;border-radius:6px;background:var(--sunk);border:1px solid var(--line)}
 .fpeople dt{font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--ink3)}
@@ -638,3 +637,10 @@ button.qt:hover{border-color:var(--ink)}}
 .ptbl{overflow:visible}
 .cmore .avs-tip{top:calc(100% + 10px);bottom:auto;transform:translateY(-4px)}
 .cmore .avs-tip::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:var(--ink)}
+
+/* Things you click or read as words use the normal font in normal case; small labels keep the code style. */
+.nav a,.btn,.more,.ribbon a,.seg button,.x,.move,.clr,.back,.empty,.bd{font-family:var(--sans);text-transform:none}
+.nav a,.seg button{font-size:14px;font-weight:500}
+.btn,.more{font-size:14px;font-weight:600}
+.ribbon a,.x,.move,.clr,.back,.empty{font-size:14px}
+.bd{font-size:12px;font-weight:500}
