@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState, type KeyboardEvent } from "react";
 import type { Board, ClientView, Health, Stage } from "@/lib/types";
 import { HEALTHS, STAGES } from "@/lib/types";
-import { HEALTH_LABEL, STAGE_LABEL, STAGE_TONE, TONE_COLOR, logoSrc } from "@/lib/format";
+import { HEALTH_LABEL, STAGE_LABEL, STAGE_TONE, TONE_COLOR, logoSrc, plural } from "@/lib/format";
 import type { ClientPatch } from "@/lib/store";
 import { Icon, Logo, PersonSelect } from "./ui";
 import type { Opener } from "./Radar";
@@ -83,11 +83,25 @@ export function ClientList({ board, q, match, open, onSearch, save }: {
   board: Board; q: string; match: (...xs: unknown[]) => boolean; open: Opener; onSearch: (v: string) => void; save: Saver;
 }) {
   const [stage, setStage] = useState<Stage | "all">("all");
+  const [health, setHealth] = useState<"" | Health>("");
+  const [owner, setOwner] = useState("");  // "" anyone, "none" no one yet
+  const [csm, setCsm] = useState("");
+  const [month, setMonth] = useState("");
+  const person = (want: string, id: string | null | undefined) => !want || (want === "none" ? !id : id === want);
   const list = board.clients
-    .filter((c) => (stage === "all" || c.stage === stage) && match(c.name, c.latest_update, c.team.map((p) => p.name), STAGE_LABEL[c.stage]))
+    .filter((c) => (stage === "all" || c.stage === stage) && (!health || c.health === health) &&
+      person(owner, c.product_owner_id) && person(csm, c.csm_id) && (!month || (c.cycle_month ?? "") === month) &&
+      match(c.name, c.latest_update, c.team.map((p) => p.name), STAGE_LABEL[c.stage]))
     .sort((a, b) => a.name.localeCompare(b.name));
+  const filtered = stage !== "all" || !!health || !!owner || !!csm || !!month;
+  const clear = () => { setStage("all"); setHealth(""); setOwner(""); setCsm(""); setMonth(""); onSearch(""); };
+  // Only people and months that some client actually has.
+  const used = (ids: (string | null | undefined)[]) => board.people.filter((p) => ids.includes(p.id));
+  const owners = used(board.clients.map((c) => c.product_owner_id));
+  const csms = used(board.clients.map((c) => c.csm_id));
+  const months = [...new Set(board.clients.map((c) => c.cycle_month ?? "").filter(Boolean))].sort();
   // Sub-clients sit under their group in the full list; a stage filter or search lists every match on its own.
-  const grouped = stage === "all" && !q;
+  const grouped = !filtered && !q;
   const ids = new Set(board.clients.map((c) => c.id));
   const kidsOf = (id: string) => list.filter((c) => c.parent_id === id);
   const top = grouped ? list.filter((c) => !c.parent_id || !ids.has(c.parent_id)) : list;
@@ -121,11 +135,42 @@ export function ClientList({ board, q, match, open, onSearch, save }: {
         </div>
       </div>
 
+      <div className="filters" role="group" aria-label="Filter clients">
+        <label className="flt"><span>Health</span>
+          <select value={health} onChange={(e) => setHealth(e.target.value as "" | Health)}>
+            <option value="">Any</option>
+            {HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}
+          </select>
+        </label>
+        <label className="flt"><span>Implementation owner</span>
+          <select value={owner} onChange={(e) => setOwner(e.target.value)}>
+            <option value="">Anyone</option>
+            <option value="none">No one yet</option>
+            {owners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </label>
+        <label className="flt"><span>CSM</span>
+          <select value={csm} onChange={(e) => setCsm(e.target.value)}>
+            <option value="">Anyone</option>
+            <option value="none">No one yet</option>
+            {csms.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </label>
+        <label className="flt"><span>Cycle month</span>
+          <select value={month} onChange={(e) => setMonth(e.target.value)}>
+            <option value="">Any</option>
+            {months.map((m) => <option key={m} value={m}>{m}</option>)}
+          </select>
+        </label>
+        {(filtered || q) && <button type="button" className="clr" onClick={clear}>Clear filters</button>}
+        <span className="fcount">{plural(list.length, "client")}</span>
+      </div>
+
       <div className="card ltbl">
         <div className="lr th">
           <span>Client</span><span>Stage</span><span>Health</span><span>Cycle month</span><span>Go-live</span><span>Implementation owner</span><span>CSM</span>
         </div>
-        {list.length === 0 && <div className="cb"><div className="empty">{q ? "No clients match your search." : "No clients in this stage."}</div></div>}
+        {list.length === 0 && <div className="cb"><div className="empty">{q ? "No clients match your search." : "No clients match these filters."}</div></div>}
         {top.map((c) => {
           const kids = grouped ? kidsOf(c.id) : [];
           const on = openIds.has(c.id);
