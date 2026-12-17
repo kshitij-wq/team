@@ -65,11 +65,15 @@ export function monthColor(text: string): string | undefined {
   return m ? MONTH_COLORS[MONTH_NAMES.indexOf(m[0])] : undefined;
 }
 
-/** Engineering designations get a colour each on the People page; other titles stay plain. */
+/** A colour for a person's title on the People page: by designation first, then by team for Sales & marketing,
+ * Operations and Leadership. Product and customer success titles stay plain. */
 const DESIGNATION_COLORS: [RegExp, string][] = [
   [/front ?end/i, "#1D4ED8"], [/back ?end/i, "#7E22CE"], [/\bqa\b|quality|test/i, "#C2410C"], [/integration/i, "#0F766E"],
+  [/market/i, "#A21CAF"], [/sales|\bsdr\b|\bbdr\b|business development/i, "#BE185D"],
 ];
-export const designationColor = (title: string) => DESIGNATION_COLORS.find(([rx]) => rx.test(title))?.[1];
+const ROLE_COLORS: Partial<Record<Role, string>> = { sales: "#BE185D", operations: "#0369A1", leadership: "#B45309" };
+export const designationColor = (title: string, role?: Role) =>
+  DESIGNATION_COLORS.find(([rx]) => rx.test(title))?.[1] ?? (role ? ROLE_COLORS[role] : undefined);
 
 export const HEALTH_LABEL: Record<Health, string> = { good: "Healthy", watch: "Watch", risk: "At risk" };
 

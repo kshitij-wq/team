@@ -676,3 +676,8 @@ select.tint option{color:var(--ink);font-weight:400}
 .bd.t6{color:light-dark(var(--warnink),#FFCF5C)}
 .more,.clr,.back,.tst.s-doing{color:light-dark(var(--blue-dark),#8DB4FF)}
 @media (hover:hover) and (pointer:fine){.clr:hover{color:light-dark(var(--blue-darker),#B5CEFF)}}
+.nm small.ptitle{font-size:14px;font-weight:500;margin-top:1px}
+/* On Engineering the title has its own Team column; it moves under the name only where that column is hidden. */
+.nm small.ptitle.narrow{display:none}
+@media(max-width:1000px){.nm small.ptitle.narrow{display:block}}
+.nm small.ptitle.tint{color:light-dark(var(--c),color-mix(in srgb,var(--c) 68%,#fff))}

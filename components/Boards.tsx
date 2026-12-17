@@ -120,13 +120,20 @@ export function People({ board, q, match, open, onSearch }: {
       </div>
 
       {(() => {
-        // Clients are for product and customer success; Building is for engineering.
-        const showClients = group !== "tech" && group !== "leadership";
-        const showBuilding = group === "all" || group === "tech";
-        const cols = ["minmax(200px,1fr)", "230px", showClients && "minmax(0,1.3fr)", showBuilding && "minmax(0,1.6fr)"].filter(Boolean).join(" ");
+        // Engineering: name, team tag, what they're building. Everyone else: title under the name, then their clients.
+        // All mixes both: one "Working on" column with features for engineers and clients for the rest.
+        const isTech = group === "tech";
+        const work = group !== "leadership";
+        const workLabel = group === "all" ? "Working on" : isTech ? "Building" : "Clients";
+        const cols = ["minmax(220px,1fr)", isTech && "230px", work && "minmax(0,2fr)"].filter(Boolean).join(" ");
+        const titleOf = (p: { title: string; role: Role }) => {
+          const t = p.title || ROLE_LABEL[p.role];
+          const c = designationColor(t, p.role);
+          return { t, style: c ? ({ ["--c" as string]: c } as React.CSSProperties) : undefined, cls: c ? " tint" : "" };
+        };
         return (
           <div className="card ptbl" style={{ ["--cols" as string]: cols }}>
-            <div className="pr th"><span>Name</span><span className="c-role">Team</span>{showClients && <span>Clients</span>}{showBuilding && <span>Building</span>}</div>
+            <div className="pr th"><span>Name</span>{isTech && <span>Team</span>}{work && <span>{workLabel}</span>}</div>
             {list.length === 0 && (
               <div className="cb"><div className="empty">
                 {q ? "Nobody matches your search." : `No one in ${teamName} yet.`}
@@ -134,28 +141,20 @@ export function People({ board, q, match, open, onSearch }: {
               </div></div>
             )}
             {list.map((p) => {
-              const building = p.role === "tech" ? p.features.filter((f) => f.status !== "merged_prod") : [];
+              const { t, style, cls } = titleOf(p);
+              const building = p.features.filter((f) => f.status !== "merged_prod");
               return (
                 <button key={p.id} type="button" className="pr" onClick={() => open("person", p.id)}>
                   <span className="nm"><Avatar name={p.name} size="md" />
-                    <span><PersonName name={p.name} /></span>
+                    <span><PersonName name={p.name} /><small className={`ptitle${cls}${isTech ? " narrow" : ""}`} style={style}>{t}</small></span>
                   </span>
-                  <span className="c-role">{(() => {
-                    const t = p.title || ROLE_LABEL[p.role];
-                    const c = designationColor(t);
-                    return c ? <span className="bd tint" style={{ ["--c" as string]: c }}>{t}</span> : <Tag tone={0}>{t}</Tag>;
-                  })()}</span>
-                  {showClients && (
-                    <span className="c-cl lab" data-l="Clients">
+                  {isTech && <span className="c-role"><span className={`bd${cls || " t0"}`} style={style}>{t}</span></span>}
+                  {work && (
+                    <span className="c-cl lab" data-l={workLabel}>
                       <span className="tags">
-                        {p.clients.length ? <ClientMarks clients={p.clients} /> : <span className="muted">—</span>}
-                      </span>
-                    </span>
-                  )}
-                  {showBuilding && (
-                    <span className="c-fe lab" data-l="Building">
-                      <span className="tags">
-                        {building.length ? building.map((f) => <span key={f.id} className="tg"><span>{f.name}</span></span>) : <span className="muted">{p.role === "tech" && p.focus ? p.focus : "—"}</span>}
+                        {p.role === "tech"
+                          ? (building.length ? building.map((f) => <span key={f.id} className="tg"><span>{f.name}</span></span>) : <span className="muted">{p.focus || "—"}</span>)
+                          : (p.clients.length ? <ClientMarks clients={p.clients} /> : <span className="muted">—</span>)}
                       </span>
                     </span>
                   )}
