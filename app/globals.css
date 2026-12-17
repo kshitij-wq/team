@@ -739,7 +739,7 @@ button.tg{background:transparent;font:inherit;cursor:pointer}
 .gl2-arrow.prev .i{transform:rotate(180deg)}
 @media (hover:hover) and (pointer:fine){.gl2-arrow:hover{border-color:var(--ink3);color:var(--ink)}}
 .gl2-list{display:flex;flex-direction:column}
-.gl2-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px 22px;border:0;border-top:1px solid var(--line);background:none;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.gl2-item{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px 22px;border:0;border-top:1px solid var(--line);background:none;text-align:left;color:inherit;font:inherit;cursor:pointer}
 .gl2-item:first-child{border-top:0}
 .gl2-item .logo{width:40px;height:40px}
 .gl2-it-main{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -747,7 +747,18 @@ button.tg{background:transparent;font:inherit;cursor:pointer}
 .gl2-it-main small{font-size:13px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gl2-it-tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 @media (hover:hover) and (pointer:fine){.gl2-item:hover{background:var(--t1)}.gl2-item:hover b{text-decoration:underline;text-underline-offset:3px}}
-@media(max-width:600px){.gl2-item{grid-template-columns:auto minmax(0,1fr);padding:12px 16px}.gl2-it-tags{grid-column:2;justify-content:flex-start}}
+@media(max-width:600px){.gl2-item{grid-template-columns:auto auto minmax(0,1fr);padding:12px 16px}.gl2-it-tags{grid-column:3;justify-content:flex-start}}
 /* Phones: the client cards' field pairs line up along their inputs; the top menu fades at the edge to show it scrolls. */
 @media(max-width:860px){.lr{align-items:end}
 .nav{-webkit-mask-image:linear-gradient(to right,#000 85%,transparent);mask-image:linear-gradient(to right,#000 85%,transparent);padding-right:24px}}
+/* Go-lives by date: the day badge in the month list, the undated chips, the other-years note. */
+.gl2-day{--cc:light-dark(var(--c),color-mix(in srgb,var(--c) 68%,#fff));display:flex;flex-direction:column;align-items:center;justify-content:center;width:48px;height:48px;border-radius:8px;background:light-dark(color-mix(in srgb,var(--c) 10%,var(--card)),color-mix(in srgb,var(--c) 22%,var(--card)));color:var(--cc);line-height:1}
+.gl2-day b{font-size:18px;font-weight:700}
+.gl2-day small{font-size:11px;font-weight:600;text-transform:uppercase;margin-top:2px}
+.gl2-undated{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 24px 18px;border-top:1px solid var(--line)}
+.gl2-undated>span{font-size:13px;color:var(--ink3)}
+.gl2-undated>div{display:flex;flex-wrap:wrap;gap:8px}
+.gl2-chip{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:3px 10px 3px 4px;border:1px solid var(--line2);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.gl2-chip .logo{width:26px;height:26px;font-size:10px;border-radius:50%}
+@media (hover:hover) and (pointer:fine){.gl2-chip:hover{border-color:var(--ink3)}}
+.gl2-ticks>span{font-size:12px;color:var(--ink3);align-self:center}
