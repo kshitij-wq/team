@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Board, ClientView, Health, Product, Stage } from "@/lib/types";
-import { HEALTHS, PRODUCTS, STAGES } from "@/lib/types";
+import { HEALTHS, PRODUCTS, STAGES, isLiveStage } from "@/lib/types";
 import { HEALTH_COLOR, HEALTH_LABEL, PRODUCT_COLOR, PRODUCT_LABEL, PRODUCT_SHORT, STAGE_COLOR, STAGE_LABEL, localDate, logoSrc, monthColor, plural } from "@/lib/format";
 import type { CSSProperties } from "react";
 import type { ClientPatch } from "@/lib/store";
@@ -94,7 +94,7 @@ function ProductPicker({ name, value, onChange }: { name: string; value: Product
 /** Go-live dates: red when passed and not live, amber within 30 days, green once live. */
 function goLiveColor(c: ClientView): string | undefined {
   if (!c.go_live) return undefined;
-  const live = c.stage === "cycle_live" || c.stage === "bonus_cycle";
+  const live = isLiveStage(c.stage);
   if (live) return "#15803D";
   if (c.stage === "cycle_closed") return undefined;
   const today = localDate(0);
@@ -136,7 +136,7 @@ function Row({ c, board, save, open, kids = 0, expanded, onToggle, sub }: {
       <label className="lab" data-l="Cycle month">
         <SaveOnBlur color={monthColor(c.cycle_month ?? "")} value={c.cycle_month ?? ""} label={`Cycle month for ${c.name}`} placeholder="e.g. May" maxLength={80} onSave={(v) => save(c.id, { cycle_month: v })} />
       </label>
-      <label className="lab" data-l={c.stage === "cycle_live" ? "Went live" : "Go-live"}>
+      <label className="lab" data-l={isLiveStage(c.stage) ? "Went live" : "Go-live"}>
         <SaveOnBlur type="date" color={goLiveColor(c)} value={c.go_live ?? ""} label={`Go-live date for ${c.name}`} onSave={(v) => save(c.id, { go_live: v || null })} />
       </label>
       <label className="lab" data-l="Implementation owner">

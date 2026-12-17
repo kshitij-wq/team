@@ -1,5 +1,5 @@
 /** The CompUp client tracker's stages, in order; "unsorted" is the Clients bucket for clients not placed yet. */
-export const STAGES = ["unsorted", "onboarding", "integration", "uat", "prod_refresh", "cycle_live", "bonus_cycle", "cycle_closed"] as const;
+export const STAGES = ["unsorted", "onboarding", "integration", "uat", "prod_refresh", "cycle_live", "mid_year_cycle", "bonus_cycle", "cycle_closed"] as const;
 export const HEALTHS = ["good", "watch", "risk"] as const;
 const ROLES = ["product", "tech", "cs", "sales", "operations", "leadership", "other"] as const;
 const PERSON_STATUSES = ["active", "blocked", "ooo"] as const;
@@ -16,7 +16,7 @@ export const TASK_STATUSES = ["todo", "doing", "done", "blocked"] as const;
 
 export type Stage = (typeof STAGES)[number];
 /** A comp cycle is running. */
-export const isLiveStage = (s: Stage) => s === "cycle_live" || s === "bonus_cycle";
+export const isLiveStage = (s: Stage) => s === "cycle_live" || s === "mid_year_cycle" || s === "bonus_cycle";
 /** Getting set up or refreshed for a cycle. */
 export const isInProgressStage = (s: Stage) => s === "onboarding" || s === "integration" || s === "uat" || s === "prod_refresh";
 export type Health = (typeof HEALTHS)[number];

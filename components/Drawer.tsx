@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type React from "react";
 import type { Board, FeatureStatus, Health, Kind, PersonStatus, Product, Role, Stage } from "@/lib/types";
-import { FEATURE_STATUSES, HEALTHS, KINDS, PRODUCTS, STAGES } from "@/lib/types";
+import { FEATURE_STATUSES, HEALTHS, KINDS, PRODUCTS, STAGES, isLiveStage } from "@/lib/types";
 import {
   HEALTH_COLOR, PRODUCT_COLOR, STAGE_COLOR, monthColor,
   PRODUCT_LABEL, HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, ROLE_LABEL, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, localDate, logoSrc, relativeTime, shortDate,
@@ -331,7 +331,7 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
         <Field label="Health" id="f-health"><select className="in tint" style={tintOf(HEALTH_COLOR[health])} id="f-health" value={health} onChange={(e) => setHealth(e.target.value as Health)}>{HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}</select></Field>
       </div>
       <div className="g">
-        <Field label={stage === "cycle_live" ? "Went live on" : "Go-live date"} id="f-golive"><input className="in" id="f-golive" type="date" value={goLive} onChange={(e) => setGoLive(e.target.value)} /></Field>
+        <Field label={isLiveStage(stage) ? "Went live on" : "Go-live date"} id="f-golive"><input className="in" id="f-golive" type="date" value={goLive} onChange={(e) => setGoLive(e.target.value)} /></Field>
         <Field label="Implementation owner" id="f-owner">
           <select className={`in${owner ? " tint" : ""}`} style={tintOf(personColors.get(board.people.find((p) => p.id === owner)?.name ?? ""))} id="f-owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
             <option value="">No one yet</option>

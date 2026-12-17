@@ -37,7 +37,7 @@ Context for continuing this project in a new chat or account. Paste this file (o
 - `metrics_daily` — daily counts for the KPI trend lines (kept by triggers).
 - RLS: open to `anon` (anyone with the link). Setting `radar.seeding = on` in a session suppresses automatic feed posts (used by imports).
 
-**Client stages** (from the CompUp client tracker): `unsorted` (shown as "Clients" — not placed yet), `onboarding`, `integration`, `uat`, `prod_refresh`, `cycle_live`, `bonus_cycle`, `cycle_closed`. Live = cycle_live + bonus_cycle; In progress = onboarding, integration, uat, prod_refresh.
+**Client stages** (from the CompUp client tracker): `unsorted` (shown as "Clients" — not placed yet), `onboarding`, `integration`, `uat`, `prod_refresh`, `cycle_live`, `mid_year_cycle`, `bonus_cycle`, `cycle_closed`. Live = cycle_live + mid_year_cycle + bonus_cycle; In progress = onboarding, integration, uat, prod_refresh.
 
 **Feature statuses** (from the weekly Product & Engineering tracker): `not_picked`, `discussion`, `discussion_done`, `ready_dev`, `in_progress`, `dev_review`, `merged_dev`, `ready_demo`, `merged_demo`, `ready_prod`, `merged_prod`, `on_hold`.
 
@@ -54,6 +54,7 @@ Context for continuing this project in a new chat or account. Paste this file (o
 9. `20261224000000_people_teams.sql` — `operations` role; adds Manoj P, Shalini, Shradha Vadhone (sales), Meenal Jha (operations), Ramesh Konatham, Anurag, Anshul Mishra (leadership)
 10. `20261225000000_client_groups.sql` — `parent_id`; splits "VA Tech / New Tap / Kuvera" into three, adds Prefr, puts CreditVidya, Prefr, VA Tech, New Tap, Kuvera under CRED
 11. `20261226000000_client_products.sql` — `products`
+12. `20261227000000_mid_year_cycle.sql` — Mid-year cycle stage (counts as live: stage check, feed label, daily live count)
 
 Imports (also run): `supabase/imports/2026-12-10_tracker_moves.sql` (33 features that moved or were new on the 10 Dec tracker) and `supabase/imports/2026-12-17_client_tracker.sql` (stage, CSM, SPOC, cycle month, health for 41 clients; added CreditVidya, VA Tech / New Tap / Kuvera, Ionic, Infocepts, RPG KACL, NSDL).
 

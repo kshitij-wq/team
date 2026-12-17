@@ -8,6 +8,7 @@ export const STAGE_LABEL: Record<Stage, string> = {
   uat: "UAT",
   prod_refresh: "Prod refresh",
   cycle_live: "Cycle live",
+  mid_year_cycle: "Mid-year cycle",
   bonus_cycle: "Bonus cycle",
   cycle_closed: "Cycle closed",
 };
@@ -50,7 +51,7 @@ export const PRODUCT_SHORT: Record<Product, string> = {
 /** Text colours for values in the client table (all readable on white; dark mode lightens them). */
 export const STAGE_COLOR: Record<Stage, string> = {
   unsorted: "#637381", onboarding: "#1D4ED8", integration: "#7E22CE", uat: "#0E7490",
-  prod_refresh: "#B45309", cycle_live: "#15803D", bonus_cycle: "#0F766E", cycle_closed: "#637381",
+  prod_refresh: "#B45309", cycle_live: "#15803D", mid_year_cycle: "#4D7C0F", bonus_cycle: "#0F766E", cycle_closed: "#637381",
 };
 export const HEALTH_COLOR: Record<Health, string> = { good: "#15803D", watch: "#B45309", risk: "#BE123C" };
 export const PRODUCT_COLOR: Record<Product, string> = {
@@ -118,6 +119,7 @@ export const STAGE_TONE: Record<Stage, Tone> = {
   uat: 3,
   prod_refresh: 6,
   cycle_live: 4,
+  mid_year_cycle: 4,
   bonus_cycle: 4,
   cycle_closed: 0,
 };

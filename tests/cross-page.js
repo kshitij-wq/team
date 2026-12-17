@@ -4,7 +4,7 @@
 // Needs Playwright with a Chromium browser (npx playwright install chromium).
 const { chromium } = require('playwright');
 const U = process.env.LINEUP_URL || 'http://127.0.0.1:3000/';
-const LIVE = ['Cycle live', 'Bonus cycle'], PROGRESS = ['Onboarding', 'Integration', 'UAT', 'Prod refresh'];
+const LIVE = ['Cycle live', 'Mid-year cycle', 'Bonus cycle'], PROGRESS = ['Onboarding', 'Integration', 'UAT', 'Prod refresh'];
 const fails = []; const ok = (cond, what, detail) => { if (!cond) fails.push(`${what}: ${detail ?? ''}`); return cond; };
 const eqSet = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 

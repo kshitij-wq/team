@@ -21,7 +21,7 @@ const firstMonth = (c: ClientView) => Math.min(...marks(c).map((k) => k.m + (k.d
 const label = (k: Mark, _year?: number) => (k.date ? shortDate(k.date) : MONTHS[k.m]); // shortDate adds the year when it isn't this one
 const daysIn = (m: number, y: number) => new Date(y, m + 1, 0).getDate();
 
-/** "Live" for clients in Cycle live or Bonus cycle, otherwise the stage they're in on the way. */
+/** "Live" for clients in Cycle live, Mid-year cycle or Bonus cycle, otherwise the stage they're in on the way. */
 const StateTag = ({ c }: { c: ClientView }) =>
   isLiveStage(c.stage) ? <Tag tone={4}>Live</Tag> : <Tag tone={STAGE_TONE[c.stage]}>{STAGE_LABEL[c.stage]}</Tag>;
 
