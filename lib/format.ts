@@ -37,13 +37,13 @@ export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
 export const PRODUCT_LABEL: Record<Product, string> = {
   workforce_planning: "Workforce planning",
   performance_moderation: "Performance moderation",
-  compensation: "Appraisal / Compensation",
+  compensation: "Appraisal",
   sales_incentive: "Sales incentive",
   offer_proposal: "Offer proposal",
 };
 /** For tight places like the client list column; the full name shows on hover. */
 export const PRODUCT_SHORT: Record<Product, string> = {
-  workforce_planning: "Workforce", performance_moderation: "Moderation", compensation: "Comp",
+  workforce_planning: "Workforce", performance_moderation: "Moderation", compensation: "Appraisal",
   sales_incentive: "Incentive", offer_proposal: "Offer",
 };
 
