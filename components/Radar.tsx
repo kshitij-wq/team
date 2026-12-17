@@ -95,7 +95,7 @@ export default function Radar() {
     const name = board?.features.find((f) => f.id === id)?.name;
     try {
       await actions.moveFeature(id, to);
-      setToast({ msg: `${name ?? "Moved"} → ${STATUS_LABEL[to]}` });
+      setToast({ msg: `${name ?? "Moved"} → ${STATUS_LABEL[to]}${to === "merged_prod" ? " · now in Shipped" : ""}` });
     } catch (e) {
       setToast({ msg: e instanceof Error ? e.message : "Couldn't move it. Try again.", err: true });
     }

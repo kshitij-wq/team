@@ -203,38 +203,40 @@ function Shipped({ list, open, q }: { list: FeatureView[]; open: Opener; q: stri
   );
 }
 
+/** The board's columns: everything but On prod, which is the Shipped tab. */
+const BOARD_GROUPS = FEATURE_GROUPS.filter((g) => g.key !== "prod");
+
 export function Features({ board, q, match, open, onSearch, onMove }: { board: Board; q: string; match: Match; open: Opener; onSearch: (v: string) => void; onMove: Mover }) {
   const drag = useDrag();
   // Moves in the last 7 days: the weekly tracker plus anything moved on the board since.
   const since = localDate(-7);
   const recent = (f: { moved_on?: string | null }) => !!f.moved_on && f.moved_on >= since;
   const [tab, setTab] = useState<"board" | "shipped">("board");
-  // On prod keeps the last 14 days on the board; older shipped work lives in the Shipped tab.
-  const cutoff = localDate(-13);
-  const archived = (f: { status: FeatureStatus } & Parameters<typeof shipDay>[0]) => f.status === "merged_prod" && shipDay(f) < cutoff;
   const list = board.features.filter((f) =>
     match(f.name, f.client?.name, f.owners.map((o) => o.name), f.productOwner?.name, f.latest_update, STATUS_LABEL[f.status]));
-  const onBoard = list.filter((f) => !archived(f));
+  // Merged to prod = shipped: it leaves the board for the Shipped tab.
+  const onBoard = list.filter((f) => f.status !== "merged_prod");
   const shipped = list.filter((f) => f.status === "merged_prod");
-  const older = shipped.filter(archived).length;
-  const inGroup = (key: string) => board.features.filter((f) => featureGroup(f.status).key === key && !archived(f)).length;
+  const inGroup = (key: string) => board.features.filter((f) => featureGroup(f.status).key === key).length;
+  const shipDrop = drag.column("shipped", (id) => onMove(id, "merged_prod"));
   const movedCount = board.features.filter(recent).length;
   return (
     <>
       <PageHead label="Delivery" title="Features."
-        sub={`${inGroup("build")} building, ${inGroup("demo")} on demo, ${inGroup("ready")} ready for prod, ${inGroup("prod")} shipped in the last 14 days${movedCount ? `. ${movedCount} moved in the last 7 days` : ""}`}>
+        sub={`${inGroup("build")} building, ${inGroup("demo")} on demo, ${inGroup("ready")} ready for prod, ${inGroup("prod")} shipped${movedCount ? `. ${movedCount} moved in the last 7 days` : ""}`}>
         <Search q={q} onSearch={onSearch} label="Search features" />
         <button type="button" className="btn pri addbtn" onClick={() => open("feature", null)}><Icon name="plus" />Add feature</button>
       </PageHead>
       <div className="ptabs">
         <div className="seg" role="group" aria-label="Features view">
           <button type="button" aria-pressed={tab === "board"} onClick={() => setTab("board")}>Board<em>{onBoard.length}</em></button>
-          <button type="button" aria-pressed={tab === "shipped"} onClick={() => setTab("shipped")}>Shipped<em>{shipped.length}</em></button>
+          <button type="button" aria-pressed={tab === "shipped"} onClick={() => setTab("shipped")} title="Drop a card here to ship it"
+            className={shipDrop.className.endsWith(" drop") ? "drop" : undefined} onDragOver={shipDrop.onDragOver} onDragLeave={shipDrop.onDragLeave} onDrop={shipDrop.onDrop}>Shipped<em>{shipped.length}</em></button>
         </div>
       </div>
       {tab === "shipped" ? <Shipped list={shipped} open={open} q={q} /> : (
-      <div className="board" style={{ ["--n" as string]: FEATURE_GROUPS.length, ["--gap" as string]: "12px" }}>
-        {FEATURE_GROUPS.map((g) => {
+      <div className="board" style={{ ["--n" as string]: BOARD_GROUPS.length, ["--gap" as string]: "12px" }}>
+        {BOARD_GROUPS.map((g) => {
           const fs = onBoard.filter((f) => g.statuses.includes(f.status))
             .sort((x, y) => (y.moved_on ?? "").localeCompare(x.moved_on ?? "") || x.name.localeCompare(y.name));
           return (
@@ -242,7 +244,7 @@ export function Features({ board, q, match, open, onSearch, onMove }: { board: B
               <div className="colh" style={{ ["--c" as string]: TONE_COLOR[GROUP_TONE[g.key]] }}>
                 <h3>{g.label}</h3><span className="cnt">{fs.length}</span>
               </div>
-              {fs.length === 0 && <div className="empty">{g.key === "prod" ? "Nothing shipped in the last 14 days" : "Nothing here"}</div>}
+              {fs.length === 0 && <div className="empty">Nothing here</div>}
               {fs.map((f) => {
                 const moved = recent(f);
                 return (
@@ -274,9 +276,6 @@ export function Features({ board, q, match, open, onSearch, onMove }: { board: B
                   </div>
                 );
               })}
-              {g.key === "prod" && older > 0 && (
-                <button type="button" className="ship-more" onClick={() => setTab("shipped")}>+ {older} shipped earlier · see Shipped</button>
-              )}
             </div>
           );
         })}

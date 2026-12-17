@@ -140,10 +140,16 @@ async function check(p, label) {
 
   // Move a feature on the board: Overview delivery counts and People building tag follow.
   await p.goto(U + '#features'); await p.waitForTimeout(600);
-  const before = await p.locator('.colh', { hasText: 'On prod' }).locator('.cnt').innerText();
+  // Merged to prod = shipped: the card leaves the board and joins the Shipped tab.
+  const shippedTab = p.locator('[aria-label="Features view"] button', { hasText: 'Shipped' }).locator('em');
+  const before = await shippedTab.innerText();
+  ok(await p.locator('.colh', { hasText: 'On prod' }).count() === 0, 'board has no On prod column', '');
   await p.locator('.tile', { hasText: 'SAML SSO' }).locator('select').selectOption('merged_prod'); await p.waitForTimeout(500);
-  const after = await p.locator('.colh', { hasText: 'On prod' }).locator('.cnt').innerText();
-  ok(Number(after) === Number(before) + 1, 'feature moved to On prod', `${before} -> ${after}`);
+  const after = await shippedTab.innerText();
+  ok(Number(after) === Number(before) + 1, 'shipped feature counted in Shipped', `${before} -> ${after}`);
+  ok(await p.locator('.tile', { hasText: 'SAML SSO' }).count() === 0, 'shipped feature leaves the board', '');
+  await p.locator('[aria-label="Features view"] button', { hasText: 'Shipped' }).click(); await p.waitForTimeout(200);
+  ok(await p.locator('.ship-row', { hasText: 'SAML SSO' }).count() === 1, 'shipped feature listed in Shipped', '');
   await p.goto(U + '#people'); await p.waitForTimeout(500);
   ok(!(await p.locator('.ptbl .pr', { hasText: 'Dev Menon' }).innerText()).includes('SAML SSO'), 'People: shipped feature leaves Building', '');
   await p.goto(U + '#overview'); await p.waitForTimeout(500);
