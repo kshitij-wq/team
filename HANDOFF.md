@@ -57,7 +57,7 @@ Context for continuing this project in a new chat or account. Paste this file (o
 
 Imports (also run): `supabase/imports/2026-12-10_tracker_moves.sql` (33 features that moved or were new on the 10 Dec tracker) and `supabase/imports/2026-12-17_client_tracker.sql` (stage, CSM, SPOC, cycle month, health for 41 clients; added CreditVidya, VA Tech / New Tap / Kuvera, Ionic, Infocepts, RPG KACL, NSDL).
 
-Also run by hand in chat (not in files): people's roles and titles (below), deleting Anshul Mishra (later added back as a leader), setting all clients to `unsorted` early on, deleting early fake features, deleting the churned clients HCC, Infocepts and GoKwik.
+Also run by hand in chat (not in files): people's roles and titles (below), deleting Anshul Mishra (later added back as a leader), setting all clients to `unsorted` early on, deleting early fake features, deleting the churned clients HCC, Infocepts and GoKwik. Groups set by hand: RPG (itself = HML & Enterprise) over CEAT, KEC International, RPG Life Sciences, Raychem, RPG KACL; Angel One over Ionic. CreditVidya merged into Prefr (`supabase/imports/2026-12-18_prefr_merge.sql`: one row named Prefr, with CreditVidya's stage, owners and history).
 
 All migrations and imports were run twice on a scratch Postgres 16 to confirm they are safe to repeat.
 
