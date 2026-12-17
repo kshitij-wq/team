@@ -294,7 +294,7 @@ export function People({ board, q, match, open, onSearch, onTask, setTasksSince 
 
       {tab === "members" && (() => {
         // Clients are for product and customer success; Building is for engineering.
-        const showClients = group !== "tech";
+        const showClients = group !== "tech" && group !== "leadership";
         const showBuilding = group === "all" || group === "tech";
         const cols = ["minmax(200px,1fr)", "230px", showClients && "minmax(0,1.3fr)", showBuilding && "minmax(0,1.6fr)"].filter(Boolean).join(" ");
         return (
