@@ -319,7 +319,7 @@ a.kpi{display:block;color:var(--bandink)}
 @media (hover:hover) and (pointer:fine){.move select:hover{border-color:var(--ink)}}
 /* client list */
 .ltbl{overflow:hidden}
-.lr{display:grid;grid-template-columns:minmax(190px,1.5fr) 130px 140px 112px 120px 140px minmax(130px,1fr) minmax(130px,1fr);gap:10px;align-items:center;padding:10px 20px;border-top:1px solid var(--line);min-height:66px}
+.lr{display:grid;grid-template-columns:minmax(190px,1.5fr) 124px 158px 112px 120px 140px minmax(130px,1fr) minmax(130px,1fr);gap:10px;align-items:center;padding:10px 20px;border-top:1px solid var(--line);min-height:66px}
 .lr:first-child{border-top:0}
 .lr.th{min-height:44px;font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--ink3)}
 .lr-name{background:none;border:0;padding:0;margin:0;text-align:left;color:inherit;cursor:pointer;font:inherit}
@@ -331,7 +331,7 @@ select.cell{appearance:none;padding-right:28px;cursor:pointer;background:url("da
 .stage-sel{display:flex;align-items:center;gap:8px}
 @media (hover:hover) and (pointer:fine){.cell:hover{border-color:var(--line2)}
 .lr-name:hover b{text-decoration:underline;text-underline-offset:3px}}
-@media(max-width:1300px){.ltbl{overflow-x:auto}.lr{min-width:1210px}}
+@media(max-width:1300px){.ltbl{overflow-x:auto}.lr{min-width:1222px}}
 @media(max-width:860px){.lr{grid-template-columns:1fr 1fr;gap:10px 12px;padding:14px 16px;min-width:0}
 .lr.th{display:none}
 .lr-first{grid-column:1/-1}
@@ -794,3 +794,8 @@ button.tg{background:transparent;font:inherit;cursor:pointer}
 .gl2-more{font-weight:500;color:var(--ink3)}
 /* UI pass: long cell values end in "…" instead of being cut mid-word. */
 .cell{text-overflow:ellipsis}
+/* Coloured cells: the whole cell takes a soft fill and border in its colour (stage, health, cycle month, go-live,
+   owner, CSM), with the text a shade deeper. Light and dark each have their own steps; all text >= 5:1 on its fill. */
+.cell.tint,.psel.tint,.in.tint{background-color:light-dark(color-mix(in srgb,var(--c) 10%,var(--card)),color-mix(in srgb,var(--c) 16%,var(--card)));border-color:light-dark(color-mix(in srgb,var(--c) 35%,transparent),color-mix(in srgb,var(--c) 45%,transparent));color:light-dark(color-mix(in srgb,var(--c) 90%,#000),color-mix(in srgb,var(--c) 64%,#fff))}
+.psel.tint .pname{color:inherit}
+@media (hover:hover) and (pointer:fine){.cell.tint:hover,.psel.tint:hover{border-color:light-dark(color-mix(in srgb,var(--c) 60%,transparent),color-mix(in srgb,var(--c) 70%,transparent))}}

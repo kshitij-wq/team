@@ -223,7 +223,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
                   <h4>Up next</h4>
                   {next.map((f) => (
                     <button key={f.id} type="button" className="nx" onClick={() => open("feature", f.id)}>
-                      {f.client ? <Logo name={f.client.name} src={logoSrc(f.client)} /> : <Logo name="Platform"><Icon name="layers" /></Logo>}
+                      {f.client ? <Logo name={f.client.name} src={logoSrc(f.client)} /> : <Logo name="Platform"><Icon name="puzzle" /></Logo>}
                       <span>
                         <b title={f.name}>{f.name}</b>
                         <small>{f.client?.name ?? "Platform"} · {f.owners[0]?.name ?? "Unassigned"}</small>

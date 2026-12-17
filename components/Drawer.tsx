@@ -212,7 +212,7 @@ export function Drawer({ panel, board, actions, onClose, onToast, onOpen }: {
     else {
       head = (
         <>
-          <Logo name="F" size="lg"><Icon name="layers" /></Logo>
+          <Logo name="F" size="lg"><Icon name="puzzle" /></Logo>
           <div className="tt">
             <h2>{f?.name || "New feature"}</h2>
             <p>{f ? f.latest_update || "No update yet" : "Track something the team is building."}</p>

@@ -99,14 +99,15 @@ export function Square() {
   return <i className="sq" />;
 }
 
-export function Icon({ name }: { name: "search" | "cal" | "plus" | "x" | "layers" | "chev" }) {
+export function Icon({ name }: { name: "search" | "cal" | "plus" | "x" | "puzzle" | "chev" }) {
   const paths: Record<string, ReactNode> = {
     search: (<><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>),
     cal: (<><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></>),
     plus: <path d="M12 5v14M5 12h14" />,
     x: <path d="M18 6 6 18M6 6l12 12" />,
     chev: <path d="m9 6 6 6-6 6" />,
-    layers: (<><path d="m12 2 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5" /><path d="m3 17 9 5 9-5" /></>),
+    // A feature that isn't tied to a client (CompUp platform work).
+    puzzle: <path d="M19.44 7.85c-.05.32.06.65.29.88l1.57 1.57a2.41 2.41 0 0 1 0 3.41l-1.61 1.61a.98.98 0 0 1-.84.28c-.47-.07-.8-.48-.97-.93a2.5 2.5 0 1 0-3.21 3.21c.45.17.86.5.93.97a.98.98 0 0 1-.28.84l-1.61 1.61a2.41 2.41 0 0 1-3.41 0l-1.57-1.57a1.03 1.03 0 0 0-.88-.29c-.49.07-.84.5-1.02.97a2.5 2.5 0 1 1-3.24-3.24c.46-.18.89-.53.97-1.02a1.03 1.03 0 0 0-.29-.88l-1.57-1.57a2.41 2.41 0 0 1 0-3.41L4.23 8.77c.24-.24.58-.35.92-.3.51.08.88.53 1.07 1.01a2.5 2.5 0 1 0 3.26-3.26c-.48-.2-.93-.56-1.01-1.07-.05-.34.06-.68.3-.92l1.53-1.53a2.41 2.41 0 0 1 3.41 0l1.57 1.57c.23.23.56.34.88.29.49-.07.84-.5 1.02-.97a2.5 2.5 0 1 1 3.24 3.24c-.46.18-.89.53-.97 1.02Z" />,
   };
   return (
     <svg className="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -144,8 +145,9 @@ export function PersonSelect({ value, people, onChange, label, empty = "No one y
   value: string | null | undefined; people: { id: string; name: string }[]; onChange: (id: string | null) => void; label: string; empty?: string;
 }) {
   const person = people.find((p) => p.id === value);
+  const color = useContext(PeopleColors).get(person?.name ?? "");
   return (
-    <span className="psel">
+    <span className={`psel${color ? " tint" : ""}`} style={color ? ({ ["--c" as string]: color } as CSSProperties) : undefined}>
       {person
         ? <span className="psel-v"><Avatar name={person.name} bare /><PersonName name={person.name} as="span" text={firstName(person.name)} /></span>
         : <span className="psel-v muted">{empty}</span>}
