@@ -47,7 +47,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
     { label: "Blockers and risks", value: blockers, key: "blockers", tone: 5, go: "#features" },
   ];
 
-  // Clients worth a look, each with why: at risk, late or going live soon, no owner, or moved this week.
+  // Only clients tagged At risk; the Why column adds context (late or going live soon, no owner, moved this week).
   const weekAgo = Date.now() - 7 * 86_400_000;
   const movedThisWeek = new Map<string, string>();
   for (const a of board.activity) {
@@ -56,7 +56,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
     if (to || (!a.field && / moved (back )?to /.test(a.text))) movedThisWeek.set(a.client_id, to ? STAGE_LABEL[to as Stage] ?? to : "");
   }
   const attention = board.clients
-    .filter((c) => match(c.name, c.team.map((p) => p.name), c.latest_update, c.productOwner?.name))
+    .filter((c) => c.health === "risk" && match(c.name, c.team.map((p) => p.name), c.latest_update, c.productOwner?.name))
     .map((c) => {
       const reasons: { label: string; tone: Tone; rank: number }[] = [];
       const d = daysFromToday(c.go_live);
@@ -131,7 +131,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
         <div className="sech">
           <h2>Needs attention.</h2>
           <div>
-            <p>{attention.length ? `${plural(attention.length, "client")} at risk, going live soon, missing an owner or moved this week` : "Every client is on track"}</p>
+            <p>{attention.length ? `${plural(attention.length, "client")} tagged at risk` : "No client is tagged at risk"}</p>
             <div style={{ marginTop: 12 }}>
               <a className="more" href="#list">View all {board.clients.length} clients</a>
             </div>
@@ -144,7 +144,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
               <span className="c-date">Go-live</span><span className="c-team">Team</span>
             </div>
             {attention.length === 0 && (
-              <div className="cb"><Empty>{q ? "No client matches your search." : "Nothing needs attention: no client is at risk, going live in the next 30 days, missing an owner or moved this week."}</Empty></div>
+              <div className="cb"><Empty>{q ? "No client matches your search." : "Nothing needs attention: no client is tagged at risk. Set a client's health to At risk to list it here."}</Empty></div>
             )}
             {attention.map(({ c, reasons }) => {
               const d = daysFromToday(c.go_live);
