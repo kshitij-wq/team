@@ -85,7 +85,9 @@ export function Landing({ access, onView, stats, clients, startEditing = false }
   // A real account that isn't on the editors list can't edit: say so, and sign it out so it doesn't linger.
   useEffect(() => {
     if (!access.ready || !access.email || access.canEdit) return;
-    if (tried.current) setErr("This account can't edit Lineup. Use Just looking to view, or ask the owner for edit access.");
+    if (tried.current) setErr(access.problem
+      ? `Your password is right, but Lineup couldn't check the editors list (${access.problem}). Run the sign-in SQL in Supabase, then try again.`
+      : `Your password is right, but ${access.email} isn't on Lineup's editors list. Add it to the editors table in Supabase, or use Just looking.`);
     tried.current = false;
     setBusy(false);
     access.signOut();
@@ -121,8 +123,8 @@ export function Landing({ access, onView, stats, clients, startEditing = false }
       </section>
 
       <main className="land-side">
+        <div className="land-logo"><BrandMark dark /><b>CompUp</b></div>
         <div className="land-box">
-          <div className="land-logo"><BrandMark dark /><b>CompUp</b></div>
           <h2>{editing ? "Sign in to edit" : "Welcome to Lineup"}</h2>
           <p className="land-sub">{editing ? "Use your editor email and password." : "Pick how you want in."}</p>
 

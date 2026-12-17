@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "./supabase";
 
 export type EditorRole = "owner" | "editor";
-type State = { email: string | null; role: EditorRole | null; ready: boolean };
+/** `problem`: the editors list couldn't be read (e.g. the sign-in SQL hasn't run), as opposed to "not on the list". */
+type State = { email: string | null; role: EditorRole | null; ready: boolean; problem?: string | null };
 
 /**
  * Who is signed in and whether they may edit. Anyone with the link can view; only accounts listed in the
@@ -27,7 +28,7 @@ export function useAccess() {
     const apply = async (email: string | null) => {
       if (!email) { if (live) setS({ email: null, role: null, ready: true }); return; }
       const r = await sb.from("editors").select("role").eq("email", email.toLowerCase()).maybeSingle();
-      if (live) setS({ email, role: (r.data?.role as EditorRole | undefined) ?? null, ready: true });
+      if (live) setS({ email, role: (r.data?.role as EditorRole | undefined) ?? null, ready: true, problem: r.error?.message ?? null });
     };
     // Fires once at start with the saved session, then on every sign-in and sign-out.
     // Supabase warns against awaiting its other calls inside this callback, so the role lookup runs on the next tick.
