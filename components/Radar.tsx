@@ -38,6 +38,7 @@ export default function Radar() {
     const sync = () => {
       setView(viewFromHash());
       setPanel(null);
+      setQ(""); // a search typed on one page shouldn't silently hide rows on the next
     };
     sync();
     window.addEventListener("hashchange", sync);

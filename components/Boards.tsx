@@ -6,7 +6,7 @@ import {
   FEATURE_GROUP_COLOR,
   designationColor, GROUP_TONE, ROLE_LABEL, STATUS_LABEL, STATUS_TONE, TONE_COLOR, localDate, logoSrc, plural, shortDate,
 } from "@/lib/format";
-import { Avatar, Avatars, ClientMark, ClientMarks, Icon, PersonName, Tag } from "./ui";
+import { Avatar, Avatars, ClientMark, ClientMarks, Icon, PersonName, Tag, firstName } from "./ui";
 import type { Opener } from "./Radar";
 
 type Match = (...xs: unknown[]) => boolean;
@@ -124,7 +124,7 @@ export function People({ board, q, match, open, onSearch }: {
         // Engineering: name, team tag, what they're building. Everyone else: title under the name, then their clients.
         // All mixes both: one "Working on" column with features for engineers and clients for the rest.
         const isTech = group === "tech";
-        const work = group !== "leadership";
+        const work = !["leadership", "sales", "operations"].includes(group); // these teams don't carry clients
         const workLabel = group === "all" ? "Working on" : isTech ? "Building" : "Clients";
         const cols = ["minmax(220px,1fr)", isTech && "230px", work && "minmax(0,2fr)"].filter(Boolean).join(" ");
         const titleOf = (p: { title: string; role: Role }) => {
@@ -216,7 +216,7 @@ export function Features({ board, q, match, open, onSearch, onMove }: { board: B
                       {f.productOwner || f.owners.length ? (
                         <dl className="fpeople">
                           <dt>Product</dt>
-                          <dd>{f.productOwner ? <span className="who-line"><Avatar name={f.productOwner.name} bare /><PersonName name={f.productOwner.name} as="span" /></span> : <span className="muted">Not set</span>}</dd>
+                          <dd>{f.productOwner ? <span className="who-line"><Avatar name={f.productOwner.name} bare /><PersonName name={f.productOwner.name} as="span" text={firstName(f.productOwner.name)} /></span> : <span className="muted">Not set</span>}</dd>
                           <dt>Devs</dt>
                           <dd>{f.owners.length ? <Avatars names={f.owners.map((o) => o.name)} max={4} /> : <span className="muted">None yet</span>}</dd>
                         </dl>

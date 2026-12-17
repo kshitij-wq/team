@@ -259,7 +259,7 @@ export function useRadar() {
           demo((t) => {
             const row = { id, name: input.name, role: input.role, title: input.title, status: input.status, focus: input.focus, updated_at: new Date().toISOString() };
             t.people = t.people.some((p) => p.id === id) ? t.people.map((p) => (p.id === id ? row : p)) : [...t.people, row];
-            t.client_people = t.client_people.filter((m) => m.person_id !== id).concat(input.client_ids.map((client_id) => ({ client_id, person_id: id })));
+            if (input.client_ids) t.client_people = t.client_people.filter((m) => m.person_id !== id).concat(input.client_ids.map((client_id) => ({ client_id, person_id: id })));
             return t;
           });
           return id;
@@ -426,7 +426,7 @@ export function useRadar() {
           if (r.error) throw friendly(r.error, "person");
           id = r.data.id as string;
         }
-        await replaceLinks("client_people", "person_id", id, input.client_ids.map((client_id) => ({ client_id, person_id: id as string })));
+        if (input.client_ids) await replaceLinks("client_people", "person_id", id, input.client_ids.map((client_id) => ({ client_id, person_id: id as string })));
         await refresh();
         return id;
       },

@@ -73,7 +73,8 @@ function ProductPicker({ name, value, onChange }: { name: string; value: Product
   return (
     <>
       <button ref={btn} type="button" className="cell lr-prods" aria-haspopup="true" aria-expanded={!!at} onClick={toggle}
-        aria-label={`Products for ${name}: ${value.length ? value.map((k) => PRODUCT_LABEL[k]).join(", ") : "none"}`}>
+        title={value.length ? value.map((k) => PRODUCT_LABEL[k]).join(", ") : undefined}>
+        <span className="sr">Products for {name}: </span>
         {value.length ? value.map((k) => <span key={k} className="tg tint" style={tint(PRODUCT_COLOR[k])}>{PRODUCT_SHORT[k]}</span>) : <span className="muted">Add</span>}
       </button>
       {at && (

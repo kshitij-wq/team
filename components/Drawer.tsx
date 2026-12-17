@@ -373,14 +373,12 @@ function PersonForm({ board, id, role: startRole, actions, onDone }: FormProps &
   const [title, setTitle] = useState(p?.title ?? "");
   const status: PersonStatus = p?.status ?? "active"; // no longer edited: everyone listed is active
   const [focus, setFocus] = useState(p?.focus ?? "");
-  const owned = new Set(board.clients.filter((c) => c.product_owner_id === id).map((c) => c.id));
-  const [clients, setClients] = useState<string[]>(p ? p.clients.filter((c) => !owned.has(c.id)).map((c) => c.id) : []);
   const { busy, err, run } = useSubmit(onDone);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    run(() => actions.savePerson({ id: id ?? undefined, name: name.trim(), role, title: title.trim(), status, focus: focus.trim(), client_ids: clients }),
+    run(() => actions.savePerson({ id: id ?? undefined, name: name.trim(), role, title: title.trim(), status, focus: focus.trim() }),
       id ? "Person saved" : "Person added");
   };
 
@@ -392,10 +390,7 @@ function PersonForm({ board, id, role: startRole, actions, onDone }: FormProps &
           <Field label="Title" id="f-title"><input className="in" id="f-title" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Frontend, Backend, QA, Integration" /></Field>
       </div>
       <Field label="Current focus" id="f-focus"><input className="in" id="f-focus" maxLength={200} value={focus} onChange={(e) => setFocus(e.target.value)} placeholder="What they're on this week" /></Field>
-      <div className="field"><label>Clients they work on</label>
-        <Picks label="Clients" options={board.clients.filter((c) => !owned.has(c.id))} value={clients} onChange={setClients} />
-        {owned.size > 0 && <p className="note">Also implementation owner for {board.clients.filter((c) => owned.has(c.id)).map((c) => c.name).join(", ")}. Change that on the client.</p>}
-      </div>
+      <p className="note">Clients come from the Client list: set this person as a client's implementation owner, CSM or team member there.</p>
       <Actions busy={busy} err={err} isNew={!id} saveLabel={id ? "Save changes" : "Add person"} what="person"
         onDelete={id ? () => run(() => actions.deletePerson(id), "Person removed") : undefined} />
     </form>

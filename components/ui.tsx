@@ -138,7 +138,7 @@ export function Empty({ children }: { children: ReactNode }) {
 
 /** Pick a person, shown as their avatar and coloured name. The native select sits on top, so click, keyboard and screen readers work as usual. */
 /** "Kesava Reddy" → "Kesava"; keeps short first parts like "J Prasath" whole. */
-const firstName = (n: string) => { const [a] = n.split(" "); return a.length > 2 ? a : n; };
+export const firstName = (n: string) => { const [a] = n.split(" "); return a.length > 2 ? a : n; };
 
 export function PersonSelect({ value, people, onChange, label, empty = "No one yet" }: {
   value: string | null | undefined; people: { id: string; name: string }[]; onChange: (id: string | null) => void; label: string; empty?: string;

@@ -216,7 +216,8 @@ export interface PersonInput {
   title: string;
   status: PersonStatus;
   focus: string;
-  client_ids: string[];
+  /** Leave out to keep the person's client links as they are (they're set from the Client list). */
+  client_ids?: string[];
 }
 
 export interface FeatureInput {

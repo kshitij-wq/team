@@ -31,7 +31,7 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .nav a[aria-current=page]{color:var(--bandink)}
 .nav a[aria-current=page]::before{content:"[";margin-right:2px}
 .nav a[aria-current=page]::after{content:"]";margin-left:2px}
-.nav a i{font-style:normal;opacity:.7}
+.nav a i{font-style:normal;color:rgba(255,255,255,.85)}
 .gnav .tools{display:flex;align-items:center;gap:14px}
 .status{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:13px;text-transform:uppercase;white-space:nowrap;color:var(--bandink2)}
 .status .dot{width:8px;height:8px;background:var(--bandink2);flex:none}
@@ -359,7 +359,7 @@ select.cell{appearance:none;padding-right:28px;cursor:pointer;background:url("da
 .band .bd.t1,.dh .bd.t1{background:#C6DAFF;color:var(--blue-darker)}
 .band .bd.t3,.dh .bd.t3{background:#fff;color:var(--char)}
 .band .bd.t4,.dh .bd.t4{background:#AAF27F;color:#08660D}
-.band .bd.t5,.dh .bd.t5{background:#FADEE1;color:var(--coralink)}
+.band .bd.t5,.dh .bd.t5{background:#FADEE1;color:#9A1527}
 .band .bd.t6,.dh .bd.t6{background:#FFF7CD;border-color:#FFF7CD;color:var(--warnink)}
 .col.drop{background:rgba(56,125,255,.06);outline-color:var(--blue)}
 .toast.err{background:var(--coral);color:#fff}
@@ -487,7 +487,7 @@ button.qt{cursor:pointer}
 @media (hover:hover) and (pointer:fine){button.qt:hover,.ptask:hover span{text-decoration:underline;text-underline-offset:3px}
 button.qt:hover{border-color:var(--ink)}}
 /* ---- people colours: a solid avatar and a coloured name, the same colour everywhere ---- */
-.av.c{background:light-dark(color-mix(in srgb,var(--pc) 14%,var(--card)),color-mix(in srgb,var(--pc) 24%,var(--card)));color:light-dark(color-mix(in srgb,var(--pc) 82%,#000),color-mix(in srgb,var(--pc) 68%,#fff));font-family:var(--sans);font-weight:700;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) 28%,transparent),0 0 0 2px var(--card)}
+.av.c{background:light-dark(color-mix(in srgb,var(--pc) 14%,var(--card)),color-mix(in srgb,var(--pc) 24%,var(--card)));color:light-dark(color-mix(in srgb,var(--pc) 82%,#000),color-mix(in srgb,var(--pc) 60%,#fff));font-family:var(--sans);font-weight:700;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) 28%,transparent),0 0 0 2px var(--card)}
 .dh .av.c{background:var(--pc);color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.9)}
 .pname,.pcard-h .who.pname{color:light-dark(var(--pc),color-mix(in srgb,var(--pc) 68%,#fff));font-weight:700}
 /* People: a team, then its members or its daily tasks */
@@ -697,34 +697,57 @@ select.tint option{color:var(--ink);font-weight:400}
 .pick.cpick[aria-pressed=true]{background:light-dark(color-mix(in srgb,var(--c) 12%,var(--card)),color-mix(in srgb,var(--c) 26%,var(--card)));border-color:light-dark(var(--c),color-mix(in srgb,var(--c) 68%,#fff));color:light-dark(var(--c),color-mix(in srgb,var(--c) 68%,#fff))}
 @media (hover:hover) and (pointer:fine){.pick.cpick:hover:not([aria-pressed=true]){border-color:light-dark(var(--c),color-mix(in srgb,var(--c) 68%,#fff));color:light-dark(var(--c),color-mix(in srgb,var(--c) 68%,#fff))}}
 .in.tint{font-weight:600}
-/* Go-lives (Overview): live clients on a 12-month timeline, by cycle month. Logos stack up from the axis. */
-.gl{padding:22px 22px 16px}
-.gl-months{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
-.gl-m{--cc:light-dark(var(--c),color-mix(in srgb,var(--c) 68%,#fff));display:grid;grid-template-rows:auto 20px auto 18px;justify-items:center;border-radius:8px;padding:10px 2px 8px}
-.gl-m.now{background:light-dark(color-mix(in srgb,var(--c) 8%,transparent),color-mix(in srgb,var(--c) 16%,transparent))}
-.gl-stack{display:flex;flex-direction:column-reverse;justify-content:flex-start;align-items:center;gap:8px;min-height:calc(var(--rows) * 46px)}
-.gl-axis{position:relative;width:calc(100% + 8px);display:grid;place-items:center}
-.gl-axis::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:var(--line2)}
-.gl-axis i{position:relative;width:10px;height:10px;border-radius:50%;background:var(--cc);box-shadow:0 0 0 3px var(--card)}
-.gl-m.now .gl-axis i{width:14px;height:14px}
-.gl-name{margin-top:6px;font-weight:600;font-size:14px;color:var(--cc);display:flex;align-items:center;gap:6px}
-.gl-name em{font-style:normal;font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px;background:var(--cc);color:var(--card)}
-.gl-n{font-size:12px;color:var(--ink3)}
-.gl-mark{position:relative;display:inline-grid;background:none;border:0;padding:0;border-radius:24%;cursor:pointer}
-.gl-mark .logo{width:36px;height:36px;font-size:12px}
-.gl-mark.h-watch .logo{box-shadow:0 0 0 2px var(--card),0 0 0 4px #e8a10e}
-.gl-mark.h-risk .logo{box-shadow:0 0 0 2px var(--card),0 0 0 4px #dc3c3d}
-.gl-mark:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
-.gl-tip{display:none;position:absolute;z-index:30;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;padding:6px 10px;border-radius:6px;background:var(--card);border:1px solid var(--line2);box-shadow:0 8px 24px rgba(16,24,40,.16);font-size:13px;color:var(--ink);pointer-events:none}
-.gl-mark:hover .gl-tip,.gl-mark:focus-visible .gl-tip{display:block}
-.gl-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
-.gl-undated{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
-.gl-undated>span{font-size:13px;color:var(--ink3)}
-.gl-row{display:flex;flex-wrap:wrap;gap:8px}
-.gl-row .gl-mark .logo{width:30px;height:30px;font-size:11px}
-.gl-key{display:flex;gap:16px;margin-left:auto;font-size:13px;color:var(--ink2)}
-.gl-key span{display:inline-flex;align-items:center;gap:6px}
-.gl-key i{width:12px;height:12px;border-radius:4px;box-shadow:inset 0 0 0 2px #e8a10e}
-.gl-key i.h-risk{box-shadow:inset 0 0 0 2px #dc3c3d}
-/* Narrow screens: the twelve months scroll sideways. */
-@media(max-width:900px){.gl-scroll{overflow-x:auto;padding-bottom:4px}.gl-months{min-width:760px}}
+/* Go-lives (Overview): a row per live client on a Jan-Dec track; marks on each cycle month, the dashed line is today. */
+.gl2{padding-top:8px}
+.gl2-row,.gl2-ticks{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;padding:0 24px}
+.gl2-who{display:flex;align-items:center;gap:10px;min-width:0;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.gl2-who .logo{width:32px;height:32px;font-size:12px}
+.gl2-who>span:not(.logo):not(.bd){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl2-who .bd{flex:none}
+@media (hover:hover) and (pointer:fine){.gl2-who:hover>span:not(.logo):not(.bd){text-decoration:underline;text-underline-offset:3px}}
+.gl2-trk{position:relative;height:54px;background-image:linear-gradient(var(--line2),var(--line2)),repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px calc(100% / 12));background-size:100% 1px,100% 100%;background-position:0 50%,0 0;background-repeat:no-repeat,no-repeat}
+.gl2-now{position:absolute;top:0;bottom:0;border-left:2px dashed light-dark(var(--blue),#8DB4FF);z-index:1}
+.gl2-mk{--cc:light-dark(var(--c),color-mix(in srgb,var(--c) 68%,#fff));position:absolute;top:50%;z-index:2;display:flex;align-items:center;gap:6px;transform:translate(-6px,-50%)}
+.gl2-mk.r{flex-direction:row-reverse;transform:translate(calc(-100% + 6px),-50%)}
+.gl2-mk i{width:12px;height:12px;border-radius:3px;background:var(--cc);box-shadow:0 0 0 3px var(--card)}
+.gl2-mk em{font-style:normal;font-size:12px;font-weight:600;white-space:nowrap;padding:2px 8px;border-radius:999px;color:var(--cc);background:light-dark(color-mix(in srgb,var(--c) 10%,var(--card)),color-mix(in srgb,var(--c) 24%,var(--card)));border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
+.gl2-none{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:2;padding:0 6px;background:var(--card);font-size:13px;color:var(--ink3)}
+.gl2-ticks{padding-top:10px;padding-bottom:16px;border-top:1px solid var(--line)}
+.gl2-ticks div{position:relative;height:20px}
+.gl2-ticks div span{position:absolute;transform:translateX(-50%);font-size:13px;font-weight:600;color:light-dark(var(--c),color-mix(in srgb,var(--c) 68%,#fff))}
+.gl2-ticks div span.now{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+@media(max-width:700px){.gl2-row,.gl2-ticks{grid-template-columns:104px minmax(0,1fr);gap:10px;padding-left:14px;padding-right:14px}
+.gl2-who .logo,.gl2-who .bd{display:none}
+.gl2-who{font-size:14px}
+.gl2-mk em{display:none}
+.gl2-ticks div span:nth-child(even):not(.now){display:none}}
+/* Contrast fixes from the UI audit: tag text a touch darker on its tint (all >= 5:1), fixed tag colours on the blue bands. */
+.tg.tint,.bd.tint{color:light-dark(color-mix(in srgb,var(--c) 90%,#000),color-mix(in srgb,var(--c) 68%,#fff))}
+.band .bd.t2,.dh .bd.t2{background:#E4DEFF;color:#4E2AFF}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* Tags that are buttons (clients and features in side panels) had the browser's grey button fill. */
+button.tg{background:transparent;font:inherit;cursor:pointer}
+@media (hover:hover) and (pointer:fine){button.tg:hover{border-color:var(--ink3)}}
+/* Overview tables: column headings hide where the columns stack (narrow screens). */
+@container (max-width:640px){.tr.th{display:none}}
+/* Go-lives: Annual / Monthly switch, month stepper and the month list. */
+.gl2-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-bottom:16px}
+.gl2-step{--cc:light-dark(var(--c),color-mix(in srgb,var(--c) 68%,#fff));display:flex;align-items:center;gap:6px}
+.gl2-step b{min-width:150px;text-align:center;font-size:17px;font-weight:700;color:var(--cc);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.gl2-step b em{font-style:normal;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--cc);color:var(--card)}
+.gl2-arrow{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line2);border-radius:4px;background:var(--card);color:var(--ink2);cursor:pointer}
+.gl2-arrow.prev .i{transform:rotate(180deg)}
+@media (hover:hover) and (pointer:fine){.gl2-arrow:hover{border-color:var(--ink3);color:var(--ink)}}
+.gl2-list{display:flex;flex-direction:column}
+.gl2-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px 22px;border:0;border-top:1px solid var(--line);background:none;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.gl2-item:first-child{border-top:0}
+.gl2-item .logo{width:40px;height:40px}
+.gl2-it-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.gl2-it-main b{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl2-it-main small{font-size:13px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl2-it-tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (hover:hover) and (pointer:fine){.gl2-item:hover{background:var(--t1)}.gl2-item:hover b{text-decoration:underline;text-underline-offset:3px}}
+@media(max-width:600px){.gl2-item{grid-template-columns:auto minmax(0,1fr);padding:12px 16px}.gl2-it-tags{grid-column:2;justify-content:flex-start}}
+/* Phones: the client cards' field pairs line up along their inputs; the top menu fades at the edge to show it scrolls. */
+@media(max-width:860px){.lr{align-items:end}
+.nav{-webkit-mask-image:linear-gradient(to right,#000 85%,transparent);mask-image:linear-gradient(to right,#000 85%,transparent);padding-right:24px}}
