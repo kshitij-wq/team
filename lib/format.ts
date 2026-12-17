@@ -75,6 +75,11 @@ const ROLE_COLORS: Partial<Record<Role, string>> = { sales: "#BE185D", operation
 export const designationColor = (title: string, role?: Role) =>
   DESIGNATION_COLORS.find(([rx]) => rx.test(title))?.[1] ?? (role ? ROLE_COLORS[role] : undefined);
 
+/** A colour for each Features board column, for feature tags outside the board. */
+export const FEATURE_GROUP_COLOR: Record<string, string> = {
+  pick: "#637381", build: "#1D4ED8", demo: "#7E22CE", ready: "#0E7490", prod: "#15803D", hold: "#B45309",
+};
+
 export const HEALTH_LABEL: Record<Health, string> = { good: "Healthy", watch: "Watch", risk: "At risk" };
 
 export const ROLE_LABEL: Record<Role, string> = {

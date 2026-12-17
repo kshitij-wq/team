@@ -3,6 +3,7 @@ import type React from "react";
 import type { Board, FeatureStatus, Role } from "@/lib/types";
 import { FEATURE_GROUPS, FEATURE_STATUSES, featureGroup } from "@/lib/types";
 import {
+  FEATURE_GROUP_COLOR,
   designationColor, GROUP_TONE, ROLE_LABEL, STATUS_LABEL, STATUS_TONE, TONE_COLOR, localDate, logoSrc, plural, shortDate,
 } from "@/lib/format";
 import { Avatar, Avatars, ClientMark, ClientMarks, Icon, PersonName, Tag } from "./ui";
@@ -153,7 +154,7 @@ export function People({ board, q, match, open, onSearch }: {
                     <span className="c-cl lab" data-l={workLabel}>
                       <span className="tags">
                         {p.role === "tech"
-                          ? (building.length ? building.map((f) => <span key={f.id} className="tg"><span>{f.name}</span></span>) : <span className="muted">{p.focus || "—"}</span>)
+                          ? (building.length ? building.map((f) => { const g = featureGroup(f.status); return <span key={f.id} className="tg tint" title={`${g.label} · ${STATUS_LABEL[f.status]}`} style={{ ["--c" as string]: FEATURE_GROUP_COLOR[g.key] } as React.CSSProperties}><span>{f.name}</span></span>; }) : <span className="muted">{p.focus || "—"}</span>)
                           : (p.clients.length ? <ClientMarks clients={p.clients} /> : <span className="muted">—</span>)}
                       </span>
                     </span>

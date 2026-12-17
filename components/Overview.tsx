@@ -6,6 +6,7 @@ import {
 import { FEATURE_GROUPS, FEATURE_STATUSES, inFlightFeature, isInProgressStage, isLiveStage } from "@/lib/types";
 import { Avatar, Avatars, Empty, Icon, Logo, PersonName, Spark, Tag } from "./ui";
 import type { Opener } from "./Radar";
+import { Insights } from "./Insights";
 
 const inFlight = (c: ClientView) => isInProgressStage(c.stage);
 
@@ -171,6 +172,8 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
           </div>
         </div>
       </section>
+
+      <Insights board={board} />
 
       <section className="sec">
         <div className="sech">
