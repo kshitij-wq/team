@@ -145,7 +145,7 @@ export function People({ board, q, match, open, onSearch }: {
               const { t, style, cls } = titleOf(p);
               const building = p.features.filter((f) => f.status !== "merged_prod");
               return (
-                <button key={p.id} type="button" className="pr" onClick={() => open("person", p.id)}>
+                <div key={p.id} className="pr">
                   <span className="nm"><Avatar name={p.name} size="md" />
                     <span><PersonName name={p.name} /><small className={`ptitle${cls}${isTech ? " narrow" : ""}`} style={style}>{t}</small></span>
                   </span>
@@ -159,7 +159,7 @@ export function People({ board, q, match, open, onSearch }: {
                       </span>
                     </span>
                   )}
-                </button>
+                </div>
               );
             })}
           </div>

@@ -183,8 +183,8 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
             <div className="feed">
               {feed.length === 0 && <div className="cb"><Empty>{q ? "No activity matches your search." : "Nothing posted yet."}</Empty></div>}
               {feed.map((a) => (
-                <button key={a.id} type="button" className="ev"
-                  onClick={() => (a.feature ? open("feature", a.feature.id) : a.client ? open("client", a.client.id) : a.person ? open("person", a.person.id) : undefined)}>
+                <button key={a.id} type="button" className={`ev${a.feature || a.client ? "" : " nolink"}`}
+                  onClick={() => (a.feature ? open("feature", a.feature.id) : a.client ? open("client", a.client.id) : undefined)}>
                   <Avatar name={a.person?.name ?? (a.source === "system" ? "Board" : "?")} size="md" />
                   <span>
                     <span className="who">
