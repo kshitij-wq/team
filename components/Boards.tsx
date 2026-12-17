@@ -1,17 +1,16 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type React from "react";
-import type { Board, Role, TaskPatch, TaskStatus } from "@/lib/types";
-import { FEATURE_GROUPS, FEATURE_STATUSES, STAGES, TASK_STATUSES, featureGroup } from "@/lib/types";
+import type { Board, FeatureStatus, Role, TaskPatch, TaskStatus } from "@/lib/types";
+import { FEATURE_GROUPS, FEATURE_STATUSES, TASK_STATUSES, featureGroup } from "@/lib/types";
 import {
-  GROUP_TONE, HEALTH_LABEL, HEALTH_TONE, ROLE_LABEL, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, TASK_STATUS_LABEL, TONE_COLOR,
-  daysFromToday, localDate, logoSrc, longDate, parseDate, plural, shortDate, weekday,
+  GROUP_TONE, ROLE_LABEL, STATUS_LABEL, STATUS_TONE, TASK_STATUS_LABEL, TONE_COLOR, localDate, logoSrc, longDate, plural, shortDate, weekday,
 } from "@/lib/format";
 import { groupTasks } from "@/lib/timeline";
-import { Avatar, Avatars, ClientMark, Icon, Logo, PersonName, Square, Tag, usePersonStyle } from "./ui";
+import { Avatar, Avatars, ClientMark, Icon, Logo, PersonName, Tag, usePersonStyle } from "./ui";
 import type { Opener } from "./Radar";
 
 type Match = (...xs: unknown[]) => boolean;
-export type Mover = (kind: "client" | "feature", id: string, to: string) => void;
+export type Mover = (id: string, to: FeatureStatus) => void;
 
 /** A small "Move to" menu on each card; works with touch and keyboard, where dragging doesn't. */
 function MoveTo<T extends string>({ value, options, labels, name, onChange }: {
@@ -80,66 +79,6 @@ function Search({ q, onSearch, label }: { q: string; onSearch: (v: string) => vo
       <Icon name="search" />
       <input className="in" type="search" placeholder={label} aria-label={label} value={q} onChange={(e) => onSearch(e.target.value)} />
     </label>
-  );
-}
-
-export function Clients({ board, q, match, open, onSearch, onMove }: { board: Board; q: string; match: Match; open: Opener; onSearch: (v: string) => void; onMove: Mover }) {
-  const drag = useDrag();
-  const list = board.clients.filter((c) => match(c.name, c.team.map((p) => p.name), c.latest_update, STAGE_LABEL[c.stage]));
-  const cols = (["unsorted", "onboarding", "implementation", "uat", "live", "paused", "churned"] as const).filter(
-    (s) => !["paused", "churned"].includes(s) || list.some((c) => c.stage === s),
-  );
-  return (
-    <>
-      <PageHead label="Pipeline" title="Clients."
-        sub={`${board.clients.filter((c) => c.stage === "unsorted").length} to sort, ${board.clients.filter((c) => c.stage === "live").length} live, ${board.clients.filter((c) => ["onboarding", "implementation", "uat"].includes(c.stage)).length} in progress, ${board.clients.filter((c) => c.health === "risk").length} at risk`}>
-        <Search q={q} onSearch={onSearch} label="Search clients" />
-        <button type="button" className="btn pri addbtn" onClick={() => open("client", null)}><Icon name="plus" />Add client</button>
-      </PageHead>
-      {board.clients.length === 0 ? (
-        <div className="empty-state"><h3>No clients yet</h3><p>Add the first client to start the pipeline.</p>
-          <button type="button" className="btn pri" onClick={() => open("client", null)}>Add client</button></div>
-      ) : (
-        <div className="board" style={{ ["--n" as string]: cols.length, ["--gap" as string]: cols.length > 5 ? "12px" : "16px" }}>
-          {cols.map((s) => {
-            const cs = list.filter((c) => c.stage === s).sort((a, b) => (parseDate(a.go_live) ?? 9e15) - (parseDate(b.go_live) ?? 9e15));
-            return (
-              <div key={s} {...drag.column(s, (id) => { if (board.clients.find((c) => c.id === id)?.stage !== s) onMove("client", id, s); })}>
-                <div className="colh" style={{ ["--c" as string]: TONE_COLOR[STAGE_TONE[s]] }}>
-                  <h3>{STAGE_LABEL[s]}</h3><span className="cnt">{cs.length}</span>
-                </div>
-                {cs.length === 0 && <div className="empty">{s === "unsorted" ? "All clients are sorted" : `No clients in ${STAGE_LABEL[s].toLowerCase()}`}</div>}
-                {cs.map((c) => {
-                  const d = daysFromToday(c.go_live);
-                  const open_ = c.features.filter((f) => f.status !== "merged_prod").length;
-                  return (
-                    <div key={c.id} className={`card tile${drag.dragId === c.id ? " dragging" : ""}`} {...drag.card(c.id)}>
-                      <button type="button" className="open" onClick={() => open("client", c.id)}>
-                      <div className="t">
-                        <Logo name={c.name} src={logoSrc(c)} /><b>{c.name}</b>
-                        {c.health !== "good" && <Tag tone={HEALTH_TONE[c.health]}>{HEALTH_LABEL[c.health]}</Tag>}
-                      </div>
-                      <p>{c.latest_update || "No update yet"}</p>
-                      <div className="ft">
-                        <span className="meta"><Icon name="cal" />
-                          <span className="mt">
-                            {c.go_live ? <><b>{shortDate(c.go_live)}</b>{s !== "live" && d != null && d >= 0 ? ` · ${d}d` : ""}</> : "No date"}
-                            {open_ ? ` · ${open_} in flight` : ""}
-                          </span>
-                        </span>
-                        <Avatars names={c.team.map((p) => p.name)} max={3} />
-                      </div>
-                      </button>
-                      <MoveTo value={c.stage} options={STAGES} labels={STAGE_LABEL} name={c.name} onChange={(to) => onMove("client", c.id, to)} />
-                    </div>
-                  );
-                })}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </>
   );
 }
 
@@ -436,7 +375,7 @@ export function Features({ board, q, match, open, onSearch, onMove }: { board: B
           const fs = list.filter((f) => g.statuses.includes(f.status))
             .sort((x, y) => (y.moved_on ?? "").localeCompare(x.moved_on ?? "") || x.name.localeCompare(y.name));
           return (
-            <div key={g.key} {...drag.column(g.key, (id) => { const f = board.features.find((x) => x.id === id); if (f && !g.statuses.includes(f.status)) onMove("feature", id, g.drop); })}>
+            <div key={g.key} {...drag.column(g.key, (id) => { const f = board.features.find((x) => x.id === id); if (f && !g.statuses.includes(f.status)) onMove(id, g.drop); })}>
               <div className="colh" style={{ ["--c" as string]: TONE_COLOR[GROUP_TONE[g.key]] }}>
                 <h3>{g.label}</h3><span className="cnt">{fs.length}</span>
               </div>
@@ -468,7 +407,7 @@ export function Features({ board, q, match, open, onSearch, onMove }: { board: B
                         </dl>
                       ) : <p className="fnone">No owners yet</p>}
                     </button>
-                    <MoveTo value={f.status} options={FEATURE_STATUSES} labels={STATUS_LABEL} name={f.name} onChange={(to) => onMove("feature", f.id, to)} />
+                    <MoveTo value={f.status} options={FEATURE_STATUSES} labels={STATUS_LABEL} name={f.name} onChange={(to) => onMove(f.id, to)} />
                   </div>
                 );
               })}

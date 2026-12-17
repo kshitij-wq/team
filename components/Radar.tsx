@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { personColors } from "@/lib/colors";
 import { PeopleColors } from "./ui";
 import { useRadar } from "@/lib/store";
-import { STAGE_LABEL, STATUS_LABEL, relativeTime } from "@/lib/format";
-import type { FeatureStatus, Stage } from "@/lib/types";
+import { STATUS_LABEL, relativeTime } from "@/lib/format";
+import type { FeatureStatus } from "@/lib/types";
 import { Overview } from "./Overview";
 import { Features, People } from "./Boards";
 import { ClientList } from "./ClientList";
@@ -100,13 +100,11 @@ export default function Radar() {
     }
   };
 
-  const move = async (kind: "client" | "feature", id: string, to: string) => {
-    const name = kind === "client" ? board?.clients.find((c) => c.id === id)?.name : board?.features.find((f) => f.id === id)?.name;
-    const label = kind === "client" ? STAGE_LABEL[to as Stage] : STATUS_LABEL[to as FeatureStatus];
+  const move = async (id: string, to: FeatureStatus) => {
+    const name = board?.features.find((f) => f.id === id)?.name;
     try {
-      if (kind === "client") await actions.moveClient(id, to as Stage);
-      else await actions.moveFeature(id, to as FeatureStatus);
-      setToast({ msg: `${name ?? "Moved"} → ${label}` });
+      await actions.moveFeature(id, to);
+      setToast({ msg: `${name ?? "Moved"} → ${STATUS_LABEL[to]}` });
     } catch (e) {
       setToast({ msg: e instanceof Error ? e.message : "Couldn't move it. Try again.", err: true });
     }

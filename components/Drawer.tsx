@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Board, FeatureStatus, Health, Kind, PersonStatus, Role, Stage, TaskStatus } from "@/lib/types";
-import { FEATURE_STATUSES, HEALTHS, KINDS, PERSON_STATUSES, STAGES, TASK_STATUSES } from "@/lib/types";
+import { FEATURE_STATUSES, HEALTHS, KINDS, STAGES, TASK_STATUSES } from "@/lib/types";
 import {
   HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, ROLE_LABEL, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, TASK_STATUS_LABEL, TASK_STATUS_TONE,
   localDate, logoSrc, longDate, relativeTime, shortDate,
@@ -349,7 +349,7 @@ function PersonForm({ board, id, role: startRole, actions, onDone }: FormProps &
   const [name, setName] = useState(p?.name ?? "");
   const [role, setRole] = useState<Role>(p?.role ?? startRole ?? "tech");
   const [title, setTitle] = useState(p?.title ?? "");
-  const [status, setStatus] = useState<PersonStatus>(p?.status ?? "active");
+  const status: PersonStatus = p?.status ?? "active"; // no longer edited: everyone listed is active
   const [focus, setFocus] = useState(p?.focus ?? "");
   const owned = new Set(board.clients.filter((c) => c.product_owner_id === id).map((c) => c.id));
   const [clients, setClients] = useState<string[]>(p ? p.clients.filter((c) => !owned.has(c.id)).map((c) => c.id) : []);

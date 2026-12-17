@@ -23,7 +23,6 @@ export type LoadState = "loading" | "ready" | "error";
 export interface RadarActions {
   saveClient(input: ClientInput): Promise<string>;
   deleteClient(id: string): Promise<void>;
-  moveClient(id: string, stage: Stage): Promise<void>;
   updateClient(id: string, patch: ClientPatch): Promise<void>;
   moveFeature(id: string, status: FeatureStatus): Promise<void>;
   savePerson(input: PersonInput): Promise<string>;
@@ -219,17 +218,6 @@ export function useRadar() {
           });
           return id;
         },
-        async moveClient(id, stage) {
-          demo((t) => {
-            const c = t.clients.find((x) => x.id === id);
-            if (!c || c.stage === stage) return t;
-            t.activity.unshift(stageNote(c.name, id, c.stage, stage));
-            c.stage = stage;
-            if (stage === "live" && !c.go_live) c.go_live = localDate(0);
-            c.updated_at = new Date().toISOString();
-            return t;
-          });
-        },
         async updateClient(id, patch) {
           demo((t) => {
             const c = t.clients.find((x) => x.id === id);
@@ -392,17 +380,6 @@ export function useRadar() {
           input.team_ids.filter((p) => p !== input.product_owner_id).map((person_id) => ({ client_id: id as string, person_id })));
         await refresh();
         return id;
-      },
-      async moveClient(id, stage) {
-        const cur = current.current?.clients.find((c) => c.id === id);
-        if (!cur || cur.stage === stage) return;
-        const patch: { stage: Stage; go_live?: string } = { stage };
-        if (stage === "live" && !cur.go_live) patch.go_live = localDate(0);
-        // Show the move at once; the refresh below confirms it (or puts it back).
-        setTables((t) => (t ? { ...t, clients: t.clients.map((c) => (c.id === id ? { ...c, ...patch } : c)) } : t));
-        const r = await sb.from("clients").update(patch).eq("id", id);
-        await refresh();
-        if (r.error) throw friendly(r.error, "client");
       },
       async updateClient(id, patch) {
         const cur = current.current?.clients.find((c) => c.id === id);

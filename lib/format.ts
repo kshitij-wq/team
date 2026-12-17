@@ -97,7 +97,7 @@ export const TONE_COLOR: Record<Tone, string> = {
   6: "var(--warn)",
 };
 
-export const DAY = 86_400_000;
+const DAY = 86_400_000;
 
 /** Parse a `YYYY-MM-DD` date as local midnight (not UTC), anything else with Date. */
 export function parseDate(s: string | null | undefined): number | null {
@@ -155,7 +155,7 @@ export function plural(n: number, one: string, many = `${one}s`): string {
 }
 
 /** Bare domain from whatever was typed: "https://www.cred.club/about" → "cred.club". */
-export function domainOf(website: string | null | undefined): string {
+function domainOf(website: string | null | undefined): string {
   const s = String(website || "").trim().toLowerCase();
   if (!s) return "";
   return s.replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0];

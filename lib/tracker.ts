@@ -2,7 +2,7 @@ import { clientMatcher, personMatcher } from "./match";
 import type { Client, Feature, FeatureStatus, Person } from "./types";
 
 /** Rows of a CSV file, or of cells copied from Google Sheets (tab-separated). Handles quoted cells with commas and line breaks. */
-export function parseTable(text: string): string[][] {
+function parseTable(text: string): string[][] {
   const firstLine = text.slice(0, text.indexOf("\n") === -1 ? undefined : text.indexOf("\n"));
   const sep = firstLine.includes("\t") ? "\t" : ",";
   const rows: string[][] = [];

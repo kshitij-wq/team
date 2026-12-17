@@ -2,7 +2,7 @@
  * A colour for each person, used for their avatar fill and their name.
  * Every colour passes 4.5:1 for white text on it and for itself as text on white.
  */
-export const PERSON_COLORS = [
+const PERSON_COLORS = [
   "#2563EB", // blue
   "#047857", // green
   "#C2410C", // orange

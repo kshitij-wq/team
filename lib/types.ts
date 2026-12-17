@@ -1,7 +1,7 @@
 export const STAGES = ["unsorted", "onboarding", "implementation", "uat", "live", "paused", "churned"] as const;
 export const HEALTHS = ["good", "watch", "risk"] as const;
-export const ROLES = ["product", "tech", "cs", "sales", "leadership", "other"] as const;
-export const PERSON_STATUSES = ["active", "blocked", "ooo"] as const;
+const ROLES = ["product", "tech", "cs", "sales", "leadership", "other"] as const;
+const PERSON_STATUSES = ["active", "blocked", "ooo"] as const;
 /** The statuses from the weekly Product & Engineering tracker, in the order work moves through them. */
 export const FEATURE_STATUSES = [
   "not_picked", "discussion", "discussion_done", "ready_dev", "in_progress", "dev_review", "merged_dev",
