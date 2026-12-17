@@ -87,8 +87,11 @@ const GROUPS: { key: string; label: string; roles: Role[] | null; role?: Role }[
   { key: "all", label: "All", roles: null },
   { key: "product", label: "Product / Implementation", roles: ["product"], role: "product" },
   { key: "tech", label: "Engineering", roles: ["tech"], role: "tech" },
-  { key: "cs", label: "Customer success", roles: ["cs", "sales"], role: "cs" },
-  { key: "other", label: "Other", roles: ["leadership", "other"], role: "other" },
+  { key: "cs", label: "Customer success", roles: ["cs"], role: "cs" },
+  { key: "sales", label: "Sales & marketing", roles: ["sales"], role: "sales" },
+  { key: "operations", label: "Operations", roles: ["operations"], role: "operations" },
+  { key: "leadership", label: "Leadership", roles: ["leadership"], role: "leadership" },
+  { key: "other", label: "Other", roles: ["other"], role: "other" },
 ];
 
 type DatePreset = "today" | "yesterday" | "7d" | "30d" | "month" | "all" | "custom";

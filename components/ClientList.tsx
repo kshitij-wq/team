@@ -9,7 +9,7 @@ import type { Opener } from "./Radar";
 type Saver = (id: string, patch: ClientPatch) => void;
 
 /** Customer success first, then everyone else. */
-const csmOptions = (board: Board) => [...board.people.filter((p) => p.role === "cs" || p.role === "sales"), ...board.people.filter((p) => p.role !== "cs" && p.role !== "sales")];
+const csmOptions = (board: Board) => [...board.people.filter((p) => p.role === "cs"), ...board.people.filter((p) => p.role !== "cs")];
 
 /** A text or date field that saves when you leave it or press Enter, only if it changed. */
 function SaveOnBlur({ value, onSave, type = "text", label, placeholder, maxLength }: {

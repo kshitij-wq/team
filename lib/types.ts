@@ -1,7 +1,7 @@
 /** The CompUp client tracker's stages, in order; "unsorted" is the Clients bucket for clients not placed yet. */
 export const STAGES = ["unsorted", "onboarding", "integration", "uat", "prod_refresh", "cycle_live", "bonus_cycle", "cycle_closed"] as const;
 export const HEALTHS = ["good", "watch", "risk"] as const;
-const ROLES = ["product", "tech", "cs", "sales", "leadership", "other"] as const;
+const ROLES = ["product", "tech", "cs", "sales", "operations", "leadership", "other"] as const;
 const PERSON_STATUSES = ["active", "blocked", "ooo"] as const;
 /** The statuses from the weekly Product & Engineering tracker, in the order work moves through them. */
 export const FEATURE_STATUSES = [

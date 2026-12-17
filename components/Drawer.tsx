@@ -14,7 +14,7 @@ import { Avatar, Avatars, Icon, Logo, PersonName, Square, Tag } from "./ui";
 export type TaskPreset = { day?: string; person_id?: string; client_id?: string; role?: Role };
 export type Panel = { kind: "client" | "person" | "feature" | "update" | "task" | "post" | "standup" | "tracker"; id: string | null; preset?: TaskPreset };
 
-const ROLE_OPTIONS: Role[] = ["product", "tech", "cs", "leadership", "other"];
+const ROLE_OPTIONS: Role[] = ["product", "tech", "cs", "sales", "operations", "leadership", "other"];
 
 function Field({ label, id, children }: { label: string; id: string; children: ReactNode }) {
   return <div className="field"><label htmlFor={id}>{label}</label>{children}</div>;
@@ -338,7 +338,7 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
         <Field label="CSM" id="f-csm">
           <select className="in" id="f-csm" value={csm} onChange={(e) => setCsm(e.target.value)}>
             <option value="">No one yet</option>
-            {[...board.people.filter((p) => p.role === "cs" || p.role === "sales"), ...board.people.filter((p) => p.role !== "cs" && p.role !== "sales")]
+            {[...board.people.filter((p) => p.role === "cs"), ...board.people.filter((p) => p.role !== "cs")]
               .map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </Field>

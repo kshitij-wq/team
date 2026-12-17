@@ -40,7 +40,8 @@ export const ROLE_LABEL: Record<Role, string> = {
   product: "Product",
   tech: "Engineering",
   cs: "Customer success",
-  sales: "Customer success",
+  sales: "Sales & marketing",
+  operations: "Operations",
   leadership: "Leadership",
   other: "Other",
 };
