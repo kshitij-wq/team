@@ -15,8 +15,6 @@ const LOGOS = new Set([
   "digit",
   "expleo",
   "future-pipe-industries",
-  "gokwik",
-  "hcc",
   "hfcl",
   "iifl-finance",
   "iifl-home-loan",
