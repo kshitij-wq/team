@@ -136,7 +136,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
         <div className="card">
           <div className="tbl">
             <div className="tr att th">
-              <span>Client</span><span>Stage</span><span className="c-date">Go-live</span><span className="c-team">Team</span>
+              <span>Client</span><span className="c-pri">Priority</span><span>Stage</span><span className="c-date">Go-live</span><span className="c-team">Team</span>
               <span className="c-why">Why</span>
             </div>
             {attention.length === 0 && (
@@ -153,6 +153,9 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
                       <small>{c.productOwner ? `Implementation: ${c.productOwner.name}` : "No implementation owner"}</small>
                     </span>
                   </span>
+                  <span className="c-pri">{c.priority
+                    ? <span className="tg tint" style={{ ["--c" as string]: PRIORITY_COLOR[c.priority] }}>{PRIORITY_LABEL[c.priority]}</span>
+                    : <span className="muted">—</span>}</span>
                   <span><Tag tone={STAGE_TONE[c.stage]}>{STAGE_LABEL[c.stage]}</Tag></span>
                   <span className="c-date dt">
                     <b>{shortDate(c.go_live)}</b>
@@ -162,7 +165,6 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
                   </span>
                   <span className="c-team"><Avatars names={c.team.map((p) => p.name)} /></span>
                   <span className="c-why">
-                    {c.priority && <span className="tg tint" style={{ ["--c" as string]: PRIORITY_COLOR[c.priority] }}>{PRIORITY_LABEL[c.priority]}</span>}
                     {reasons.map((r) => <Tag key={r.label} tone={r.tone}>{r.label}</Tag>)}
                     {c.health_reason && <small className="why-txt">{c.health_reason}</small>}
                   </span>

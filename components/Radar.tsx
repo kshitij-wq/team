@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { personColors } from "@/lib/colors";
 import { BrandMark, CanEdit, PeopleColors } from "./ui";
-import { Landing, landingFacts } from "./Landing";
+import { Landing } from "./Landing";
 import { useAccess } from "@/lib/auth";
 import { useRadar } from "@/lib/store";
 import { PRODUCT_LABEL, STATUS_LABEL, clientCount, logoSrc, relativeTime } from "@/lib/format";
@@ -155,7 +155,7 @@ export default function Radar() {
       shipping: board.features.filter((f) => inFlightFeature(f.status)).length,
     };
     const clients = board && board.clients.map((c) => ({ id: c.id, name: c.name, logo: logoSrc(c) }));
-    return <Landing access={access} onView={enterView} stats={stats} clients={clients} facts={board ? landingFacts(board) : []} startEditing={entry === "edit-door"} key={entry} />;
+    return <Landing access={access} onView={enterView} stats={stats} clients={clients} startEditing={entry === "edit-door"} key={entry} />;
   }
 
   return (
