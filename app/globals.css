@@ -908,7 +908,8 @@ p{text-wrap:pretty}
 .pipe-lane{height:40px}
 .pipe-chip{position:relative;grid-column:1;display:flex;align-items:center;gap:8px;min-width:0;margin:0 4px;padding:0 8px;height:40px;border-radius:10px;border:1px solid rgba(141,180,255,.35);background:rgba(56,125,255,.16);
   animation:flow 12s cubic-bezier(.77,0,.175,1) var(--d) infinite,golive 12s linear var(--d) infinite}
-.pipe-chip i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,.14);font-style:normal;font-size:10px;font-weight:700}
+.pipe-chip .logo{flex:none;width:26px;height:26px;border-radius:7px;font-size:10px}
+.pipe-chip .logo:not(.img){background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
 .pipe-chip b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pipe-chip::after{content:"";position:absolute;inset:-1px;border-radius:10px;border:2px solid #7EE787;opacity:0;animation:burst 12s ease-out var(--d) infinite}
 @keyframes flow{
@@ -923,7 +924,7 @@ p{text-wrap:pretty}
 @keyframes pulse{to{box-shadow:0 0 0 10px rgba(126,231,135,0)}}
 @media(max-width:900px){.land-art-in{min-height:0;padding-bottom:28px}.land-copy{margin-top:0}}
 /* Phones: a compact board, so the two doors are close below it. */
-@media(max-width:520px){.pipe{padding:12px}.pipe-head span{font-size:9px;padding:0 3px 8px}.pipe-chip b{display:none}.pipe-chip{justify-content:center;padding:0;height:28px}.pipe-lane{height:28px}.pipe-lanes{gap:5px}.pipe-chip i{width:20px;height:20px;font-size:9px}
+@media(max-width:520px){.pipe{padding:12px}.pipe-head span{font-size:9px;padding:0 3px 8px}.pipe-chip b{display:none}.pipe-chip{justify-content:center;padding:0;height:28px}.pipe-lane{height:28px}.pipe-lanes{gap:5px}.pipe-chip .logo{width:20px;height:20px;font-size:9px}
 .land-copy p{display:none}.land-copy h1{margin-bottom:0}.land-art-in{gap:22px}.pipe-stats{font-size:13px}.pipe-stats b{font-size:17px}.land-logo{margin-bottom:24px}}
 /* Less motion: the board holds still, clients spread across the stages. */
 @media (prefers-reduced-motion:reduce){.land-glow,.pipe-chip,.pipe-chip::after,.pipe-stats .pulse{animation:none}.pipe-chip{transform:translateX(calc(var(--k,0) * (100% + 8px)))}}

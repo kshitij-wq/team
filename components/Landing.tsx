@@ -2,9 +2,16 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import type { Access } from "@/lib/auth";
-import { BrandMark } from "./ui";
+import { BrandMark, Logo } from "./ui";
 
 export type LandingStats = { live: number; going: number; shipping: number };
+export type LandingClient = { id: string; name: string; logo: string | null };
+
+/** Five real clients for the animation, a fresh random pick each visit; clients with a logo first. */
+function pickClients(all: LandingClient[]): LandingClient[] {
+  const shuffle = (xs: LandingClient[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
+  return [...shuffle(all.filter((c) => c.logo)), ...shuffle(all.filter((c) => !c.logo))].slice(0, 5);
+}
 
 /** Count up to `to` once, quickly; people who prefer less motion see the number straight away. */
 function useCountUp(to: number) {
@@ -25,14 +32,12 @@ function useCountUp(to: number) {
 }
 
 const STAGES = ["Onboarding", "Integration", "UAT", "Prod refresh", "Live"];
-// Made-up clients for the animation only.
-const CHIPS = [
-  { i: "AR", n: "Acme Retail" }, { i: "KB", n: "Kestrel Bank" }, { i: "OH", n: "Orbit Health" },
-  { i: "LT", n: "Lumen Telecom" }, { i: "NW", n: "Northwind" },
-];
 
-/** The animation: clients move through the stages and light up green when they go live. Decorative only. */
-function Pipeline({ stats }: { stats: LandingStats | null }) {
+/** The animation: real clients move through the stages and light up green when they go live. Decorative only. */
+function Pipeline({ stats, clients }: { stats: LandingStats | null; clients: LandingClient[] | null }) {
+  // Picked once, when the clients first arrive, so live updates don't reshuffle the lanes mid-animation.
+  const [chips, setChips] = useState<LandingClient[]>([]);
+  useEffect(() => { if (!chips.length && clients?.length) setChips(pickClients(clients)); }, [clients, chips.length]);
   const live = useCountUp(stats?.live ?? 0);
   const going = useCountUp(stats?.going ?? 0);
   const shipping = useCountUp(stats?.shipping ?? 0);
@@ -40,11 +45,14 @@ function Pipeline({ stats }: { stats: LandingStats | null }) {
     <div className="pipe" aria-hidden="true">
       <div className="pipe-head">{STAGES.map((s) => <span key={s}>{s}</span>)}</div>
       <div className="pipe-lanes">
-        {CHIPS.map((c, k) => (
-          <div key={c.i} className="pipe-lane">
-            <div className="pipe-chip" style={{ ["--d" as string]: `${-k * 2.3}s`, ["--k" as string]: (k * 3) % 5 } as CSSProperties}><i>{c.i}</i><b>{c.n}</b></div>
-          </div>
-        ))}
+        {[0, 1, 2, 3, 4].map((k) => {
+          const c = chips[k];
+          return (
+            <div key={k} className="pipe-lane">
+              {c && <div className="pipe-chip" style={{ ["--d" as string]: `${-k * 2.3}s`, ["--k" as string]: (k * 3) % 5 } as CSSProperties}><Logo name={c.name} src={c.logo} /><b>{c.name}</b></div>}
+            </div>
+          );
+        })}
       </div>
       {stats && (
         <div className="pipe-stats">
@@ -61,8 +69,8 @@ function Pipeline({ stats }: { stats: LandingStats | null }) {
  * The front door: the product on the left, two doors on the right. Editors take the wheel (email and password,
  * checked against the editors list); everyone else is just looking: straight in, view only.
  */
-export function Landing({ access, onView, stats, startEditing = false }: {
-  access: Access; onView: () => void; stats: LandingStats | null; startEditing?: boolean;
+export function Landing({ access, onView, stats, clients, startEditing = false }: {
+  access: Access; onView: () => void; stats: LandingStats | null; clients: LandingClient[] | null; startEditing?: boolean;
 }) {
   const [editing, setEditing] = useState(startEditing);
   const [email, setEmail] = useState("");
@@ -108,7 +116,7 @@ export function Landing({ access, onView, stats, startEditing = false }: {
             <h1>Every client’s road to <em>cycle live.</em></h1>
             <p>Clients, products, people and features in one place, for the whole CompUp team: where each client stands, who owns it, and what ships next.</p>
           </div>
-          <Pipeline stats={stats} />
+          <Pipeline stats={stats} clients={clients} />
         </div>
       </section>
 

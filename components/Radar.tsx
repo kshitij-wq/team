@@ -6,7 +6,7 @@ import { BrandMark, CanEdit, PeopleColors } from "./ui";
 import { Landing } from "./Landing";
 import { useAccess } from "@/lib/auth";
 import { useRadar } from "@/lib/store";
-import { PRODUCT_LABEL, STATUS_LABEL, clientCount, relativeTime } from "@/lib/format";
+import { PRODUCT_LABEL, STATUS_LABEL, clientCount, logoSrc, relativeTime } from "@/lib/format";
 import type { FeatureStatus, ProductTrack, TrackPatch } from "@/lib/types";
 import { inFlightFeature, isInProgressStage, isLiveStage } from "@/lib/types";
 import { Overview } from "./Overview";
@@ -144,7 +144,8 @@ export default function Radar() {
       going: clientCount(board.clients.filter((c) => isInProgressStage(c.stage))),
       shipping: board.features.filter((f) => inFlightFeature(f.status)).length,
     };
-    return <Landing access={access} onView={enterView} stats={stats} startEditing={entry === "edit-door"} key={entry} />;
+    const clients = board && board.clients.map((c) => ({ id: c.id, name: c.name, logo: logoSrc(c) }));
+    return <Landing access={access} onView={enterView} stats={stats} clients={clients} startEditing={entry === "edit-door"} key={entry} />;
   }
 
   return (
