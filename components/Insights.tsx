@@ -1,8 +1,8 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useContext, type CSSProperties, type ReactNode } from "react";
 import type { Board, ClientView, Health, Stage } from "@/lib/types";
 import { HEALTHS, PRODUCTS, STAGES } from "@/lib/types";
 import { HEALTH_LABEL, PRODUCT_LABEL, STAGE_LABEL, localDate, plural } from "@/lib/format";
-import { usePersonStyle } from "./ui";
+import { PeopleColors, usePersonStyle } from "./ui";
 
 /** A colour that is a little lighter in dark mode, so bars don't sink into the black. */
 const both = (c: string) => `light-dark(${c}, color-mix(in srgb, ${c} 75%, #fff))`;
@@ -50,7 +50,8 @@ function Who({ name }: { name: string }) {
   return <span className="pname" style={usePersonStyle(name)}>{name}</span>;
 }
 
-/** Clients per person for one role (implementation owner or CSM): busiest first, the rest folded into one line. */
+/** Clients per person for one role (implementation owner or CSM): busiest first, the rest folded into one line.
+ * Each bar is in that person's own colour, the same as their name everywhere in Lineup. */
 function Load({ clients, pick, empty }: { clients: ClientView[]; pick: (c: ClientView) => { id: string; name: string } | null; empty: string }) {
   const by = new Map<string, { name: string; list: ClientView[] }>();
   const none: ClientView[] = [];
@@ -60,15 +61,16 @@ function Load({ clients, pick, empty }: { clients: ClientView[]; pick: (c: Clien
     const e = by.get(p.id) ?? { name: p.name, list: [] };
     e.list.push(c); by.set(p.id, e);
   }
+  const colors = useContext(PeopleColors);
   const rows = [...by.values()].sort((a, b) => b.list.length - a.list.length || a.name.localeCompare(b.name));
   const max = Math.max(1, ...rows.map((r) => r.list.length), none.length);
   const shown = rows.slice(0, 7);
   const rest = rows.slice(7);
   return (
     <ul className="mlist">
-      {shown.map((r) => <Meter key={r.name} label={<Who name={r.name} />} tip={r.name} n={r.list.length} max={max} clients={r.list} />)}
-      {rest.length > 0 && <Meter label={`${plural(rest.length, "other")}`} n={rest.reduce((s, r) => s + r.list.length, 0)} max={max} clients={rest.flatMap((r) => r.list)} />}
-      {none.length > 0 && <Meter label={empty} n={none.length} max={max} clients={none} labelStyle={{ color: "var(--coralink)" }} />}
+      {shown.map((r) => <Meter key={r.name} label={<Who name={r.name} />} tip={r.name} n={r.list.length} max={max} clients={r.list} color={colors.get(r.name)} />)}
+      {rest.length > 0 && <Meter label={`${plural(rest.length, "other")}`} n={rest.reduce((s, r) => s + r.list.length, 0)} max={max} clients={rest.flatMap((r) => r.list)} color="#637381" />}
+      {none.length > 0 && <Meter label={empty} n={none.length} max={max} clients={none} color="#BE123C" labelStyle={{ color: "var(--coralink)" }} />}
     </ul>
   );
 }
@@ -149,11 +151,11 @@ export function Insights({ board }: { board: Board }) {
           </ol>
         </Card>
 
-        <Card hue="#4338CA" title="Implementation owners" sub={`Active clients each one owns (${plural(active.length, "client")}, closed cycles left out)`}>
+        <Card title="Implementation owners" sub={`Active clients each one owns (${plural(active.length, "client")}, closed cycles left out)`}>
           <Load clients={active} pick={(c) => c.productOwner} empty="No owner yet" />
         </Card>
 
-        <Card hue="#BE185D" title="CSMs" sub="Active clients each CSM looks after">
+        <Card title="CSMs" sub="Active clients each CSM looks after">
           <Load clients={active} pick={(c) => c.csm} empty="No CSM yet" />
         </Card>
       </div>
