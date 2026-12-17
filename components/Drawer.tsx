@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import type React from "react";
 import type { Board, FeatureStatus, Health, Kind, PersonStatus, Product, Role, Stage } from "@/lib/types";
 import { FEATURE_STATUSES, HEALTHS, KINDS, PRODUCTS, STAGES } from "@/lib/types";
 import {
+  HEALTH_COLOR, PRODUCT_COLOR, STAGE_COLOR, monthColor,
   PRODUCT_LABEL, HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, ROLE_LABEL, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, localDate, logoSrc, relativeTime, shortDate,
 } from "@/lib/format";
 import { ClientTimeline } from "./Timeline";
 import { PostChooser, TrackerForm } from "./Imports";
 import type { RadarActions } from "@/lib/store";
-import { Avatar, Avatars, Icon, Logo, PersonName, Square, Tag } from "./ui";
+import { Avatar, Avatars, Icon, Logo, PeopleColors, PersonName, Square, Tag } from "./ui";
 
 /** Values a new task starts with, e.g. the day and person of the list it was added from. */
 export type TaskPreset = { day?: string; person_id?: string; client_id?: string; role?: Role };
@@ -19,17 +21,20 @@ function Field({ label, id, children }: { label: string; id: string; children: R
   return <div className="field"><label htmlFor={id}>{label}</label>{children}</div>;
 }
 
-/** Toggle chips for choosing several people or clients. */
-function Picks({ options, value, onChange, label }: {
-  options: { id: string; name: string }[]; value: string[]; onChange: (v: string[]) => void; label: string;
+/** Toggle chips for choosing several people, clients or products. A person's chip is in their colour;
+ * `colors` gives other chips one (by id). */
+function Picks({ options, value, onChange, label, colors }: {
+  options: { id: string; name: string }[]; value: string[]; onChange: (v: string[]) => void; label: string; colors?: Record<string, string>;
 }) {
+  const people = useContext(PeopleColors);
   if (!options.length) return <p className="note">Nothing to choose from yet.</p>;
   return (
     <div className="picks" role="group" aria-label={label}>
       {options.map((o) => {
         const on = value.includes(o.id);
         return (
-          <button key={o.id} type="button" className="pick" aria-pressed={on}
+          <button key={o.id} type="button" className={`pick${(colors?.[o.id] ?? people.get(o.name)) ? " cpick" : ""}`} aria-pressed={on}
+            style={tintOf(colors?.[o.id] ?? people.get(o.name))}
             onClick={() => onChange(on ? value.filter((x) => x !== o.id) : [...value, o.id])}>
             {o.name}
           </button>
@@ -38,6 +43,8 @@ function Picks({ options, value, onChange, label }: {
     </div>
   );
 }
+
+const tintOf = (c?: string) => (c ? ({ ["--c" as string]: c } as React.CSSProperties) : undefined);
 
 function useSubmit(onDone: (msg: string) => void) {
   const [busy, setBusy] = useState(false);
@@ -291,6 +298,7 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
   const [website, setWebsite] = useState(c?.website ?? "");
   const [logoUrl, setLogoUrl] = useState(c?.logo_url ?? "");
   const [parent, setParent] = useState(c?.parent_id ?? "");
+  const personColors = useContext(PeopleColors);
   const [products, setProducts] = useState<string[]>(c?.products ?? []);
   // One level only: a group can't sit inside another client, and a sub-client can't hold others.
   const hasKids = !!id && board.clients.some((x) => x.parent_id === id);
@@ -319,13 +327,13 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
         </Field>
       )}
       <div className="g">
-        <Field label="Stage" id="f-stage"><select className="in" id="f-stage" value={stage} onChange={(e) => setStage(e.target.value as Stage)}>{STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></Field>
-        <Field label="Health" id="f-health"><select className="in" id="f-health" value={health} onChange={(e) => setHealth(e.target.value as Health)}>{HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}</select></Field>
+        <Field label="Stage" id="f-stage"><select className="in tint" style={tintOf(STAGE_COLOR[stage])} id="f-stage" value={stage} onChange={(e) => setStage(e.target.value as Stage)}>{STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></Field>
+        <Field label="Health" id="f-health"><select className="in tint" style={tintOf(HEALTH_COLOR[health])} id="f-health" value={health} onChange={(e) => setHealth(e.target.value as Health)}>{HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}</select></Field>
       </div>
       <div className="g">
         <Field label={stage === "cycle_live" ? "Went live on" : "Go-live date"} id="f-golive"><input className="in" id="f-golive" type="date" value={goLive} onChange={(e) => setGoLive(e.target.value)} /></Field>
         <Field label="Implementation owner" id="f-owner">
-          <select className="in" id="f-owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
+          <select className={`in${owner ? " tint" : ""}`} style={tintOf(personColors.get(board.people.find((p) => p.id === owner)?.name ?? ""))} id="f-owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
             <option value="">No one yet</option>
             {board.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
@@ -333,16 +341,16 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
       </div>
       <div className="g">
         <Field label="CSM" id="f-csm">
-          <select className="in" id="f-csm" value={csm} onChange={(e) => setCsm(e.target.value)}>
+          <select className={`in${csm ? " tint" : ""}`} style={tintOf(personColors.get(board.people.find((p) => p.id === csm)?.name ?? ""))} id="f-csm" value={csm} onChange={(e) => setCsm(e.target.value)}>
             <option value="">No one yet</option>
             {[...board.people.filter((p) => p.role === "cs"), ...board.people.filter((p) => p.role !== "cs")]
               .map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </Field>
-        <Field label="Cycle month" id="f-cycle"><input className="in" id="f-cycle" maxLength={80} value={cycleMonth} onChange={(e) => setCycleMonth(e.target.value)} placeholder="e.g. May & October" /></Field>
+        <Field label="Cycle month" id="f-cycle"><input className={`in${monthColor(cycleMonth) ? " tint" : ""}`} style={tintOf(monthColor(cycleMonth))} id="f-cycle" maxLength={80} value={cycleMonth} onChange={(e) => setCycleMonth(e.target.value)} placeholder="e.g. May & October" /></Field>
       </div>
       <div className="field"><label>Products</label>
-        <Picks label="Products" options={PRODUCTS.map((k) => ({ id: k, name: PRODUCT_LABEL[k] }))} value={products} onChange={setProducts} />
+        <Picks label="Products" options={PRODUCTS.map((k) => ({ id: k, name: PRODUCT_LABEL[k] }))} value={products} onChange={setProducts} colors={PRODUCT_COLOR} />
       </div>
       <div className="field"><label>Team working on it</label>
         <Picks label="Team" options={board.people.filter((p) => p.id !== owner)} value={team} onChange={setTeam} />

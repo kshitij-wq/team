@@ -7,6 +7,7 @@ import { FEATURE_GROUPS, FEATURE_STATUSES, inFlightFeature, isInProgressStage, i
 import { Avatar, Avatars, Empty, Icon, Logo, PersonName, Spark, Tag } from "./ui";
 import type { Opener } from "./Radar";
 import { Insights } from "./Insights";
+import { GoLives } from "./GoLives";
 
 const inFlight = (c: ClientView) => isInProgressStage(c.stage);
 
@@ -243,25 +244,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
         <div className="sech">
           <h2>Go-lives.</h2>
         </div>
-        {liveNow.length === 0
-          ? <div className="card"><div className="cb"><Empty>{q ? "No live client matches your search." : "No client is live right now."}</Empty></div></div>
-          : (
-            <div className="lgrid">
-              {liveNow.map((c) => (
-                <button key={c.id} type="button" className="card lcard" onClick={() => open("client", c.id)}>
-                  <Logo name={c.name} src={logoSrc(c)} />
-                  <span className="lc-main">
-                    <b title={c.name}>{c.name}</b>
-                    <span className="lc-tags">
-                      <Tag tone={STAGE_TONE[c.stage]}>{STAGE_LABEL[c.stage]}</Tag>
-                      {c.health !== "good" && <Tag tone={HEALTH_TONE[c.health]}>{HEALTH_LABEL[c.health]}</Tag>}
-                    </span>
-                    <small>{[c.cycle_month && `Cycle: ${c.cycle_month}`, c.productOwner && `Implementation: ${c.productOwner.name}`].filter(Boolean).join(" · ") || "No cycle month or owner yet"}</small>
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
+        <GoLives clients={liveNow} open={open} q={q} />
       </section>
     </>
   );
