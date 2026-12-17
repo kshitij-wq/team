@@ -109,6 +109,8 @@ async function check(p, label) {
 
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
+  // Start signed in as a demo editor (skips the landing page) once per tab; signing out later still sticks.
+  await p.addInitScript(() => { if (!sessionStorage.getItem('test-init')) { sessionStorage.setItem('test-init', '1'); sessionStorage.setItem('lineup-demo-editor', 'editor@compup.io'); } });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(U + '#list'); await p.waitForTimeout(1200);
   await check(p, 'start');
@@ -162,6 +164,9 @@ async function check(p, label) {
   // View only: signed out, nothing on any page can change data; signing in brings the controls back.
   await p.goto(U + '#list'); await p.waitForTimeout(500);
   await p.click('.gnav button:has-text("Sign out")'); await p.waitForTimeout(400);
+  ok(await p.locator('.landing').count() === 1, 'sign out shows the landing page', '');
+  await p.click('.door-view'); await p.waitForTimeout(500);
+  ok(await p.locator('.landing').count() === 0, 'Just looking opens Lineup', '');
   ok(await p.locator('button:has-text("Add client")').count() === 0, 'viewer: no Add client', '');
   ok(await p.locator('.ltbl select:not([disabled])').count() === 0, 'viewer: every row control locked', String(await p.locator('.ltbl select:not([disabled])').count()));
   await p.locator('.lr-name').first().click(); await p.waitForTimeout(300);
@@ -169,8 +174,11 @@ async function check(p, label) {
   await p.keyboard.press('Escape');
   for (const v of ['features', 'people', 'overview']) { await p.goto(U + '#' + v); await p.waitForTimeout(400);
     ok(await p.locator('main .addbtn, .tile select').count() === 0, `viewer: no edit buttons on ${v}`, ''); }
-  await p.click('.gnav button:has-text("Sign in")'); await p.fill('#s-email', 'editor@compup.io'); await p.fill('#s-pass', 'demo');
-  await p.click('.drawer.on button[type=submit]'); await p.waitForTimeout(500);
+  await p.goto(U + '#list'); await p.waitForTimeout(500);
+  ok(await p.locator('.landing').count() === 0, 'view choice remembered on reload', '');
+  await p.click('.gnav button:has-text("Sign in")'); await p.waitForTimeout(300);
+  await p.fill('#s-email', 'editor@compup.io'); await p.fill('#s-pass', 'demo');
+  await p.click('.land-form button[type=submit]'); await p.waitForTimeout(500);
   ok(await p.locator('.gnav button:has-text("Update")').count() === 1, 'signed back in as editor', '');
 
   // Products page: each product has its own stage; changing it leaves the client's own stage alone.

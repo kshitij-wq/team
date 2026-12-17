@@ -14,7 +14,7 @@ import { Avatar, Avatars, Icon, Logo, PeopleColors, PersonName, Square, Tag } fr
 
 /** Values a new task starts with, e.g. the day and person of the list it was added from. */
 export type TaskPreset = { day?: string; person_id?: string; client_id?: string; role?: Role };
-export type Panel = { kind: "client" | "person" | "feature" | "update" | "post" | "tracker" | "signin"; id: string | null; preset?: TaskPreset };
+export type Panel = { kind: "client" | "person" | "feature" | "update" | "post" | "tracker"; id: string | null; preset?: TaskPreset };
 
 const ROLE_OPTIONS: Role[] = ["product", "tech", "cs", "sales", "operations", "leadership", "other"];
 
@@ -93,10 +93,9 @@ export function Drawer({ panel: asked, board, actions, access, onClose, onToast,
   panel: Panel | null; board: Board; actions: RadarActions; access: Access; onClose: () => void;
   onToast: (msg: string, err?: boolean) => void; onOpen: (p: Panel) => void;
 }) {
-  // Viewers can open any client, person or feature; adding or posting asks them to sign in first.
+  // Viewers can open any client, person or feature, but nothing that adds or posts.
   const edit = access.canEdit;
-  const panel: Panel | null = asked && !edit && (["post", "tracker", "update"].includes(asked.kind) || (asked.id == null && asked.kind !== "signin"))
-    ? { kind: "signin", id: null } : asked;
+  const panel: Panel | null = asked && !edit && (["post", "tracker", "update"].includes(asked.kind) || asked.id == null) ? null : asked;
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (panel) setTimeout(() => closeRef.current?.focus(), 60);
@@ -268,11 +267,6 @@ export function Drawer({ panel: asked, board, actions, access, onClose, onToast,
       </div>
     );
     body = <><button type="button" className="back" onClick={toMenu}>← All update types</button><UpdateForm board={board} actions={actions} onDone={done} /></>;
-  }
-
-  if (panel?.kind === "signin") {
-    head = <div className="tt"><h2>Sign in to edit</h2><p>Anyone with the link can view Lineup. Editors sign in to make changes.</p></div>;
-    body = <SignInForm access={access} onDone={done} />;
   }
 
   return (
@@ -503,24 +497,3 @@ function UpdateForm({ board, actions, onDone }: Omit<FormProps, "id">) {
 }
 
 
-function SignInForm({ access, onDone }: { access: Access; onDone: (msg: string) => void }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const { busy, err, run } = useSubmit(onDone);
-  if (access.email && !access.canEdit) {
-    return (
-      <div className="form">
-        <p className="note">Signed in as <b>{access.email}</b>. This account can view only: ask the owner to add it as an editor.</p>
-        <div className="row"><button className="btn" type="button" onClick={() => access.signOut()}>Sign out</button></div>
-      </div>
-    );
-  }
-  return (
-    <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => access.signIn(email, password), "Signed in. You can edit now."); }}>
-      <Field label="Email" id="s-email"><input className="in" id="s-email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@compup.io" /></Field>
-      <Field label="Password" id="s-pass"><input className="in" id="s-pass" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-      {err && <p className="formerr" role="alert">{err}</p>}
-      <div className="row"><button className="btn pri" type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button></div>
-    </form>
-  );
-}

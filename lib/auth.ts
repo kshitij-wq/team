@@ -9,14 +9,20 @@ type State = { email: string | null; role: EditorRole | null; ready: boolean };
 /**
  * Who is signed in and whether they may edit. Anyone with the link can view; only accounts listed in the
  * editors table can change anything, and the database enforces that too (row level security).
- * Demo mode (no Supabase settings) pretends: you start signed in as an editor, and any password signs back in.
+ * Demo mode (no Supabase settings) pretends: any email and password sign in as an editor, for this browser tab.
  */
+const DEMO_KEY = "lineup-demo-editor";
 export function useAccess() {
   const sb = getSupabase();
-  const [s, setS] = useState<State>(() => (sb ? { email: null, role: null, ready: false } : { email: "demo", role: "editor", ready: true }));
+  const [s, setS] = useState<State>({ email: null, role: null, ready: false });
 
   useEffect(() => {
-    if (!sb) return;
+    if (!sb) {
+      // Demo: signed in for this tab once someone took the editor door (tests set this flag to skip the landing page).
+      const email = sessionStorage.getItem(DEMO_KEY);
+      setS({ email, role: email ? "editor" : null, ready: true });
+      return;
+    }
     let live = true;
     const apply = async (email: string | null) => {
       if (!email) { if (live) setS({ email: null, role: null, ready: true }); return; }
@@ -30,13 +36,18 @@ export function useAccess() {
   }, [sb]);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    if (!sb) { setS({ email: email.trim() || "demo", role: "editor", ready: true }); return; }
+    if (!sb) {
+      const who = email.trim() || "demo";
+      sessionStorage.setItem(DEMO_KEY, who);
+      setS({ email: who, role: "editor", ready: true });
+      return;
+    }
     const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
     if (error) throw new Error(/invalid/i.test(error.message) ? "That email and password don't match." : error.message);
   }, [sb]);
 
   const signOut = useCallback(async () => {
-    if (!sb) { setS({ email: null, role: null, ready: true }); return; }
+    if (!sb) { sessionStorage.removeItem(DEMO_KEY); setS({ email: null, role: null, ready: true }); return; }
     await sb.auth.signOut();
   }, [sb]);
 

@@ -332,7 +332,8 @@ select.cell{appearance:none;padding-right:28px;cursor:pointer;background:url("da
 @media (hover:hover) and (pointer:fine){.cell:hover{border-color:var(--line2)}
 .lr-name:hover b{text-decoration:underline;text-underline-offset:3px}}
 /* Products page: one product at each client, so no Priority or Products columns. */
-.byp .lr{grid-template-columns:minmax(220px,1.6fr) 150px 112px 104px 146px minmax(140px,1fr) minmax(140px,1fr)}
+/* Client takes only what a name needs; the spare width goes to Cycle month and the people. */
+.byp .lr{grid-template-columns:minmax(200px,1.1fr) 150px 112px minmax(170px,1.2fr) 146px minmax(150px,1fr) minmax(150px,1fr)}
 @media(max-width:1300px){.ltbl{overflow-x:auto}.lr{min-width:1180px}.byp .lr{min-width:1060px}}
 @media(max-width:860px){.lr{grid-template-columns:1fr 1fr;gap:10px 12px;padding:14px 16px;min-width:0}
 .lr.th{display:none}
@@ -875,3 +876,79 @@ p{text-wrap:pretty}
 .c-why{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .c-why .tg.tint{min-height:22px;padding:0 7px;font-size:12px;font-weight:600;border-width:1px}
 
+
+/* An empty date shows nothing (not dd/mm/yyyy) until an editor reaches for it. */
+.ltbl input[type=date][data-empty]::-webkit-datetime-edit{color:transparent}
+.ltbl:not(.ro) .lr:hover input[type=date][data-empty]::-webkit-datetime-edit,.ltbl input[type=date][data-empty]:focus::-webkit-datetime-edit{color:var(--ink3)}
+
+/* ===== Landing page: the product on the left (dark, animated), two doors on the right (quiet, mostly empty). ===== */
+.landing{min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(360px,1fr);background:var(--bg)}
+@media(max-width:900px){.landing{grid-template-columns:minmax(0,1fr)}}
+.land-art{position:relative;overflow:hidden;isolation:isolate;color:#fff;
+  background:radial-gradient(60% 55% at 18% 12%,rgba(56,125,255,.42),transparent 70%),radial-gradient(45% 45% at 88% 92%,rgba(235,102,50,.30),transparent 70%),radial-gradient(40% 40% at 70% 30%,rgba(130,106,249,.22),transparent 70%),#0A1124}
+/* a faint grid, like the board underneath */
+.land-art::before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(80% 70% at 40% 40%,#000 30%,transparent 80%)}
+.land-glow{position:absolute;z-index:-1;width:520px;height:520px;left:-120px;top:-160px;border-radius:50%;background:radial-gradient(circle,rgba(56,125,255,.35),transparent 65%);filter:blur(20px);animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(260px,180px) scale(1.15)}}
+.land-art-in{height:100%;display:flex;flex-direction:column;gap:clamp(28px,5vh,56px);padding:clamp(24px,4vw,56px)}
+.land-mark{display:flex;align-items:center;gap:12px;font-family:var(--display);font-weight:800;font-size:24px;letter-spacing:-.035em}
+.land-mark svg{width:34px;height:34px;border-radius:8px}
+/* Copy sits up near the logo (no empty band above it); the board follows. */
+.land-copy{max-width:660px;margin-top:clamp(8px,4vh,48px)}
+.land-copy h1{margin:0 0 16px;color:#fff;font-size:clamp(40px,4.6vw,68px)}
+.land-copy h1 em{font-style:normal;background:linear-gradient(90deg,#8DB4FF,#C7B8FF 45%,#FFB38E);-webkit-background-clip:text;background-clip:text;color:transparent}
+.land-copy p{margin:0;max-width:44ch;font-size:clamp(16px,1.3vw,18px);line-height:1.5;color:rgba(255,255,255,.72)}
+
+/* The pipeline: five stages, a client per lane, each moving a column at a time and lighting up when it goes live. */
+.pipe{padding:18px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(255,255,255,.04);backdrop-filter:blur(8px);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.pipe-head,.pipe-lane{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.pipe-head span{padding:0 6px 10px;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pipe-head span:last-child{color:#7EE787}
+.pipe-lanes{display:flex;flex-direction:column;gap:8px;background:linear-gradient(90deg,transparent calc(80% - 1px),rgba(126,231,135,.25) calc(80% - 1px),rgba(126,231,135,.25) 80%,transparent 80%),repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),rgba(255,255,255,.08) calc(20% - 1px) 20%)}
+.pipe-lane{height:40px}
+.pipe-chip{position:relative;grid-column:1;display:flex;align-items:center;gap:8px;min-width:0;margin:0 4px;padding:0 8px;height:40px;border-radius:10px;border:1px solid rgba(141,180,255,.35);background:rgba(56,125,255,.16);
+  animation:flow 12s cubic-bezier(.77,0,.175,1) var(--d) infinite,golive 12s linear var(--d) infinite}
+.pipe-chip i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,.14);font-style:normal;font-size:10px;font-weight:700}
+.pipe-chip b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pipe-chip::after{content:"";position:absolute;inset:-1px;border-radius:10px;border:2px solid #7EE787;opacity:0;animation:burst 12s ease-out var(--d) infinite}
+@keyframes flow{
+  0%{transform:translateX(0);opacity:0}4%{opacity:1}
+  14%{transform:translateX(0)}20%,32%{transform:translateX(calc(100% + 8px))}38%,50%{transform:translateX(calc(200% + 16px))}
+  56%,68%{transform:translateX(calc(300% + 24px))}74%,92%{transform:translateX(calc(400% + 32px));opacity:1}100%{transform:translateX(calc(400% + 32px));opacity:0}}
+@keyframes golive{0%,72%{background-color:rgba(56,125,255,.16);border-color:rgba(141,180,255,.35)}76%,100%{background-color:rgba(46,160,67,.28);border-color:rgba(126,231,135,.6)}}
+@keyframes burst{0%,73%{opacity:0;transform:scale(1)}75%{opacity:1;transform:scale(1)}86%,100%{opacity:0;transform:scale(1.18)}}
+.pipe-stats{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1);font-size:14px;color:rgba(255,255,255,.7)}
+.pipe-stats b{margin-right:6px;font-family:var(--display);font-weight:800;font-size:20px;color:#fff;font-variant-numeric:tabular-nums}
+.pipe-stats .pulse{display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#7EE787;box-shadow:0 0 0 0 rgba(126,231,135,.6);animation:pulse 2s ease-out infinite;vertical-align:middle}
+@keyframes pulse{to{box-shadow:0 0 0 10px rgba(126,231,135,0)}}
+@media(max-width:900px){.land-art-in{min-height:0;padding-bottom:28px}.land-copy{margin-top:0}}
+/* Phones: a compact board, so the two doors are close below it. */
+@media(max-width:520px){.pipe{padding:12px}.pipe-head span{font-size:9px;padding:0 3px 8px}.pipe-chip b{display:none}.pipe-chip{justify-content:center;padding:0;height:28px}.pipe-lane{height:28px}.pipe-lanes{gap:5px}.pipe-chip i{width:20px;height:20px;font-size:9px}
+.land-copy p{display:none}.land-copy h1{margin-bottom:0}.land-art-in{gap:22px}.pipe-stats{font-size:13px}.pipe-stats b{font-size:17px}.land-logo{margin-bottom:24px}}
+/* Less motion: the board holds still, clients spread across the stages. */
+@media (prefers-reduced-motion:reduce){.land-glow,.pipe-chip,.pipe-chip::after,.pipe-stats .pulse{animation:none}.pipe-chip{transform:translateX(calc(var(--k,0) * (100% + 8px)))}}
+
+/* Right side: mostly air. Logo, a line, two doors, and a footer. */
+.land-side{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:40px clamp(24px,4vw,56px) 28px;background:var(--bg)}
+.land-box{width:100%;max-width:380px;margin:auto 0}
+.land-logo{display:flex;align-items:center;gap:10px;margin-bottom:40px;font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.03em;color:var(--ink)}
+.land-logo svg{width:36px;height:36px;border-radius:9px}
+.land-box h2{margin:0 0 8px;font-size:clamp(28px,2.6vw,36px)}
+.land-sub{margin:0 0 28px;color:var(--ink2);font-size:16px}
+.doors,.land-form{display:flex;flex-direction:column;gap:12px}
+.door{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:14px 18px;border-radius:12px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--ease),border-color .15s ease,box-shadow .2s ease,background-color .15s ease}
+.door-t{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.door b{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.door small{font-size:13px;color:var(--ink3)}
+.door i{font-style:normal;font-size:20px;transition:transform .2s var(--ease)}
+.door-edit{border-color:transparent;color:#fff;background:linear-gradient(135deg,#1E4FD8,#3461A2 55%,#5B3FD9);box-shadow:0 10px 30px rgba(30,79,216,.28)}
+.door-edit small{color:rgba(255,255,255,.78)}
+.door:active{transform:scale(.985)}
+.door:disabled{opacity:.7;cursor:progress}
+.door:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media (hover:hover) and (pointer:fine){.door:hover i{transform:translateX(4px)}.door-view:hover{border-color:var(--ink3);background:var(--sunk)}.door-edit:hover{box-shadow:0 14px 36px rgba(30,79,216,.38)}}
+.land-form .door{min-height:52px;justify-content:center}
+.land-back{align-self:flex-start;padding:6px 0;border:0;background:none;color:var(--ink2);font:inherit;font-size:14px;cursor:pointer}
+.land-back:hover{color:var(--ink)}
+.land-foot{margin:24px 0 0;font-size:13px;color:var(--ink3)}
+.land-foot b{color:var(--ink2)}

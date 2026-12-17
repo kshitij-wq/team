@@ -98,6 +98,20 @@ export function ClientMarks({ clients, max = 7 }: { clients: { id: string; name:
   );
 }
 
+/** The CompUp tile: white (Lineup's logo on dark backgrounds) or `dark`, CompUp's own navy app icon. */
+export function BrandMark({ dark = false }: { dark?: boolean }) {
+  const id = dark ? "lcd" : "lc";
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs><clipPath id={id}><circle cx="38" cy="65" r="24" /></clipPath></defs>
+      <rect width="100" height="100" rx="22" fill={dark ? "#10223C" : "#fff"} />
+      <circle cx="38" cy="65" r="24" fill="#F0B941" />
+      <path d="M45 11H85V38A20 20 0 0 1 45 38Z" fill="#EB6632" />
+      <path d="M45 11H85V38A20 20 0 0 1 45 38Z" fill={dark ? "#fff" : "#10223C"} clipPath={`url(#${id})`} />
+    </svg>
+  );
+}
+
 export function Square() {
   return <i className="sq" />;
 }

@@ -2,16 +2,20 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { personColors } from "@/lib/colors";
-import { CanEdit, PeopleColors } from "./ui";
+import { BrandMark, CanEdit, PeopleColors } from "./ui";
+import { Landing } from "./Landing";
 import { useAccess } from "@/lib/auth";
 import { useRadar } from "@/lib/store";
 import { PRODUCT_LABEL, STATUS_LABEL, clientCount, relativeTime } from "@/lib/format";
 import type { FeatureStatus, ProductTrack, TrackPatch } from "@/lib/types";
+import { inFlightFeature, isInProgressStage, isLiveStage } from "@/lib/types";
 import { Overview } from "./Overview";
 import { Features, People } from "./Boards";
 import { ClientList } from "./ClientList";
 import type { ClientPatch } from "@/lib/store";
 import { Drawer, type Panel, type TaskPreset } from "./Drawer";
+
+const ENTRY_KEY = "lineup-entry";
 
 export type Opener = (kind: "client" | "person" | "feature", id: string | null, preset?: TaskPreset) => void;
 
@@ -74,6 +78,11 @@ export default function Radar() {
   }, [panel]);
 
   const access = useAccess();
+  // Front door: editors sign in; anyone can choose to just look (remembered for this browser tab).
+  const [entry, setEntry] = useState<"view" | "door" | "edit-door">("door");
+  useEffect(() => { if (sessionStorage.getItem(ENTRY_KEY) === "view") setEntry("view"); }, []);
+  const enterView = () => { sessionStorage.setItem(ENTRY_KEY, "view"); setEntry("view"); };
+  const toDoor = (editing: boolean) => { sessionStorage.removeItem(ENTRY_KEY); setEntry(editing ? "edit-door" : "door"); };
   const colors = useMemo(() => personColors(board?.people ?? [], board?.clients), [board?.people, board?.clients]);
 
   const term = q.trim().toLowerCase();
@@ -127,19 +136,24 @@ export default function Radar() {
     statusClass = connected ? "on" : "";
   }
 
+  // Nothing until we know who this is (avoids a flash of the wrong door), then the landing page unless editing or just looking.
+  if (!access.ready) return null;
+  if (!access.canEdit && entry !== "view") {
+    const stats = board && {
+      live: clientCount(board.clients.filter((c) => isLiveStage(c.stage))),
+      going: clientCount(board.clients.filter((c) => isInProgressStage(c.stage))),
+      shipping: board.features.filter((f) => inFlightFeature(f.status)).length,
+    };
+    return <Landing access={access} onView={enterView} stats={stats} startEditing={entry === "edit-door"} key={entry} />;
+  }
+
   return (
     <CanEdit.Provider value={access.canEdit}>
     <PeopleColors.Provider value={colors}>
       <header className="gnav">
         <div className="wrap">
           <a className="brand" href="#overview">
-            <svg viewBox="0 0 100 100" aria-hidden="true">
-              <defs><clipPath id="lc"><circle cx="38" cy="65" r="24" /></clipPath></defs>
-              <rect width="100" height="100" rx="22" fill="#fff" />
-              <circle cx="38" cy="65" r="24" fill="#F0B941" />
-              <path d="M45 11H85V38A20 20 0 0 1 45 38Z" fill="#EB6632" />
-              <path d="M45 11H85V38A20 20 0 0 1 45 38Z" fill="#10223C" clipPath="url(#lc)" />
-            </svg>
+            <BrandMark />
             Lineup
           </a>
           <nav className="nav" aria-label="Views">
@@ -155,11 +169,11 @@ export default function Radar() {
             {access.canEdit ? (
               <>
                 <button className="btn sync" type="button" onClick={() => setPanel({ kind: "post", id: null })} disabled={!board}>Update</button>
-                <button className="btn hdr-out" type="button" onClick={async () => { await access.signOut(); setToast({ msg: "Signed out. Lineup is view only now." }); }}
+                <button className="btn hdr-out" type="button" onClick={async () => { await access.signOut(); setPanel(null); toDoor(false); }}
                   title={access.email ? `Signed in as ${access.email}` : undefined}>Sign out</button>
               </>
             ) : access.ready && (
-              <button className="btn sync" type="button" onClick={() => setPanel({ kind: "signin", id: null })}>{access.email ? "View only" : "Sign in"}</button>
+              <button className="btn sync" type="button" onClick={() => { setPanel(null); toDoor(true); }}>Sign in</button>
             )}
           </div>
         </div>

@@ -33,6 +33,7 @@ function SaveOnBlur({ value, onSave, type = "text", label, placeholder, maxLengt
   };
   return (
     <input className={`cell${color ? " tint" : ""}`} style={tint(color)} type={type} value={draft} aria-label={label} placeholder={disabled ? "" : placeholder} maxLength={maxLength} disabled={disabled}
+      title={type === "text" && draft ? draft : undefined} data-empty={draft ? undefined : ""}
       onChange={(e) => setDraft(e.target.value)} onFocus={() => setFocused(true)}
       onBlur={() => { setFocused(false); commit(); }} onKeyDown={onKey} />
   );
