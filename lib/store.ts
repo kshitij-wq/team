@@ -11,7 +11,7 @@ import type { TrackerRow } from "./tracker";
 export type NewTask = { day: string; person_id: string; client_id: string | null; status: TaskStatus; text: string };
 import type {
   Activity, ActivityInput, Client, ClientHistory, ClientInput, FeatureInput, FeatureStatus, Kind, PersonInput, Stage, Tables,
-  TaskInput, TaskPatch, TaskStatus, Product, ProductTrack, TrackPatch,
+  TaskInput, TaskPatch, TaskStatus, Thread, ThreadInput,
 } from "./types";
 
 /** Fields the client list edits in place. */
@@ -25,8 +25,9 @@ export interface RadarActions {
   deleteClient(id: string): Promise<void>;
   updateClient(id: string, patch: ClientPatch): Promise<void>;
   moveFeature(id: string, status: FeatureStatus): Promise<void>;
-  /** Save one product at one client (Products page); the first save copies the rest from what is shown. */
-  saveTrack(row: ProductTrack, patch: TrackPatch): Promise<void>;
+  /** Add a thread (no id: needs client_id and name) or change some of its fields. */
+  saveThread(input: ThreadInput): Promise<string>;
+  deleteThread(id: string): Promise<void>;
   savePerson(input: PersonInput): Promise<string>;
   deletePerson(id: string): Promise<void>;
   saveFeature(input: FeatureInput): Promise<string>;
@@ -90,7 +91,7 @@ async function fetchAll(sb: SupabaseClient): Promise<Tables> {
     sb.from("feature_owners").select("feature_id,person_id"),
     sb.from("activity").select(COLS.activity).order("at", { ascending: false }).limit(80),
     sb.from("metrics_daily").select("day,live,impl,building,blockers").order("day", { ascending: false }).limit(30),
-    fetchPaged<ProductTrack>((from, to) => sb.from("product_tracks").select("*").order("client_id").order("product").range(from, to)),
+    fetchPaged<Thread>((from, to) => sb.from("threads").select("*").order("started_on").order("id").range(from, to)),
   ]);
   if (tracks.error && !missingTable(tracks.error)) throw new Error(tracks.error.message);
   const failed = [people, clients, clientPeople, features, featureOwners, activity, metrics].find((r) => r.error);
@@ -104,20 +105,26 @@ async function fetchAll(sb: SupabaseClient): Promise<Tables> {
     activity: activity.data ?? [],
     metrics_daily: metrics.data ?? [],
     tasks: null, // Daily tasks are hidden, so they aren't loaded (the table and its data stay)
-    product_tracks: tracks.data, // null until the product tracking migration has run
+    threads: tracks.data, // null until the threads migration has run
   } as unknown as Tables;
 }
 
-/** A product row after an edit; going live without a date sets today, like a client does. */
-const withGoLive = (row: ProductTrack, patch: TrackPatch): ProductTrack => {
-  const next = { ...row, ...patch, updated_at: new Date().toISOString() };
-  if (patch.stage === "cycle_live" && !row.go_live && patch.go_live === undefined) next.go_live = localDate(0);
-  return next;
-};
-const putTrack = (list: ProductTrack[], row: ProductTrack) =>
-  [...list.filter((x) => !(x.client_id === row.client_id && x.product === row.product)), row];
-export const sameTrack = (a: { client_id: string; product: Product }, b: { client_id: string; product: Product }) =>
-  a.client_id === b.client_id && a.product === b.product;
+/** Going live without a date sets today, like a client does. */
+const liveDate = (input: ThreadInput, prev?: Thread): ThreadInput =>
+  input.stage === "cycle_live" && prev?.stage !== "cycle_live" && !(input.go_live ?? prev?.go_live) ? { ...input, go_live: localDate(0) } : input;
+
+/** A thread after a change, with the stage history the database trigger keeps. */
+function nextThread(prev: Thread | undefined, input: ThreadInput, id: string): Thread {
+  const row: Thread = {
+    client_id: "", name: "", product: null, stage: "onboarding", health: "good", started_on: localDate(0), go_live: null, cycle_month: "",
+    product_owner_id: null, csm_id: null, next_step: "", waiting_on: "", checklist: [], stage_log: [],
+    ...prev, ...input, id, updated_at: new Date().toISOString(),
+  };
+  row.stage_log = !prev ? [{ stage: row.stage, on: row.started_on }]
+    : prev.stage !== row.stage ? [...prev.stage_log, { stage: row.stage, on: localDate(0) }] : prev.stage_log;
+  return row;
+}
+const putThread = (list: Thread[] | null, row: Thread) => [...(list ?? []).filter((x) => x.id !== row.id), row];
 
 const uid = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : Math.random().toString(36).slice(2);
@@ -243,8 +250,27 @@ export function useRadar() {
           });
           return id;
         },
-        async saveTrack(row, patch) {
-          demo((t) => ({ ...t, product_tracks: putTrack(t.product_tracks ?? [], withGoLive(row, patch)) }));
+        async saveThread(input) {
+          const id = input.id ?? uid();
+          demo((t) => {
+            const prev = t.threads?.find((x) => x.id === id);
+            const row = nextThread(prev, liveDate(input, prev), id);
+            t.threads = putThread(t.threads, row);
+            const client = t.clients.find((c) => c.id === row.client_id)?.name ?? "";
+            const who = `${client}: ${row.name}`;
+            const note = (kind: Kind, text: string) => t.activity.unshift({ ...systemNote(kind, text, row.client_id), thread_id: id });
+            if (!prev) note("milestone", `${client}: new thread, ${row.name} (${STAGE_LABEL[row.stage]})`);
+            else {
+              if (prev.stage !== row.stage) note(["cycle_live", "mid_year_cycle", "bonus_cycle"].includes(row.stage) ? "golive" : "milestone", `${who} is now in ${STAGE_LABEL[row.stage]}`);
+              if (prev.health !== row.health) note(row.health === "risk" ? "blocker" : "update", `${who} is ${row.health === "risk" ? "at risk" : row.health === "watch" ? "one to watch" : "back on track"}`);
+            }
+            return t;
+          });
+          return id;
+        },
+        async deleteThread(id) {
+          demo((t) => ({ ...t, threads: (t.threads ?? []).filter((x) => x.id !== id),
+            activity: t.activity.map((a) => (a.thread_id === id ? { ...a, thread_id: null } : a)) }));
         },
         async updateClient(id, patch) {
           demo((t) => {
@@ -278,6 +304,7 @@ export function useRadar() {
         },
         async deleteClient(id) {
           demo((t) => ({ ...t, clients: t.clients.filter((c) => c.id !== id), client_people: t.client_people.filter((m) => m.client_id !== id),
+            threads: (t.threads ?? []).filter((x) => x.client_id !== id),
             features: t.features.map((f) => (f.client_id === id ? { ...f, client_id: null } : f)) }));
         },
         async savePerson(input) {
@@ -432,15 +459,29 @@ export function useRadar() {
         await settle();
         if (r.error) throw friendly(r.error, "client");
       },
-      async saveTrack(row, patch) {
-        if (current.current?.product_tracks == null)
-          throw new Error("Per-product tracking needs one database step: run the product tracking SQL in Supabase, then try again.");
-        const next = withGoLive(row, patch);
-        setTables((t) => (t ? { ...t, product_tracks: putTrack(t.product_tracks ?? [], next) } : t));
-        const { updated_at: _skip, ...data } = next; // eslint-disable-line @typescript-eslint/no-unused-vars
-        const r = await sb.from("product_tracks").upsert(data, { onConflict: "client_id,product" });
+      async saveThread(input) {
+        const list = current.current?.threads;
+        if (list == null) throw new Error("Threads need one database step: run the threads SQL in Supabase, then try again.");
+        const { id, ...rest } = input;
+        const prev = id ? list.find((x) => x.id === id) : undefined;
+        if (id && !prev) throw new Error("This thread was removed.");
+        const data = liveDate(rest, prev);
+        if (prev) {
+          setTables((t) => (t ? { ...t, threads: putThread(t.threads, nextThread(prev, data, prev.id)) } : t));
+          const r = await sb.from("threads").update(data).eq("id", prev.id);
+          await settle();
+          if (r.error) throw friendly(r.error, "thread");
+          return prev.id;
+        }
+        const r = await sb.from("threads").insert(data).select("id").single();
+        if (r.error) throw friendly(r.error, "thread");
         await settle();
-        if (r.error) throw friendly(r.error, "product");
+        return r.data.id as string;
+      },
+      async deleteThread(id) {
+        const r = await sb.from("threads").delete().eq("id", id);
+        if (r.error) throw friendly(r.error, "thread");
+        await settle();
       },
       async moveFeature(id, status) {
         const cur = current.current?.features.find((f) => f.id === id);

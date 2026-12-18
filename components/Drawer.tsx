@@ -7,6 +7,7 @@ import {
   PRODUCT_LABEL, HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, ROLE_LABEL, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, localDate, logoSrc, relativeTime, shortDate,
 } from "@/lib/format";
 import { ClientTimeline } from "./Timeline";
+import { ThreadBody, ThreadHead } from "./ClientPage";
 import { PostChooser, TrackerForm } from "./Imports";
 import type { RadarActions } from "@/lib/store";
 import type { Access } from "@/lib/auth";
@@ -14,7 +15,7 @@ import { Avatar, Avatars, Icon, Logo, PeopleColors, PersonName, Square, Tag } fr
 
 /** Values a new task starts with, e.g. the day and person of the list it was added from. */
 export type TaskPreset = { day?: string; person_id?: string; client_id?: string; role?: Role };
-export type Panel = { kind: "client" | "person" | "feature" | "update" | "post" | "tracker"; id: string | null; preset?: TaskPreset };
+export type Panel = { kind: "client" | "person" | "feature" | "update" | "post" | "tracker" | "thread"; id: string | null; preset?: TaskPreset };
 
 const ROLE_OPTIONS: Role[] = ["product", "tech", "cs", "sales", "operations", "leadership", "other"];
 
@@ -248,6 +249,16 @@ export function Drawer({ panel: asked, board, actions, access, onClose, onToast,
           {edit && <div className="dsec"><h4>{f ? "Edit" : "Details"}</h4><FeatureForm key={f?.id ?? "new"} board={board} id={f?.id ?? null} actions={actions} onDone={done} /></div>}
         </>
       );
+    }
+  }
+
+  if (panel?.kind === "thread") {
+    const t = panel.id ? board.threads?.find((x) => x.id === panel.id) ?? null : null;
+    const clientId = t?.client_id ?? panel.preset?.client_id ?? "";
+    if (panel.id && !t) body = <p className="note">This thread was removed.</p>;
+    else {
+      head = <ThreadHead thread={t} clientName={board.clients.find((c) => c.id === clientId)?.name ?? ""} />;
+      body = <ThreadBody key={panel.id ?? "new"} board={board} thread={t} clientId={clientId} actions={actions} edit={edit} onDone={done} onToast={onToast} />;
     }
   }
 

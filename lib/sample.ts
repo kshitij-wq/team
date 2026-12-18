@@ -1,6 +1,6 @@
 import { STAGE_LABEL, clientCount, localDate } from "./format";
 import { PRIORITIES, PRODUCTS, inFlightFeature, isInProgressStage, isLiveStage } from "./types";
-import type { Activity, Client, Feature, FeatureStatus, Health, Kind, Person, PersonStatus, Role, Stage, Tables, Task, TaskStatus } from "./types";
+import type { Activity, Client, Feature, FeatureStatus, Health, Kind, Person, PersonStatus, Product, Role, Stage, Tables, Task, TaskStatus, Thread, Waiting } from "./types";
 
 /**
  * Made-up data for demo mode (no Supabase settings). Mirrors supabase/seed.sql.
@@ -128,6 +128,39 @@ export function sampleTables(): Tables {
   activity.push({ id: "h-orbit", at: ago(3 * 1440), person_id: null, kind: "blocker", text: "Orbit Insurance flagged at risk",
     client_id: cid("Orbit Insurance"), feature_id: null, source: "system", field: "health", old_value: "good", new_value: "risk" });
 
+  // Work running side by side at a few clients: [client, name, product, health, start, target, owner, next step, waiting on, checklist, stages].
+  // Days are relative to today; each stage is [day it began, stage].
+  const W: [string, string, Product | null, Health, number, number | null, string, string, Waiting, [string, boolean][], [number, Stage][]][] = [
+    ["Northwind Logistics", "Workforce planning", "workforce_planning", "watch", -78, 20, "Ishita Rao", "Client sign-off on UAT round 2 (3 open items)", "client",
+      [["Payroll data loaded", true], ["Bands reviewed with HR", true], ["Letters signed off", false], ["Manager access tested", false]],
+      [[-78, "onboarding"], [-45, "integration"], [-12, "uat"]]],
+    ["Northwind Logistics", "HRMS integration", null, "risk", -60, -3, "Kabir Shah", "Darwinbox to add the missing API fields", "client", [],
+      [[-60, "onboarding"], [-32, "integration"]]],
+    ["Northwind Logistics", "Appraisal cycle FY26", "compensation", "good", -80, -16, "Meera Iyer", "Close the cycle and share the summary report", "us", [],
+      [[-80, "onboarding"], [-62, "integration"], [-46, "uat"], [-30, "prod_refresh"], [-16, "cycle_live"]]],
+    ["Northwind Logistics", "Data refresh (Jan payroll)", null, "good", 4, 18, "Neel Joshi", "Payroll file due from the client", "client", [],
+      [[4, "prod_refresh"]]],
+    ["Kestrel Bank", "Appraisal", "compensation", "good", -52, 9, "Meera Iyer", "UAT round 3 walkthrough with HR", "us",
+      [["Comp letters signed off", true], ["Bell curve checked", true], ["SSO working", false]],
+      [[-52, "onboarding"], [-38, "integration"], [-11, "uat"]]],
+    ["Kestrel Bank", "SSO setup", null, "watch", -20, 5, "Dev Menon", "Okta metadata from the client's IT team", "client", [],
+      [[-20, "integration"]]],
+    ["Orbit Insurance", "HRIS integration", null, "risk", -40, 14, "Vikram Rao", "HRIS API credentials from Orbit IT", "client", [],
+      [[-40, "onboarding"], [-21, "integration"]]],
+  ];
+  const threads: Thread[] = W.map(([client, name, product, health, start, target, owner, next_step, waiting_on, list, stages], i) => ({
+    id: `w${i + 1}`, client_id: cid(client) as string, name, product, health, stage: stages[stages.length - 1][1],
+    started_on: localDate(start), go_live: target == null ? null : localDate(target), cycle_month: product === "compensation" ? "May & October" : "",
+    product_owner_id: pid(owner), csm_id: pid("Anaya Sen"), next_step, waiting_on,
+    checklist: list.map(([text, done]) => ({ text, done })), stage_log: stages.map(([d, stage]) => ({ stage, on: localDate(d) })), updated_at: stamp,
+  }));
+  activity.push(
+    { id: "w-1", at: ago(2 * 1440 + 90), person_id: pid("Kabir Shah"), kind: "blocker", text: "Chased Darwinbox again; the API fields are still missing",
+      client_id: cid("Northwind Logistics"), feature_id: null, thread_id: "w2", source: "manual" },
+    { id: "w-2", at: ago(5 * 1440 + 60), person_id: pid("Ishita Rao"), kind: "update", text: "UAT round 1 done; 3 open items for round 2",
+      client_id: cid("Northwind Logistics"), feature_id: null, thread_id: "w1", source: "manual" },
+  );
+
   // A few days of standups.
   const T: [number, string, string | null, string, TaskStatus][] = [
     [0, "Meera Iyer", "Kestrel Bank", "UAT round 3 walkthrough with Kestrel HR", "doing"],
@@ -164,8 +197,7 @@ export function sampleTables(): Tables {
     metrics_daily,
     tasks,
     // Northwind's Workforce planning runs on its own timeline, so the Products page differs from the Client list there.
-    product_tracks: [{ client_id: "c1", product: "workforce_planning", stage: "uat", health: "watch", cycle_month: "Apr", go_live: localDate(20),
-      product_owner_id: pid("Ishita Rao"), csm_id: null }],
+    threads,
   };
 }
 

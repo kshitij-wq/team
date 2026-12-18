@@ -1,7 +1,8 @@
 import { countToday } from "./sample";
-import type { ActivityView, Board, ClientView, FeatureView, PersonView, Tables, TaskView } from "./types";
+import type { ActivityView, Board, ClientView, FeatureView, PersonView, Tables, TaskView, Thread } from "./types";
 
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
+const byStart = (a: Thread, b: Thread) => a.started_on.localeCompare(b.started_on) || a.name.localeCompare(b.name);
 
 /** Join the raw tables into the shapes the screens render. */
 export function deriveBoard(t: Tables): Board {
@@ -33,7 +34,8 @@ export function deriveBoard(t: Tables): Board {
       const csm = c.csm_id ? person.get(c.csm_id) ?? null : null;
       // Owner first, then the CSM, then everyone else on it (each once): the same people whose People row lists this client.
       const team = [owner, csm, ...members].filter((p, i, all): p is NonNullable<typeof p> => !!p && all.findIndex((x) => x?.id === p.id) === i);
-      return { ...c, productOwner: owner, csm, team, features: features.filter((f) => f.client_id === c.id) };
+      return { ...c, productOwner: owner, csm, team, features: features.filter((f) => f.client_id === c.id),
+        threads: (t.threads ?? []).filter((x) => x.client_id === c.id).sort(byStart) };
     })
     .sort(byName);
 
@@ -78,5 +80,5 @@ export function deriveBoard(t: Tables): Board {
       client: x.client_id ? client.get(x.client_id) ?? null : null,
     }));
 
-  return { clients, people, features, activity, metrics, tasks, tasksReady: t.tasks != null, tracks: t.product_tracks ?? null };
+  return { clients, people, features, activity, metrics, tasks, tasksReady: t.tasks != null, threads: t.threads ?? null };
 }

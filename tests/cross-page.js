@@ -117,6 +117,8 @@ async function check(p, label) {
 
   // Edits on one page, checked everywhere.
   const row = (n) => p.locator('.ltbl .lr:not(.th)', { hasText: n });
+  // A client's name opens its page; Details there opens the side panel with its form and timeline.
+  const details = async () => { await p.waitForTimeout(400); await p.click('.cp-acts button:has-text("Details")'); await p.waitForTimeout(400); };
   await p.goto(U + '#list'); await p.waitForTimeout(600);
   await p.locator('select[aria-label="Health for Cobalt Foods"]').selectOption('risk');
   await p.locator('select[aria-label="Stage for Kestrel Bank"]').selectOption('cycle_live');
@@ -128,7 +130,7 @@ async function check(p, label) {
   await check(p, 'after row edits');
 
   // Client form: owner change + team member; the CSM must appear in the client's Team.
-  await p.goto(U + '#list'); await p.waitForTimeout(600); await row('Brightline Retail').locator('.lr-name').click(); await p.waitForTimeout(500);
+  await p.goto(U + '#list'); await p.waitForTimeout(600); await row('Brightline Retail').locator('.lr-name').click(); await details();
   const teamText = await p.locator('.drawer.on .kv').innerText();
   ok(/team/i.test(teamText), 'client panel has Team', teamText.slice(0,120));
   const avs = await p.locator('.drawer.on .kv .avs').getAttribute('aria-label');
@@ -171,7 +173,11 @@ async function check(p, label) {
   await p.goto(U + '#list'); await p.waitForTimeout(500);
   ok(await p.locator('button:has-text("Add client")').count() === 0, 'viewer: no Add client', '');
   ok(await p.locator('.ltbl select:not([disabled])').count() === 0, 'viewer: every row control locked', String(await p.locator('.ltbl select:not([disabled])').count()));
-  await p.locator('.lr-name').first().click(); await p.waitForTimeout(300);
+  await row('Northwind Logistics').locator('.lr-name').click(); await p.waitForTimeout(400);
+  ok(await p.locator('.cp-acts button:has-text("Add thread")').count() === 0, 'viewer: no Add thread', '');
+  await p.locator('.ln-name').first().click(); await p.waitForTimeout(300);
+  ok(await p.locator('.drawer.on form, .drawer.on input:not([disabled])').count() === 0, 'viewer: thread panel has no form or inputs', '');
+  await p.keyboard.press('Escape'); await details();
   ok(await p.locator('.drawer.on form').count() === 0, 'viewer: client panel has no edit form', '');
   await p.keyboard.press('Escape');
   for (const v of ['features', 'people', 'overview']) { await p.goto(U + '#' + v); await p.waitForTimeout(400);
@@ -192,8 +198,33 @@ async function check(p, label) {
   await p.goto(U + '#list'); await p.waitForTimeout(500);
   ok(await p.locator('select[aria-label="Stage for Orbit Insurance"]').inputValue() === 'integration', 'client stage unchanged by product edit', await p.locator('select[aria-label="Stage for Orbit Insurance"]').inputValue());
 
+  // Client page: threads side by side; add one, tick its checklist, move it; the Products page reads a product's thread.
+  await p.goto(U + '#list'); await p.waitForTimeout(500); await row('Northwind Logistics').locator('.lr-name').click(); await p.waitForTimeout(500);
+  ok(/^#client\//.test(await p.evaluate(() => location.hash)), 'client name opens its page', await p.evaluate(() => location.hash));
+  const lanes = () => p.locator('.lanes .ln:not(.ln-h)');
+  ok(await lanes().count() === 4, 'Northwind shows its 4 threads', String(await lanes().count()));
+  ok(/3 days late/.test(await p.locator('.nc').first().innerText()), 'Right now: the late thread needs attention', await p.locator('.nc').first().innerText());
+  await p.click('.cp-acts button:has-text("Add thread")'); await p.waitForTimeout(300);
+  await p.fill('#t-name', 'UAT round 3'); await p.selectOption('#t-stage', 'uat'); await p.fill('#t-next', 'Walkthrough with HR'); await p.selectOption('#t-wait', 'us');
+  await p.click('.drawer.on button:has-text("Add thread")'); await p.waitForTimeout(500);
+  ok(await lanes().count() === 5, 'added thread shows on the page', String(await lanes().count()));
+  ok(/Walkthrough with HR\s*On us/i.test(await lanes().filter({ hasText: 'UAT round 3' }).innerText()), 'thread shows its next step and who it waits on', '');
+  await p.click('.ln-name:has-text("UAT round 3")'); await p.waitForTimeout(300);
+  await p.fill('.ck-add input', 'Letters checked'); await p.click('.ck-add button'); await p.waitForTimeout(300);
+  await p.locator('.drawer.on .ck input').first().check(); await p.waitForTimeout(300);
+  ok(/1 of 1 done/i.test(await p.locator('.drawer.on').innerText()), 'checklist item ticks', '');
+  await p.fill('.up-add textarea', 'HR booked the walkthrough'); await p.click('.up-add button:has-text("Post")'); await p.waitForTimeout(400);
+  ok(await p.locator('.drawer.on .ups li', { hasText: 'HR booked the walkthrough' }).count() === 1, 'thread update posted', '');
+  await p.selectOption('#t-stage', 'prod_refresh'); await p.click('.drawer.on button:has-text("Save changes")'); await p.waitForTimeout(500);
+  ok(/UAT round 3 moved to Prod refresh/.test(await p.locator('.nc').nth(2).innerText()), 'Right now: latest move', await p.locator('.nc').nth(2).innerText());
+  ok(await lanes().filter({ hasText: 'UAT round 3' }).locator('.bar:not(.plan):not(.late)').count() === 2, 'moved thread has a bar per stage', '');
+  await p.goto(U + '#products'); await p.waitForTimeout(500);
+  ok(await p.locator('select[aria-label="Stage for Northwind Logistics (Workforce planning)"]').inputValue() === 'uat', 'Products page reads the product thread', '');
+  await p.goto(U + '#list'); await p.waitForTimeout(500);
+  ok(/5 threads/.test(await row('Northwind Logistics').innerText()), 'client list shows the thread count', '');
+
   // Delete a client: gone from every page.
-  await p.goto(U + '#list'); await p.waitForTimeout(500); await row('Vista Motors').locator('.lr-name').click(); await p.waitForTimeout(400);
+  await p.goto(U + '#list'); await p.waitForTimeout(500); await row('Vista Motors').locator('.lr-name').click(); await details();
   await p.click('.drawer.on button:has-text("Delete")'); await p.waitForTimeout(300);
   const confirm = p.locator('.drawer.on .confirm button', { hasText: /yes, delete/i }); if (await confirm.count()) await confirm.first().click(); await p.waitForTimeout(600);
   await p.keyboard.press('Escape');

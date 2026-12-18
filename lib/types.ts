@@ -83,18 +83,36 @@ export interface Client {
   health_reason?: string;
 }
 
-/** One product at one client, tracked on its own: its stage, health, cycle, go-live and people. */
-export interface ProductTrack {
+/** Who a thread is waiting on: the client, us, or nobody. */
+export type Waiting = "" | "client" | "us";
+
+/** One piece of work running at a client (an integration, a UAT round, a prod refresh, a cycle), next to the others.
+ * A thread with a product is that product's row on the Products page. */
+export interface Thread {
+  id: string;
   client_id: string;
-  product: Product;
+  name: string;
+  product: Product | null;
   stage: Stage;
   health: Health;
-  cycle_month: string;
+  started_on: string;
+  /** Target date; for a live stage, the day it went live. */
   go_live: string | null;
+  cycle_month: string;
   product_owner_id: string | null;
   csm_id: string | null;
+  next_step: string;
+  waiting_on: Waiting;
+  checklist: { text: string; done: boolean }[];
+  /** Kept by the database: the first stage from the start date, then every move and its day. */
+  stage_log: { stage: Stage; on: string }[];
   updated_at?: string;
+  created_at?: string;
 }
+export type ThreadInput = Partial<Omit<Thread, "stage_log" | "updated_at" | "created_at">>;
+
+/** One product at one client on the Products page: its thread (with `id`) or, until someone edits it, the client's values. */
+export type ProductTrack = Pick<Thread, "client_id" | "stage" | "health" | "cycle_month" | "go_live" | "product_owner_id" | "csm_id"> & { product: Product; id?: string };
 export type TrackPatch = Partial<Pick<ProductTrack, "stage" | "health" | "cycle_month" | "go_live" | "product_owner_id" | "csm_id">>;
 
 export interface ClientPerson {
@@ -131,6 +149,8 @@ export interface Activity {
   text: string;
   client_id: string | null;
   feature_id: string | null;
+  /** The thread an update is about. Missing until the threads migration runs. */
+  thread_id?: string | null;
   source: "manual" | "system" | "slack";
   /** What a client change touched, and its value before and after. Only on entries logged after the timeline migration. */
   field?: "stage" | "health" | "go_live" | "owner" | "csm" | null;
@@ -169,8 +189,8 @@ export interface Tables {
   metrics_daily: Metric[];
   /** Daily tasks from `tasksSince` on, or null when the tasks table hasn't been created yet. */
   tasks: Task[] | null;
-  /** Per-product tracking, or null until the product tracking migration has run. */
-  product_tracks: ProductTrack[] | null;
+  /** Threads, or null until the threads migration has run. */
+  threads: Thread[] | null;
 }
 
 /** Joined shapes the views render. */
@@ -179,6 +199,7 @@ export interface ClientView extends Client {
   csm: Person | null;
   team: Person[];
   features: FeatureView[];
+  threads: Thread[];
 }
 
 export interface PersonView extends Person {
@@ -213,8 +234,8 @@ export interface Board {
   /** Newest day first. Empty until the tasks migration has run (see `tasksReady`). */
   tasks: TaskView[];
   tasksReady: boolean;
-  /** Per-product rows that have been edited; a product without one shows its client's values. Null until the migration has run. */
-  tracks: ProductTrack[] | null;
+  /** Every thread, or null until the threads migration has run. */
+  threads: Thread[] | null;
 }
 
 /** What the edit forms send. */
@@ -267,6 +288,7 @@ export interface ActivityInput {
   text: string;
   client_id: string | null;
   feature_id: string | null;
+  thread_id?: string | null;
 }
 
 export interface TaskInput {

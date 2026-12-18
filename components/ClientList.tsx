@@ -108,8 +108,8 @@ function goLiveColor(c: ClientView): string | undefined {
   return undefined;
 }
 
-function Row({ c, board, save, open, kids = 0, expanded, onToggle, sub, product }: {
-  c: ClientView; board: Board; save: Saver; open: Opener; kids?: number; expanded?: boolean; onToggle?: () => void; sub?: boolean;
+function Row({ c, board, save, kids = 0, expanded, onToggle, sub, product }: {
+  c: ClientView; board: Board; save: Saver; kids?: number; expanded?: boolean; onToggle?: () => void; sub?: boolean;
   /** On the Products page: the row is this product at this client, so no Priority or Products cells. */
   product?: Product;
 }) {
@@ -121,10 +121,12 @@ function Row({ c, board, save, open, kids = 0, expanded, onToggle, sub, product 
           <button type="button" className="lr-tog" aria-expanded={!!expanded} onClick={onToggle}
             aria-label={`${expanded ? "Hide" : "Show"} ${c.name}'s ${kids} sub-clients`}><Icon name="chev" /></button>
         )}
-        <button type="button" className="nm lr-name" onClick={() => open("client", c.id)} title="Open details">
+        <a className="nm lr-name" href={`#client/${c.id}`} title="Open the client's page">
           <Logo name={c.name} src={logoSrc(c)} />
-          <span><b title={c.name}>{c.name}</b>{kids > 0 && <small>{kids} sub-clients</small>}</span>
-        </button>
+          <span><b title={c.name}>{c.name}</b>{(kids > 0 || c.threads.length > 0) && (
+            <small>{[kids > 0 && `${kids} sub-clients`, c.threads.length > 0 && plural(c.threads.length, "thread")].filter(Boolean).join(" · ")}</small>
+          )}</span>
+        </a>
       </div>
       {!product && (
         <label className="lab" data-l="Priority">
@@ -172,7 +174,10 @@ function Row({ c, board, save, open, kids = 0, expanded, onToggle, sub, product 
 /** The Client list, or with `byProduct` the Products page: one tab per product, then the same table. */
 /** One product at one client: its own row if it has been edited on the Products page, else the client's values. */
 export function trackOf(board: Board, c: ClientView, product: Product): ProductTrack {
-  return board.tracks?.find((t) => t.client_id === c.id && t.product === product) ?? {
+  // With more than one thread on a product, the open one changed last.
+  const mine = c.threads.filter((t) => t.product === product)
+    .sort((a, b) => Number(a.stage === "cycle_closed") - Number(b.stage === "cycle_closed") || (b.updated_at ?? "").localeCompare(a.updated_at ?? ""));
+  return (mine[0] as ProductTrack | undefined) ?? {
     client_id: c.id, product, stage: c.stage, health: c.health, cycle_month: c.cycle_month ?? "", go_live: c.go_live,
     product_owner_id: c.product_owner_id, csm_id: c.csm_id ?? null,
   };
@@ -313,8 +318,8 @@ export function ClientList({ board, q, match, open, onSearch, save, saveTrack, b
           const on = openIds.has(c.id);
           return (
             <Fragment key={c.id}>
-              <Row c={c} board={board} save={rowSave} open={open} kids={kids.length} expanded={on} onToggle={() => toggle(c.id)} product={byProduct ? product : undefined} />
-              {on && kids.map((k) => <Row key={k.id} c={k} board={board} save={rowSave} open={open} sub />)}
+              <Row c={c} board={board} save={rowSave} kids={kids.length} expanded={on} onToggle={() => toggle(c.id)} product={byProduct ? product : undefined} />
+              {on && kids.map((k) => <Row key={k.id} c={k} board={board} save={rowSave} sub />)}
             </Fragment>
           );
         })}

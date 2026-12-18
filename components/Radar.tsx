@@ -8,6 +8,7 @@ import { useAccess } from "@/lib/auth";
 import { useRadar } from "@/lib/store";
 import { PRODUCT_LABEL, STATUS_LABEL, clientCount, logoSrc, relativeTime } from "@/lib/format";
 import type { FeatureStatus, ProductTrack, TrackPatch } from "@/lib/types";
+import { ClientPage } from "./ClientPage";
 import { inFlightFeature, isInProgressStage, isLiveStage } from "@/lib/types";
 import { Overview } from "./Overview";
 import { Features, People } from "./Boards";
@@ -23,17 +24,20 @@ const VIEWS = ["overview", "list", "products", "people", "features"] as const;
 const VIEW_LABEL: Record<(typeof VIEWS)[number], string> = {
   overview: "Overview", list: "Client list", products: "Products", people: "People", features: "Features",
 };
-type View = (typeof VIEWS)[number];
+type View = (typeof VIEWS)[number] | "client";
 
-function viewFromHash(): View {
-  const h = typeof window !== "undefined" ? window.location.hash.slice(1) : "";
+/** The page in the address: one of the views, or `#client/<id>` for one client's page. */
+function viewFromHash(): { view: View; id: string | null } {
+  const h = typeof window !== "undefined" ? decodeURIComponent(window.location.hash.slice(1)) : "";
+  if (h.startsWith("client/")) return { view: "client", id: h.slice(7) };
   const v = (h === "clients" ? "list" : h) as View; // the old board link now opens the client list
-  return VIEWS.includes(v) ? v : "overview";
+  return { view: VIEWS.includes(v as (typeof VIEWS)[number]) ? v : "overview", id: null };
 }
 
 export default function Radar() {
   const { board, mode, state, error, connected, lastSync, actions, refresh } = useRadar();
   const [view, setView] = useState<View>("overview");
+  const [pageId, setPageId] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [panel, setPanel] = useState<Panel | null>(null);
   const [toast, setToast] = useState<{ msg: string; err?: boolean } | null>(null);
@@ -41,7 +45,9 @@ export default function Radar() {
 
   useEffect(() => {
     const sync = () => {
-      setView(viewFromHash());
+      const at = viewFromHash();
+      setView((was) => { if (at.view === "client" || was === "client") window.scrollTo(0, 0); return at.view; });
+      setPageId(at.id);
       setPanel(null);
       setQ(""); // a search typed on one page shouldn't silently hide rows on the next
     };
@@ -100,7 +106,9 @@ export default function Radar() {
     (...xs: unknown[]) => !term || xs.flat().filter(Boolean).join(" ").toLowerCase().includes(term),
     [term],
   );
-  const open: Opener = (kind, id, preset) => setPanel({ kind, id, preset });
+  // A client opens its own page; everything else opens in the side panel.
+  const openPanel = (p: Panel) => (p.kind === "client" && p.id ? (window.location.hash = `client/${p.id}`) : setPanel(p));
+  const open: Opener = (kind, id, preset) => openPanel({ kind, id, preset });
 
   const saveClient = async (id: string, patch: ClientPatch) => {
     const name = board?.clients.find((c) => c.id === id)?.name ?? "Client";
@@ -115,7 +123,9 @@ export default function Radar() {
   const saveTrack = async (row: ProductTrack, patch: TrackPatch) => {
     const name = board?.clients.find((c) => c.id === row.client_id)?.name ?? "Client";
     try {
-      await actions.saveTrack(row, patch);
+      // The product's thread, or a new one named after the product carrying what the row showed.
+      const { id, product, ...shown } = row;
+      await actions.saveThread(id ? { id, ...patch } : { ...shown, ...patch, product, name: PRODUCT_LABEL[product] });
       setToast({ msg: `${name} · ${PRODUCT_LABEL[row.product]} saved` });
     } catch (e) {
       setToast({ msg: e instanceof Error ? e.message : "Couldn't save. Try again.", err: true });
@@ -169,7 +179,7 @@ export default function Radar() {
           </a>
           <nav className="nav" aria-label="Views">
             {VIEWS.map((v) => (
-              <a key={v} href={`#${v}`} aria-current={view === v ? "page" : undefined}>
+              <a key={v} href={`#${v}`} aria-current={view === v || (view === "client" && v === "list") ? "page" : undefined}>
                 {VIEW_LABEL[v]}
                 {v !== "overview" && <i> {counts[v]}</i>}
               </a>
@@ -218,6 +228,7 @@ export default function Radar() {
           )}
           {board && view === "list" && <ClientList board={board} q={q} match={match} open={open} onSearch={setQ} save={saveClient} saveTrack={saveTrack} />}
           {board && view === "products" && <ClientList key="products" byProduct board={board} q={q} match={match} open={open} onSearch={setQ} save={saveClient} saveTrack={saveTrack} />}
+          {board && view === "client" && pageId && <ClientPage board={board} id={pageId} onPanel={setPanel} />}
           {board && view === "people" && <People board={board} q={q} match={match} open={open} onSearch={setQ} />}
           {board && view === "features" && <Features board={board} q={q} match={match} open={open} onSearch={setQ} onMove={move} />}
         </div>
@@ -226,7 +237,7 @@ export default function Radar() {
 
       {board && (
         <Drawer panel={panel} board={board} actions={actions} access={access} onClose={() => setPanel(null)}
-          onToast={(msg, err) => setToast({ msg, err })} onOpen={setPanel} />
+          onToast={(msg, err) => setToast({ msg, err })} onOpen={openPanel} />
       )}
       {toast && <div className={`toast${toast.err ? " err" : ""}`} role="status">{toast.msg}</div>}
     </PeopleColors.Provider>
