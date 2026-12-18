@@ -1208,39 +1208,11 @@ button.sc-chip{cursor:pointer}
 .dv-tile span,.num span{font-size:12px}
 @media (hover:hover) and (pointer:fine){.dv-tile:hover{background:var(--sunk)}}
 .dv-tile[aria-pressed=true]{border-color:var(--accent)}
-/* Client page timeline on the blue cutting mat: weekly grid, a ruler of days and weeks, today as the orange cut line. */
-.lanes .mat{position:relative;background-color:var(--mat);color:var(--paper);background-image:linear-gradient(rgba(246,236,214,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(246,236,214,.10) 1px,transparent 1px);background-size:var(--wk) 28px,var(--wk) 28px}
-.ln-axis.mat{height:58px;background-image:repeating-linear-gradient(90deg,rgba(246,236,214,.5) 0 1px,transparent 1px var(--dy)),repeating-linear-gradient(90deg,var(--paper) 0 1.5px,transparent 1.5px var(--wk));background-size:100% 6px,100% 12px;background-position:left bottom,left bottom;background-repeat:no-repeat;border-bottom:1px solid rgba(246,236,214,.4)}
-.ln-axis.mat span.ax-m{position:absolute;top:6px;padding-left:6px;border-left:2px solid var(--paper);height:52px;box-sizing:border-box;font-family:var(--mono);font-size:12px;font-weight:500;text-transform:uppercase;color:var(--paper)}
-.ln-axis.mat span.ax-d{position:absolute;top:24px;transform:translateX(-50%);font-family:var(--mono);font-size:11px;color:rgba(246,236,214,.78)}
-.ln-axis.mat em{top:22px;bottom:auto;background:var(--cut);color:#1F1A14;z-index:2}
-.lanes .ln-grid{border-left-color:rgba(246,236,214,.3)}
-.lanes .ln-today{border-left:2px solid var(--cut);z-index:2}
-.lanes .bar{background-image:linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,0) 55%);box-shadow:inset 0 0 0 1px rgba(246,236,214,.5),0 2px 0 rgba(0,0,0,.28)}
-.lanes .bar.plan{background:rgba(246,236,214,.06);border:1.5px dashed color-mix(in srgb,var(--c) 40%,#F6ECD6);color:var(--paper);box-shadow:none}
-.lanes .bar.late{background:repeating-linear-gradient(135deg,#FF6B6B 0 4px,#7A1F2B 4px 8px);box-shadow:none}
-.lanes .bar.wait{box-shadow:none}
-.lanes .ln-was{border-left-color:var(--paper)}
-.lanes .ln-was-l{color:var(--paper);background:var(--mat)}
-.lanes .ln-dep{border-left:2px dashed #C9B6F2}
-.lanes .dia{background:var(--mat);border-color:var(--paper)}
-.lanes .dia.hot{border-color:#FF8A80}
-.ln-lane.mat .ln-at span,.ln-lane.mat .ln-next>span{background:var(--mat)}
-.ln-lane.mat .ln-at{color:var(--paper)}
-.ln-lane.mat .ln-at .hot{color:#FFB4A8;font-weight:600}
-.ln-lane.mat .nx-k{color:rgba(246,236,214,.72)}
-.ln-lane.mat .ln-next b{color:var(--paper)}
-.ln-lane.mat .wait.client{background:#F6C453;color:#3B2A05}
-.ln-lane.mat .wait.us{background:#BFD6FF;color:#0F2A66}
-.ln.done .ln-lane.mat .bar{background:color-mix(in srgb,var(--c) 45%,var(--mat));color:var(--paper);box-shadow:none}
-.ln-legend i.today{width:0;height:12px;border-radius:0;border-left:2px solid var(--cut);background:none}
-.ln-legend i.late{background:repeating-linear-gradient(135deg,#FF6B6B 0 3px,#7A1F2B 3px 6px)}
-@media(max-width:700px){.lanes-in{min-width:0}.ln-track,.ln-axis,.ln-legend{display:none}.ln-h{display:none}
-  .lanes .ln-lane.mat{background:var(--card);color:var(--ink)}
-  .ln-lane.mat .ln-at span,.ln-lane.mat .ln-next>span{background:transparent}
-  .ln-lane.mat .ln-at{color:var(--ink2)}.ln-lane.mat .ln-at .hot{color:var(--coralink)}
-  .ln-lane.mat .nx-k{color:var(--ink3)}.ln-lane.mat .ln-next b{color:var(--ink)}
-  .ln-at,.ln-next{padding:0 16px}}
+/* Client page timeline (white): today in the brand blue; a stage with no end date fades out after today; phones list the stages without bars. */
+.lanes{--band:#3461A2}
+.bar.open{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 45%,transparent),transparent);border-radius:0;box-shadow:none}
+.ln-legend i.today{width:0;height:12px;border-radius:0;border-left:2px solid #3461A2;background:none}
+@media(max-width:700px){.lanes-in{min-width:0}.ln-track,.ln-axis,.ln-legend{display:none}.ln-h{display:none}.ln-at,.ln-next{padding:0 16px}}
 /* Verdict: one pill, a headline, the facts. */
 .vd-main{flex:1 1 460px;display:flex;flex-direction:column;gap:6px;min-width:0}
 .vd-main p{font-size:17px;line-height:1.45;font-weight:500}

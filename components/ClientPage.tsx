@@ -138,25 +138,21 @@ function Lanes({ open, done, all, today, board, onOpen }: {
   open: Thread[]; done: Thread[]; all: Thread[]; today: string; board: Board; onOpen: (t: Thread) => void;
 }) {
   const shownDone = done.slice(0, 6);
-  const { months, x, start, days: span } = axisOf([...open, ...shownDone], today);
+  const { months, x, days: span } = axisOf([...open, ...shownDone], today);
   const width = (a: string, b: string) => `${Math.max(x(b) - x(a), 0.6)}%`;
   // A bar carries its name only when there's room for it (the lane is at least 700px wide).
   const fits = (a: string, b: string, text: string) => ((dayNum(b) - dayNum(a)) / span) * 700 > text.length * 6.6 + 18;
-  const weekDays: string[] = [];
-  for (let d = start + 7; d < start + span - 3; d += 7) weekDays.push(new Date(d * 86_400_000).toISOString().slice(0, 10));
   const used = [...new Set([...open, ...shownDone].map((t) => t.stage))];
   const person = (pid: string | null) => board.people.find((p) => p.id === pid);
-  const mat = { ["--wk" as string]: `${(7 / span) * 100}%`, ["--dy" as string]: `${(1 / span) * 100}%` } as CSSProperties;
   const grid = months.slice(1).map((m) => <i key={m.at} className="ln-grid" style={{ left: `${x(m.at)}%` }} />);
 
   return (
-    <div className="card lanes" style={mat}>
+    <div className="card lanes">
       <div className="lanes-in">
         <div className="ln ln-h">
           <div className="ln-meta"><b>What&apos;s running</b><span className="muted">worst first</span></div>
-          <div className="ln-axis mat">
-            {months.map((m) => <span key={m.at} className="ax-m" style={{ left: `${x(m.at)}%` }}>{m.label}</span>)}
-            {weekDays.filter((d) => Math.abs(x(d) - x(today)) > 2.2 && d.slice(8) !== "01").map((d) => <span key={d} className="ax-d" style={{ left: `${x(d)}%` }}>{+d.slice(8)}</span>)}
+          <div className="ln-axis">
+            {months.map((m) => <span key={m.at} style={{ left: `${x(m.at)}%` }}>{m.label}</span>)}
             <em style={{ left: `${x(today)}%` }}>Today</em>
           </div>
         </div>
@@ -180,7 +176,7 @@ function Lanes({ open, done, all, today, board, onOpen }: {
                 </div>
                 <span className={`ln-note${isStale(t, today) ? " warn" : ""}`}>{noteText(t, today)}</span>
               </div>
-              <div className="ln-lane mat">
+              <div className="ln-lane">
                 <div className="ln-track" onClick={() => onOpen(t)} aria-hidden="true">
                   {grid}
                   <span className="ln-today" style={{ left: `${x(today)}%` }} />
@@ -194,6 +190,7 @@ function Lanes({ open, done, all, today, board, onOpen }: {
                       {planned && fits(from, t.go_live, threadLabel(t)) ? threadLabel(t) : ""}
                     </span>
                   )}
+                  {!planned && !t.go_live && <span className="bar open" style={{ ...tint(T_COLOR[t.stage]), left: `${x(today)}%`, width: `${(14 / span) * 100}%` }} />}
                   {planned && !t.go_live && <span className="bar plan whole" style={{ ...tint(T_COLOR[t.stage]), left: `${x(t.started_on)}%`, width: "3%" }} />}
                   {!planned && t.waiting_on === "client" && t.waiting_since && (
                     <span className="bar wait" style={{ left: `${x(t.waiting_since > t.started_on ? t.waiting_since : t.started_on)}%`, width: width(t.waiting_since > t.started_on ? t.waiting_since : t.started_on, today) }} />
@@ -221,7 +218,7 @@ function Lanes({ open, done, all, today, board, onOpen }: {
               <button type="button" className="ln-name" onClick={() => onOpen(t)}>{threadLabel(t)}</button>
               <span className="muted">{fmt(t.started_on)} – {fmt(t.done_on ?? t.go_live)}{t.planned_end && t.done_on ? (t.done_on <= t.planned_end ? " · on time" : ` · ${days(dayNum(t.done_on) - dayNum(t.planned_end))} late`) : ""}</span>
             </div>
-            <div className="ln-lane mat">
+            <div className="ln-lane">
               <div className="ln-track" onClick={() => onOpen(t)} aria-hidden="true">
                 <span className="ln-today" style={{ left: `${x(today)}%` }} />
                 <span className="bar first cur" style={{ ...tint(T_COLOR[t.stage]), left: `${x(t.started_on)}%`, width: width(t.started_on, t.done_on ?? t.go_live ?? t.started_on) }}>
