@@ -130,6 +130,16 @@ Client aliases for the standup reader live in `lib/match.ts`.
 - Demo mode pretends: any email and password sign in as an editor (for that tab); Just looking works the same as live.
 - To add an editor later: create the user in Authentication, then `insert into public.editors (email, role) values (lower('name@compup.io'), 'editor') on conflict (email) do nothing;`
 
+## Security (audited Dec 18)
+
+- **Read:** anyone with the link can read clients, people, features, activity and daily numbers (the user's choice: "Just looking" stays open). The publishable key in the browser bundle is expected; it can only do what RLS allows.
+- **Write:** probed live with the public key: insert, update and delete are refused (`42501 permission denied`) on every table (people, clients, client_people, features, feature_owners, activity, metrics_daily, tasks, product_tracks, editors). Only accounts in `editors` can write.
+- `editors` is not readable by the public key (401); a signed-in account sees only its own row. The API schema listing needs the secret key. Public sign-ups are off (`disable_signup: true`).
+- Only harmless functions are callable over the API (`is_editor`, `radar_seeding`, both return false for the public); trigger functions can't be called.
+- Code: no raw SQL (all queries via supabase-js, parameterised), no `dangerouslySetInnerHTML`/`eval`, logo URLs limited to https or local paths, no secret keys in the repo or bundle, `npm audit` clean.
+- Headers (`next.config.ts`): Content-Security-Policy (self + Supabase https/wss, https images), X-Frame-Options DENY + frame-ancestors none (no clickjacking), nosniff, Referrer-Policy, Permissions-Policy, HSTS, COOP; `X-Powered-By` removed. Checked against live Supabase: data, realtime and all logos load, no CSP violations.
+- If viewing should ever require a login: add a shared viewer account or Google sign-in limited to @compup.io and change the read policies from `anon, authenticated` to signed-in only.
+
 ## Priority and per-product tracking
 
 - **Priority** P0 (red, highest) / P1 (orange) / P2 (ochre) / P3 (slate) / P4 (stone) / not set: Client list column + filter, client form and panel, Insights "Priority" card (sub-line: P0 or P1 clients at risk), Needs attention has its own Priority column (Client · Priority · Stage · Go-live · Team · Why) and sorts P0 first. **Health reason** (`health_reason`, from the tracker's "Health Reason" column): shown under the tags in Needs attention's Why column, as "Health, because" in the client panel, as the Health cell's tooltip in the Client list, and editable in the client form.
