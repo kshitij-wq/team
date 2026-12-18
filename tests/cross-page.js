@@ -120,10 +120,10 @@ async function check(p, label) {
   const row = (n) => p.locator('.ltbl .lr:not(.th)', { hasText: n });
   // The Client list's stage picker: tick and untick stages for one client, then Save.
   const pick = async (client, tick = [], untick = [], after) => {
-    await row(client).locator('button.sc-btn').click(); await p.waitForSelector('.sp');
-    for (const s of [...untick, ...tick]) await p.locator('.sp .sp-tick', { hasText: new RegExp(`^${s}`) }).locator('input').click();
+    await row(client).locator('button.sc-btn').click(); await p.waitForSelector('.stage-pick');
+    for (const s of [...untick, ...tick]) await p.locator('.stage-pick .sp-tick', { hasText: new RegExp(`^${s}`) }).locator('input').click();
     if (after) await after();
-    await p.click('.sp button:has-text("Save")'); await p.waitForTimeout(500);
+    await p.click('.stage-pick button:has-text("Save")'); await p.waitForTimeout(500);
   };
   // A client's name opens its page; Details there opens the side panel with its form and timeline.
   const details = async () => { await p.waitForTimeout(400); await p.click('.cp-acts button:has-text("Details")'); await p.waitForTimeout(400); };
@@ -214,7 +214,7 @@ async function check(p, label) {
   await p.locator('.seg button', { hasText: /^Integration/ }).click(); await p.waitForTimeout(200);
   ok(await row('Northwind Logistics').count() === 1, 'stage filter counts a client under every stage it runs', '');
   await p.locator('.seg button', { hasText: /^All/ }).click();
-  await pick('Northwind Logistics', ['UAT'], [], async () => { await p.fill('.sp input[aria-label="UAT end"]', '2027-01-20'); });
+  await pick('Northwind Logistics', ['UAT'], [], async () => { await p.fill('.stage-pick input[aria-label="UAT end"]', '2027-01-20'); });
   ok(/UAT/.test(await cellText('Northwind Logistics')), 'ticked stage shows in the cell', await cellText('Northwind Logistics'));
   await pick('Northwind Logistics', [], [], async () => { await p.fill('.sp-add input', 'Payroll letters'); await p.click('.sp-add button'); });
   await row('Northwind Logistics').locator('.lr-name').click(); await p.waitForTimeout(500);

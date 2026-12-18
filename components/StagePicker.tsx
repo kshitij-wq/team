@@ -124,7 +124,7 @@ function Picker({ c, anchor, onClose, onSave }: { c: ClientView; anchor: HTMLEle
   );
 
   return createPortal(
-    <div ref={box} className="sp" role="dialog" aria-label={`Stages running at ${c.name}`} style={pos}>
+    <div ref={box} className="stage-pick" role="dialog" aria-label={`Stages running at ${c.name}`} style={pos}>
       <div className="sp-h">
         <b>Stages running at {c.name}</b>
         <p>Tick everything happening at the same time. Each one shows on the client&apos;s page with these dates.</p>
