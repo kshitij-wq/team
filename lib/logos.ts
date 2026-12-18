@@ -1,7 +1,7 @@
 // Client logos, cut from CompUp's customer page. public/logos has the full logos and
-// public/logos/icon the square app-icon versions shown in the UI (symbol only where the logo has one).
-// File names are the client name in lowercase with dashes (e.g. canara-hsbc-life-insurance.png).
-// To add one: drop a square PNG with that name into public/logos/icon and add its name here.
+// public/logos/icon the square app-icon versions shown in the UI (symbol only where the logo has one), as 128 px WebP.
+// File names are the client name in lowercase with dashes (e.g. canara-hsbc-life-insurance.webp).
+// To add one: save a square 128 px WebP (quality ~90) with that name into public/logos/icon and add its name here.
 const LOGOS = new Set([
   "acko",
   "altius",
@@ -55,5 +55,5 @@ function logoKey(name: string): string {
 /** The bundled logo for a client name, if there is one. */
 export function bundledLogo(name: string | null | undefined): string | null {
   const key = logoKey(String(name || ""));
-  return LOGOS.has(key) ? `/logos/icon/${key}.png` : null;
+  return LOGOS.has(key) ? `/logos/icon/${key}.webp` : null;
 }

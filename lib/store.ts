@@ -10,7 +10,7 @@ import type { TrackerRow } from "./tracker";
 
 export type NewTask = { day: string; person_id: string; client_id: string | null; status: TaskStatus; text: string };
 import type {
-  Activity, ActivityInput, Client, ClientHistory, ClientInput, FeatureInput, FeatureStatus, Kind, PersonInput, Stage, Tables, Task,
+  Activity, ActivityInput, Client, ClientHistory, ClientInput, FeatureInput, FeatureStatus, Kind, PersonInput, Stage, Tables,
   TaskInput, TaskPatch, TaskStatus, Product, ProductTrack, TrackPatch,
 } from "./types";
 
@@ -81,8 +81,8 @@ async function fetchPaged<T>(page: (from: number, to: number) => PromiseLike<{ d
   }
 }
 
-async function fetchAll(sb: SupabaseClient, tasksSince: string): Promise<Tables> {
-  const [people, clients, clientPeople, features, featureOwners, activity, metrics, tasks, tracks] = await Promise.all([
+async function fetchAll(sb: SupabaseClient): Promise<Tables> {
+  const [people, clients, clientPeople, features, featureOwners, activity, metrics, tracks] = await Promise.all([
     sb.from("people").select(COLS.people),
     sb.from("clients").select(COLS.clients),
     sb.from("client_people").select("client_id,person_id"),
@@ -90,12 +90,9 @@ async function fetchAll(sb: SupabaseClient, tasksSince: string): Promise<Tables>
     sb.from("feature_owners").select("feature_id,person_id"),
     sb.from("activity").select(COLS.activity).order("at", { ascending: false }).limit(80),
     sb.from("metrics_daily").select("day,live,impl,building,blockers").order("day", { ascending: false }).limit(30),
-    fetchPaged<Task>((from, to) =>
-      sb.from("tasks").select("*").gte("day", tasksSince).order("day", { ascending: false }).order("created_at").range(from, to)),
     fetchPaged<ProductTrack>((from, to) => sb.from("product_tracks").select("*").order("client_id").order("product").range(from, to)),
   ]);
   if (tracks.error && !missingTable(tracks.error)) throw new Error(tracks.error.message);
-  if (tasks.error && !missingTable(tasks.error)) throw new Error(tasks.error.message);
   const failed = [people, clients, clientPeople, features, featureOwners, activity, metrics].find((r) => r.error);
   if (failed?.error) throw new Error(failed.error.message);
   return {
@@ -106,7 +103,7 @@ async function fetchAll(sb: SupabaseClient, tasksSince: string): Promise<Tables>
     feature_owners: featureOwners.data ?? [],
     activity: activity.data ?? [],
     metrics_daily: metrics.data ?? [],
-    tasks: tasks.data, // null until the tasks migration has run
+    tasks: null, // Daily tasks are hidden, so they aren't loaded (the table and its data stay)
     product_tracks: tracks.data, // null until the product tracking migration has run
   } as unknown as Tables;
 }
@@ -141,19 +138,30 @@ export function useRadar() {
   const since = useRef(tasksSince);
   since.current = tasksSince;
 
+  const live = useRef(false); // realtime connected
+  const synced = useRef(0);    // when the data was last loaded
   const refresh = useCallback(async () => {
     if (!sb) return;
     try {
-      const t = await fetchAll(sb, since.current);
+      const t = await fetchAll(sb);
       setTables(t);
       setState("ready");
       setError(null);
       setLastSync(Date.now());
+      synced.current = Date.now();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setState((s) => (s === "loading" ? "error" : s));
     }
   }, [sb]);
+
+  // After a save: with live updates connected, wait for the database's change events and refetch once (they arrive
+  // within a moment and reset this same timer); without them, refetch straight away.
+  const settle = useCallback(async () => {
+    if (!live.current) return refresh();
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(refresh, 250);
+  }, [refresh]);
 
   // First load, realtime subscription and refetch on focus.
   useEffect(() => {
@@ -171,8 +179,9 @@ export function useRadar() {
     const channel = sb
       .channel("radar-board")
       .on("postgres_changes", { event: "*", schema: "public" }, schedule)
-      .subscribe((status) => setConnected(status === "SUBSCRIBED"));
-    const onVisible = () => document.visibilityState === "visible" && schedule();
+      .subscribe((status) => { live.current = status === "SUBSCRIBED"; setConnected(live.current); });
+    // Back on the tab: live updates already kept the data current, so refetch only if they dropped or it's over a minute old.
+    const onVisible = () => document.visibilityState === "visible" && (!live.current || Date.now() - synced.current > 60_000) && schedule();
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       document.removeEventListener("visibilitychange", onVisible);
@@ -410,7 +419,7 @@ export function useRadar() {
         }
         await replaceLinks("client_people", "client_id", id,
           input.team_ids.filter((p) => p !== input.product_owner_id).map((person_id) => ({ client_id: id as string, person_id })));
-        await refresh();
+        await settle();
         return id;
       },
       async updateClient(id, patch) {
@@ -420,7 +429,7 @@ export function useRadar() {
         if (p.stage === "cycle_live" && !cur.go_live && p.go_live === undefined) p.go_live = localDate(0);
         setTables((t) => (t ? { ...t, clients: t.clients.map((c) => (c.id === id ? { ...c, ...p } : c)) } : t));
         const r = await sb.from("clients").update(p).eq("id", id);
-        await refresh();
+        await settle();
         if (r.error) throw friendly(r.error, "client");
       },
       async saveTrack(row, patch) {
@@ -430,7 +439,7 @@ export function useRadar() {
         setTables((t) => (t ? { ...t, product_tracks: putTrack(t.product_tracks ?? [], next) } : t));
         const { updated_at: _skip, ...data } = next; // eslint-disable-line @typescript-eslint/no-unused-vars
         const r = await sb.from("product_tracks").upsert(data, { onConflict: "client_id,product" });
-        await refresh();
+        await settle();
         if (r.error) throw friendly(r.error, "product");
       },
       async moveFeature(id, status) {
@@ -440,13 +449,13 @@ export function useRadar() {
         if (status === "merged_prod" && !cur.shipped_at) patch.shipped_at = localDate(0);
         setTables((t) => (t ? { ...t, features: t.features.map((f) => (f.id === id ? { ...f, ...patch } : f)) } : t));
         const r = await sb.from("features").update(patch).eq("id", id);
-        await refresh();
+        await settle();
         if (r.error) throw friendly(r.error, "feature");
       },
       async deleteClient(id) {
         const r = await sb.from("clients").delete().eq("id", id);
         if (r.error) throw friendly(r.error, "client");
-        await refresh();
+        await settle();
       },
       async savePerson(input) {
         const row = { name: input.name, role: input.role, title: input.title, status: input.status, focus: input.focus };
@@ -460,13 +469,13 @@ export function useRadar() {
           id = r.data.id as string;
         }
         if (input.client_ids) await replaceLinks("client_people", "person_id", id, input.client_ids.map((client_id) => ({ client_id, person_id: id as string })));
-        await refresh();
+        await settle();
         return id;
       },
       async deletePerson(id) {
         const r = await sb.from("people").delete().eq("id", id);
         if (r.error) throw friendly(r.error, "person");
-        await refresh();
+        await settle();
       },
       async saveFeature(input) {
         const row: Record<string, unknown> = { name: input.name, status: input.status, client_id: input.client_id, eta: input.eta,
@@ -484,23 +493,23 @@ export function useRadar() {
           id = r.data.id as string;
         }
         await replaceLinks("feature_owners", "feature_id", id, input.owner_ids.map((person_id) => ({ feature_id: id as string, person_id })));
-        await refresh();
+        await settle();
         return id;
       },
       async deleteFeature(id) {
         const r = await sb.from("features").delete().eq("id", id);
         if (r.error) throw friendly(r.error, "feature");
-        await refresh();
+        await settle();
       },
       async postUpdate(input) {
         const r = await sb.from("activity").insert({ ...input, source: "manual" });
         if (r.error) throw friendly(r.error, "update");
-        await refresh();
+        await settle();
       },
       async deleteUpdate(id) {
         const r = await sb.from("activity").delete().eq("id", id);
         if (r.error) throw friendly(r.error, "update");
-        await refresh();
+        await settle();
       },
       async saveTasks(input) {
         if (current.current && current.current.tasks == null)
@@ -511,7 +520,7 @@ export function useRadar() {
           : await sb.from("tasks").insert(input.texts.map((text) => ({ ...row, text })));
         if (r.error) throw friendly(r.error, "task");
         setTasksSince(input.day);
-        await refresh();
+        await settle();
       },
       async addTasks(rows) {
         if (current.current && current.current.tasks == null)
@@ -521,7 +530,7 @@ export function useRadar() {
         if (r.error) throw friendly(r.error, "tasks");
         const oldest = rows.map((x) => x.day).sort()[0];
         if (oldest) setTasksSince(oldest);
-        await refresh();
+        await settle();
       },
       async importTracker(rows, movedOn) {
         const known = new Map((current.current?.features ?? []).map((f) => [f.name.toLowerCase(), f]));
@@ -545,32 +554,28 @@ export function useRadar() {
             if (r.error) throw friendly(r.error, "devs");
           }
         }
-        await refresh();
+        await settle();
       },
       async updateTask(id, patch) {
         setTables((t) => (t?.tasks ? { ...t, tasks: t.tasks.map((x) => (x.id === id ? { ...x, ...patch } : x)) } : t));
         const r = await sb.from("tasks").update(patch).eq("id", id);
-        await refresh();
+        await settle();
         if (r.error) throw friendly(r.error, "task");
       },
       async deleteTask(id) {
         const r = await sb.from("tasks").delete().eq("id", id);
         if (r.error) throw friendly(r.error, "task");
-        await refresh();
+        await settle();
       },
       async loadHistory(clientId) {
-        const [activity, tasks] = await Promise.all([
-          fetchPaged<Activity>((from, to) =>
-            sb.from("activity").select("*").eq("client_id", clientId).order("at", { ascending: false }).range(from, to)),
-          fetchPaged<Task>((from, to) =>
-            sb.from("tasks").select("*").eq("client_id", clientId).order("day", { ascending: false }).range(from, to)),
-        ]);
+        // The timeline shows changes and posts only (Daily tasks are hidden), so tasks aren't loaded.
+        const activity = await fetchPaged<Activity>((from, to) =>
+          sb.from("activity").select("*").eq("client_id", clientId).order("at", { ascending: false }).range(from, to));
         if (activity.error) throw new Error(activity.error.message);
-        if (tasks.error && !missingTable(tasks.error)) throw new Error(tasks.error.message);
-        return { activity: activity.data ?? [], tasks: tasks.data ?? [] };
+        return { activity: activity.data ?? [], tasks: [] };
       },
     };
-  }, [sb, demo, refresh, setTasksSince]);
+  }, [sb, demo, refresh, settle, setTasksSince]);
 
   const board = useMemo(() => (tables ? deriveBoard(tables) : null), [tables]);
 

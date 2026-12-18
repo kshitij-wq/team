@@ -23,6 +23,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
     return [{
+      // Client logos change rarely: browsers keep them a day and refresh them quietly for a week after.
+      source: "/logos/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+    }, {
       source: "/:path*",
       headers: [
         { key: "Content-Security-Policy", value: csp },

@@ -82,7 +82,7 @@ Each person has a fixed colour (soft tinted avatar + coloured name), handed out 
 
 ## Clients
 
-About 45 clients after the deletes (HCC, Infocepts, GoKwik, Apna removed) and the CRED split. Logos are bundled in `public/logos/icon/*.png` (cut from compup.io screenshots, trimmed and squared the same way; wordmarks that don't read small are cut to their symbol: Canara HSBC, FPI, RPG Life Sciences, KEC; Spark Minda and Tata Hitachi are stacked). `lib/logos.ts` maps names to files. Clients without a logo show initials (the tracker additions, Prefr, VA Tech, New Tap, Kuvera).
+About 45 clients after the deletes (HCC, Infocepts, GoKwik, Apna removed) and the CRED split. Logos are bundled in `public/logos/icon/*.webp` (128 px WebP, ~2 KB each; cached by browsers for a day) (cut from compup.io screenshots, trimmed and squared the same way; wordmarks that don't read small are cut to their symbol: Canara HSBC, FPI, RPG Life Sciences, KEC; Spark Minda and Tata Hitachi are stacked). `lib/logos.ts` maps names to files. Clients without a logo show initials (the tracker additions, Prefr, VA Tech, New Tap, Kuvera).
 
 Name matches used when importing the client tracker (sheet → Lineup): CHL → Canara HSBC Life Insurance, MindaCorp → Spark Minda, "RPG - HML & Enterprise" → RPG, NRUCFC → CFC, Oxane → Oxane Partners, FPI → Future Pipe Industries, Go Digit → Digit, PhysicsWallah → PW, RPG - CEAT → CEAT, RPG - KEC → KEC International, RPG - LifeSciences → RPG Life Sciences, RPG - Raychem → Raychem, Redbus → redBus, VFS → VFS Global, IIFL → IIFL Finance, IIFL Home Loans → IIFL Home Loan, Light House Canton → Lighthouse Canton, Angelone → Angel One. EQT and UC were skipped on purpose. Altius, Apna, Cipla, GoKwik, MoEngage aren't in the tracker and stay in "Clients".
 
@@ -139,6 +139,14 @@ Client aliases for the standup reader live in `lib/match.ts`.
 - Code: no raw SQL (all queries via supabase-js, parameterised), no `dangerouslySetInnerHTML`/`eval`, logo URLs limited to https or local paths, no secret keys in the repo or bundle, `npm audit` clean.
 - Headers (`next.config.ts`): Content-Security-Policy (self + Supabase https/wss, https images), X-Frame-Options DENY + frame-ancestors none (no clickjacking), nosniff, Referrer-Policy, Permissions-Policy, HSTS, COOP; `X-Powered-By` removed. Checked against live Supabase: data, realtime and all logos load, no CSP violations.
 - If viewing should ever require a login: add a shared viewer account or Google sign-in limited to @compup.io and change the read policies from `anon, authenticated` to signed-in only.
+
+## Performance (Dec 18)
+
+- Load: 8 small queries in parallel (people, clients, client_people, features, feature_owners, activity ×80, metrics_daily ×30, product_tracks); `tasks` is no longer loaded (Daily tasks are hidden), nor per client in the timeline.
+- Saves: with realtime connected, the refetch after a save joins the database's own change events (one debounced refetch, `settle()` in `lib/store.ts`) instead of two full refetches. Without realtime it refetches straight away.
+- Back on the tab: refetch only if realtime dropped or the data is over a minute old. No polling while idle.
+- Client logos are 128 px WebP (477 KB → 88 KB) with `Cache-Control: max-age=86400, stale-while-revalidate=604800`. `preconnect` to Supabase in `app/layout.tsx`.
+- Measured: page shows in ~0.2 s; data arrives in ~1–1.5 s, bound by Supabase round trips (each small query 0.3–1.3 s from a US test machine; faster from India). JS ~235 KB compressed (React, Next, supabase-js); only 4 dependencies.
 
 ## Priority and per-product tracking
 
