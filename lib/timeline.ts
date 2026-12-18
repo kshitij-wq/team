@@ -48,8 +48,9 @@ const isHealth = (s: unknown): s is Health => HEALTHS.includes(s as Health);
 
 /** What a client entry changed: from its fields, or (for entries logged before the timeline migration) from its sentence. */
 function changeOf(a: Activity): Change | null {
-  if (a.field) return { field: a.field, old: a.old_value ?? null, new: a.new_value ?? null, added: / added as a client/.test(a.text) };
-  if (a.source !== "system" || a.feature_id || a.thread_id) return null;
+  if (a.thread_id) return null; // a thread's own changes, not the client's
+  if (a.field && a.field !== "waiting") return { field: a.field, old: a.old_value ?? null, new: a.new_value ?? null, added: / added as a client/.test(a.text) };
+  if (a.source !== "system" || a.feature_id) return null;
   const t = a.text;
   if (t.endsWith(" went live")) return { field: "stage", old: null, new: "cycle_live" };
   if (t.endsWith(" moved back to Clients")) return { field: "stage", old: null, new: "unsorted" };

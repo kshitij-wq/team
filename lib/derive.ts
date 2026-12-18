@@ -35,7 +35,8 @@ export function deriveBoard(t: Tables): Board {
       // Owner first, then the CSM, then everyone else on it (each once): the same people whose People row lists this client.
       const team = [owner, csm, ...members].filter((p, i, all): p is NonNullable<typeof p> => !!p && all.findIndex((x) => x?.id === p.id) === i);
       return { ...c, productOwner: owner, csm, team, features: features.filter((f) => f.client_id === c.id),
-        threads: (t.threads ?? []).filter((x) => x.client_id === c.id).sort(byStart) };
+        threads: (t.threads ?? []).filter((x) => x.client_id === c.id).sort(byStart),
+        items: (t.client_items ?? []).filter((x) => x.client_id === c.id).sort((a, b) => b.created_at.localeCompare(a.created_at)) };
     })
     .sort(byName);
 
@@ -80,5 +81,5 @@ export function deriveBoard(t: Tables): Board {
       client: x.client_id ? client.get(x.client_id) ?? null : null,
     }));
 
-  return { clients, people, features, activity, metrics, tasks, tasksReady: t.tasks != null, threads: t.threads ?? null };
+  return { clients, people, features, activity, metrics, tasks, tasksReady: t.tasks != null, threads: t.threads ?? null, items: t.client_items ?? null };
 }

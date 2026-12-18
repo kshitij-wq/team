@@ -253,12 +253,11 @@ export function Drawer({ panel: asked, board, actions, access, onClose, onToast,
   }
 
   if (panel?.kind === "thread") {
-    const t = panel.id ? board.threads?.find((x) => x.id === panel.id) ?? null : null;
-    const clientId = t?.client_id ?? panel.preset?.client_id ?? "";
-    if (panel.id && !t) body = <p className="note">This thread was removed.</p>;
+    const t = board.threads?.find((x) => x.id === panel.id);
+    if (!t) body = <p className="note">This stage was removed.</p>;
     else {
-      head = <ThreadHead thread={t} clientName={board.clients.find((c) => c.id === clientId)?.name ?? ""} />;
-      body = <ThreadBody key={panel.id ?? "new"} board={board} thread={t} clientId={clientId} actions={actions} edit={edit} onDone={done} onToast={onToast} />;
+      head = <ThreadHead thread={t} clientName={board.clients.find((c) => c.id === t.client_id)?.name ?? ""} />;
+      body = <ThreadBody key={t.id} board={board} thread={t} actions={actions} edit={edit} onDone={done} onToast={onToast} />;
     }
   }
 

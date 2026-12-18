@@ -21,7 +21,8 @@ async function readClients(p) {
     const sub = r.classList.contains('sub');
     const sel = (label) => { const s = r.querySelector(`select[aria-label^="${label} for "]`); return s ? s.options[s.selectedIndex].text : null; };
     const val = (label) => r.querySelector(`input[aria-label^="${label} for "]`)?.value ?? '';
-    return { name, sub, stage: sel('Stage'), health: sel('Health'), owner: sel('Implementation owner'), csm: sel('CSM'),
+    // the Stages cell can hold several stages; the client's own stage (counted in KPIs and Insights) is on data-headline
+    return { name, sub, stage: r.querySelector('[data-headline]')?.dataset.headline ?? sel('Stage'), health: sel('Health'), owner: sel('Implementation owner'), csm: sel('CSM'),
       cycle: val('Cycle month'), goLive: val('Go-live date'), priority: sel('Priority'),
       // the cell shows one product and "+N"; its screen-reader text lists them all
       products: (r.querySelector('.lr-prods .sr')?.textContent.split(': ')[1] ?? '').split(', ').filter(Boolean).map(l => SHORT[l]) };
@@ -117,11 +118,18 @@ async function check(p, label) {
 
   // Edits on one page, checked everywhere.
   const row = (n) => p.locator('.ltbl .lr:not(.th)', { hasText: n });
+  // The Client list's stage picker: tick and untick stages for one client, then Save.
+  const pick = async (client, tick = [], untick = [], after) => {
+    await row(client).locator('button.sc-btn').click(); await p.waitForSelector('.sp');
+    for (const s of [...untick, ...tick]) await p.locator('.sp .sp-tick', { hasText: new RegExp(`^${s}`) }).locator('input').click();
+    if (after) await after();
+    await p.click('.sp button:has-text("Save")'); await p.waitForTimeout(500);
+  };
   // A client's name opens its page; Details there opens the side panel with its form and timeline.
   const details = async () => { await p.waitForTimeout(400); await p.click('.cp-acts button:has-text("Details")'); await p.waitForTimeout(400); };
   await p.goto(U + '#list'); await p.waitForTimeout(600);
   await p.locator('select[aria-label="Health for Cobalt Foods"]').selectOption('risk');
-  await p.locator('select[aria-label="Stage for Kestrel Bank"]').selectOption('cycle_live');
+  await pick('Kestrel Bank', ['Cycle live'], ['UAT', 'Integration']);
   const gl = p.locator('input[aria-label="Go-live date for Kestrel Bank"]'); await gl.fill(await p.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })); await gl.press('Enter');
   const anaya = await p.locator('select[aria-label="CSM for Brightline Retail"] option', { hasText: 'Anaya Sen' }).getAttribute('value');
   await p.locator('select[aria-label="CSM for Brightline Retail"]').selectOption(anaya);
@@ -174,7 +182,8 @@ async function check(p, label) {
   ok(await p.locator('button:has-text("Add client")').count() === 0, 'viewer: no Add client', '');
   ok(await p.locator('.ltbl select:not([disabled])').count() === 0, 'viewer: every row control locked', String(await p.locator('.ltbl select:not([disabled])').count()));
   await row('Northwind Logistics').locator('.lr-name').click(); await p.waitForTimeout(400);
-  ok(await p.locator('.cp-acts button:has-text("Add thread")').count() === 0, 'viewer: no Add thread', '');
+  ok(await p.locator('.cp-acts button:has-text("Edit stages")').count() === 0, 'viewer: no Edit stages', '');
+  ok(await p.locator('.rc button:has-text("Yes"), .add-item').count() === 0, 'viewer: cannot answer asks or add risks', '');
   await p.locator('.ln-name').first().click(); await p.waitForTimeout(300);
   ok(await p.locator('.drawer.on form, .drawer.on input:not([disabled])').count() === 0, 'viewer: thread panel has no form or inputs', '');
   await p.keyboard.press('Escape'); await details();
@@ -196,32 +205,61 @@ async function check(p, label) {
   await p.locator('select[aria-label="Stage for Orbit Insurance (Workforce planning)"]').selectOption('uat'); await p.waitForTimeout(400);
   ok(await p.locator('select[aria-label="Stage for Orbit Insurance (Workforce planning)"]').inputValue() === 'uat', 'product stage saved', '');
   await p.goto(U + '#list'); await p.waitForTimeout(500);
-  ok(await p.locator('select[aria-label="Stage for Orbit Insurance"]').inputValue() === 'integration', 'client stage unchanged by product edit', await p.locator('select[aria-label="Stage for Orbit Insurance"]').inputValue());
+  ok(await row('Orbit Insurance').locator('[data-headline]').getAttribute('data-headline') === 'Integration', 'client stage unchanged by product edit', '');
 
-  // Client page: threads side by side; add one, tick its checklist, move it; the Products page reads a product's thread.
-  await p.goto(U + '#list'); await p.waitForTimeout(500); await row('Northwind Logistics').locator('.lr-name').click(); await p.waitForTimeout(500);
+  // Parallel stages: the Client list picks several at once; the client page and Delivery read them.
+  await p.goto(U + '#list'); await p.waitForTimeout(500);
+  const cellText = async (name) => (await row(name).locator('.sc').innerText()).replace(/\n/g, ' ');
+  ok(/Integration · HRMS.*3d late/.test(await cellText('Northwind Logistics')), 'Stages cell lists running stages with dates and lateness', await cellText('Northwind Logistics'));
+  await p.locator('.seg button', { hasText: /^Integration/ }).click(); await p.waitForTimeout(200);
+  ok(await row('Northwind Logistics').count() === 1, 'stage filter counts a client under every stage it runs', '');
+  await p.locator('.seg button', { hasText: /^All/ }).click();
+  await pick('Northwind Logistics', ['UAT'], [], async () => { await p.fill('.sp input[aria-label="UAT end"]', '2027-01-20'); });
+  ok(/UAT/.test(await cellText('Northwind Logistics')), 'ticked stage shows in the cell', await cellText('Northwind Logistics'));
+  await pick('Northwind Logistics', [], [], async () => { await p.fill('.sp-add input', 'Payroll letters'); await p.click('.sp-add button'); });
+  await row('Northwind Logistics').locator('.lr-name').click(); await p.waitForTimeout(500);
   ok(/^#client\//.test(await p.evaluate(() => location.hash)), 'client name opens its page', await p.evaluate(() => location.hash));
-  const lanes = () => p.locator('.lanes .ln:not(.ln-h)');
-  ok(await lanes().count() === 4, 'Northwind shows its 4 threads', String(await lanes().count()));
-  ok(/3 days late/.test(await p.locator('.nc').first().innerText()), 'Right now: the late thread needs attention', await p.locator('.nc').first().innerText());
-  await p.click('.cp-acts button:has-text("Add thread")'); await p.waitForTimeout(300);
-  await p.fill('#t-name', 'UAT round 3'); await p.selectOption('#t-stage', 'uat'); await p.fill('#t-next', 'Walkthrough with HR'); await p.selectOption('#t-wait', 'us');
-  await p.click('.drawer.on button:has-text("Add thread")'); await p.waitForTimeout(500);
-  ok(await lanes().count() === 5, 'added thread shows on the page', String(await lanes().count()));
-  ok(/Walkthrough with HR\s*On us/i.test(await lanes().filter({ hasText: 'UAT round 3' }).innerText()), 'thread shows its next step and who it waits on', '');
-  await p.click('.ln-name:has-text("UAT round 3")'); await p.waitForTimeout(300);
-  await p.fill('.ck-add input', 'Letters checked'); await p.click('.ck-add button'); await p.waitForTimeout(300);
+  const lanes = () => p.locator('.lanes .ln:not(.ln-h):not(.done)');
+  const names = async () => (await p.locator('.lanes .ln:not(.ln-h):not(.done) .ln-name').allInnerTexts()).join(' | ');
+  ok(await lanes().count() === 6, 'client page shows every running and planned stage', await names());
+  ok(/UAT/.test(await names()) && /Payroll letters/.test(await names()), 'stages picked in the list show on the page', await names());
+  ok(/3 days past its end date/.test(await p.locator('.verdict').innerText()), 'verdict names the late stage', await p.locator('.verdict').innerText());
+  ok(await p.locator('.ln-was-l', { hasText: 'was' }).count() >= 1, 'a moved end date shows its first date', '');
+  ok(/Waits for Integration · HRMS/.test(await lanes().filter({ hasText: 'Prod refresh' }).innerText()), 'a stage shows what it waits for', '');
+  // weekly note on a stage
+  await p.locator('.ln-name', { hasText: 'Integration · HRMS' }).click(); await p.waitForTimeout(300);
+  await p.locator('.drawer.on .seg button', { hasText: 'Watch' }).click();
+  await p.fill('.drawer.on .up-add textarea', 'Darwinbox shared two of the four fields'); await p.click('.drawer.on .up-add button:has-text("Post")'); await p.waitForTimeout(400);
+  ok(await p.locator('.drawer.on .ups li', { hasText: 'Darwinbox shared two' }).count() === 1, 'weekly note posted on the stage', '');
+  await p.fill('.drawer.on .ck-add input', 'API fields mapped'); await p.click('.drawer.on .ck-add button'); await p.waitForTimeout(300);
   await p.locator('.drawer.on .ck input').first().check(); await p.waitForTimeout(300);
   ok(/1 of 1 done/i.test(await p.locator('.drawer.on').innerText()), 'checklist item ticks', '');
-  await p.fill('.up-add textarea', 'HR booked the walkthrough'); await p.click('.up-add button:has-text("Post")'); await p.waitForTimeout(400);
-  ok(await p.locator('.drawer.on .ups li', { hasText: 'HR booked the walkthrough' }).count() === 1, 'thread update posted', '');
-  await p.selectOption('#t-stage', 'prod_refresh'); await p.click('.drawer.on button:has-text("Save changes")'); await p.waitForTimeout(500);
-  ok(/UAT round 3 moved to Prod refresh/.test(await p.locator('.nc').nth(2).innerText()), 'Right now: latest move', await p.locator('.nc').nth(2).innerText());
-  ok(await lanes().filter({ hasText: 'UAT round 3' }).locator('.bar:not(.plan):not(.late)').count() === 2, 'moved thread has a bar per stage', '');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  ok(/Darwinbox shared two/.test(await p.locator('.verdict').innerText()), 'latest note shows at the top', '');
+  // finish one from its panel: it moves under Done
+  await p.locator('.ln-name', { hasText: 'Payroll letters' }).click(); await p.waitForTimeout(300);
+  await p.click('.drawer.on button:has-text("Mark done")'); await p.waitForTimeout(500);
+  ok(await p.locator('.ln.done', { hasText: 'Payroll letters' }).count() === 1, 'a finished stage moves under Done', '');
+  // asks, risks and decisions
+  const asks = p.locator('.rc', { hasText: 'Needs your call' });
+  await asks.locator('.ask', { hasText: 'Escalate to Darwinbox' }).locator('button:has-text("Yes")').click(); await p.waitForTimeout(400);
+  ok(await asks.locator('.ask', { hasText: 'Escalate to Darwinbox' }).count() === 0, 'answered ask leaves Needs your call', '');
+  const raid = p.locator('.rc', { hasText: 'Risks and decisions' });
+  ok(await raid.locator('li', { hasText: 'Yes: Escalate to Darwinbox' }).count() === 1, 'answered ask shows as a decision', '');
+  await raid.locator('.add-item input').fill('Payroll vendor change in January'); await raid.locator('.add-item button:has-text("Add")').click(); await p.waitForTimeout(300);
+  ok(await raid.locator('li', { hasText: 'Payroll vendor change' }).count() === 1, 'risk added', '');
+  ok(/days? waiting on client/.test(await p.locator('.rc', { hasText: 'Who held it up' }).innerText()), 'who held it up is filled in', '');
+  // Delivery: every running stage, worst first
+  await p.goto(U + '#delivery'); await p.waitForTimeout(500);
+  const atRisk = p.locator('.dv-g', { hasText: 'At risk' });
+  ok(await atRisk.locator('tr', { hasText: 'Orbit Insurance' }).filter({ hasText: 'days late' }).count() === 1, 'Delivery: late stage is at risk', '');
+  await p.locator('.dv-tile.stale').click(); await p.waitForTimeout(200);
+  ok(await p.locator('.dv-tbl tbody tr', { hasText: 'Orbit Insurance' }).count() === 1 && await p.locator('.dv-tbl tbody tr', { hasText: 'Cobalt Foods' }).count() === 0, 'Delivery: stale-note filter', '');
+  await p.locator('.dv-bar .seg button', { hasText: 'Owner' }).click(); await p.waitForTimeout(200);
+  ok(await p.locator('.dv-g h3', { hasText: 'Vikram Rao' }).count() === 1, 'Delivery: group by owner', '');
+  // Products page reads a product's stage
   await p.goto(U + '#products'); await p.waitForTimeout(500);
-  ok(await p.locator('select[aria-label="Stage for Northwind Logistics (Workforce planning)"]').inputValue() === 'uat', 'Products page reads the product thread', '');
-  await p.goto(U + '#list'); await p.waitForTimeout(500);
-  ok(/5 threads/.test(await row('Northwind Logistics').innerText()), 'client list shows the thread count', '');
+  ok(await p.locator('select[aria-label="Stage for Northwind Logistics (Workforce planning)"]').inputValue() === 'prod_refresh', 'Products page reads the product thread', '');
 
   // Delete a client: gone from every page.
   await p.goto(U + '#list'); await p.waitForTimeout(500); await row('Vista Motors').locator('.lr-name').click(); await details();

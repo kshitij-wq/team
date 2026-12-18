@@ -86,14 +86,19 @@ export interface Client {
 /** Who a thread is waiting on: the client, us, or nobody. */
 export type Waiting = "" | "client" | "us";
 
-/** One piece of work running at a client (an integration, a UAT round, a prod refresh, a cycle), next to the others.
- * A thread with a product is that product's row on the Products page. */
+/** A thread's stage: one of the client stages, or "other" for something else (its name says what, e.g. Bonus letters). */
+export type ThreadStage = Stage | "other";
+/** Stages a client can run at the same time, as the Client list's stage picker offers them. */
+export const RUNNING_STAGES = ["onboarding", "integration", "uat", "prod_refresh", "cycle_live", "mid_year_cycle", "bonus_cycle"] as const satisfies readonly Stage[];
+
+/** One stage running at a client, with its own dates, next to the others (picked in the Client list). Its name is an
+ * optional label ("HRMS", "Appraisal"). A thread with a product is that product's row on the Products page. */
 export interface Thread {
   id: string;
   client_id: string;
   name: string;
   product: Product | null;
-  stage: Stage;
+  stage: ThreadStage;
   health: Health;
   started_on: string;
   /** Target date; for a live stage, the day it went live. */
@@ -105,14 +110,45 @@ export interface Thread {
   waiting_on: Waiting;
   checklist: { text: string; done: boolean }[];
   /** Kept by the database: the first stage from the start date, then every move and its day. */
-  stage_log: { stage: Stage; on: string }[];
+  stage_log: { stage: ThreadStage; on: string }[];
+  /** The day it was unticked (finished); null while running. */
+  done_on?: string | null;
+  /** Kept by the database: the first end date given, and how often the end date moved since. */
+  planned_end?: string | null;
+  end_moves?: number;
+  /** Kept by the database: since when it waits on someone. */
+  waiting_since?: string | null;
+  /** Kept by the database: the latest weekly note and when it was posted. */
+  noted_at?: string | null;
+  last_note?: string;
+  /** Has to wait for this other thread to finish. */
+  after_id?: string | null;
   updated_at?: string;
   created_at?: string;
 }
-export type ThreadInput = Partial<Omit<Thread, "stage_log" | "updated_at" | "created_at">>;
+export type ThreadInput = Partial<Omit<Thread, "stage_log" | "planned_end" | "end_moves" | "waiting_since" | "noted_at" | "last_note" | "updated_at" | "created_at">>;
+
+export const ITEM_KINDS = ["ask", "risk", "issue", "decision", "action"] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
+/** Something about a client the delivery head should see: a question for them, a risk, an issue, a decision or an action. */
+export interface ClientItem {
+  id: string;
+  client_id: string;
+  thread_id: string | null;
+  kind: ItemKind;
+  text: string;
+  severity: "" | "high" | "medium" | "low";
+  /** Raised by (an ask) or owner (the rest). */
+  person_id: string | null;
+  status: "open" | "done";
+  answer: string;
+  created_at: string;
+  resolved_at: string | null;
+}
+export type ItemInput = Partial<Omit<ClientItem, "created_at">>;
 
 /** One product at one client on the Products page: its thread (with `id`) or, until someone edits it, the client's values. */
-export type ProductTrack = Pick<Thread, "client_id" | "stage" | "health" | "cycle_month" | "go_live" | "product_owner_id" | "csm_id"> & { product: Product; id?: string };
+export type ProductTrack = Pick<Thread, "client_id" | "health" | "cycle_month" | "go_live" | "product_owner_id" | "csm_id"> & { stage: Stage; product: Product; id?: string };
 export type TrackPatch = Partial<Pick<ProductTrack, "stage" | "health" | "cycle_month" | "go_live" | "product_owner_id" | "csm_id">>;
 
 export interface ClientPerson {
@@ -153,7 +189,7 @@ export interface Activity {
   thread_id?: string | null;
   source: "manual" | "system" | "slack";
   /** What a client change touched, and its value before and after. Only on entries logged after the timeline migration. */
-  field?: "stage" | "health" | "go_live" | "owner" | "csm" | null;
+  field?: "stage" | "health" | "go_live" | "owner" | "csm" | "waiting" | null;
   old_value?: string | null;
   new_value?: string | null;
 }
@@ -191,6 +227,8 @@ export interface Tables {
   tasks: Task[] | null;
   /** Threads, or null until the threads migration has run. */
   threads: Thread[] | null;
+  /** Asks, risks, issues, decisions and actions, or null until the parallel stages migration has run. */
+  client_items: ClientItem[] | null;
 }
 
 /** Joined shapes the views render. */
@@ -200,6 +238,7 @@ export interface ClientView extends Client {
   team: Person[];
   features: FeatureView[];
   threads: Thread[];
+  items: ClientItem[];
 }
 
 export interface PersonView extends Person {
@@ -236,6 +275,8 @@ export interface Board {
   tasksReady: boolean;
   /** Every thread, or null until the threads migration has run. */
   threads: Thread[] | null;
+  /** Null until the parallel stages migration has run. */
+  items: ClientItem[] | null;
 }
 
 /** What the edit forms send. */

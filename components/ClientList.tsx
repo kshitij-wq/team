@@ -6,6 +6,14 @@ import type { CSSProperties } from "react";
 import type { ClientPatch } from "@/lib/store";
 import { Icon, Logo, PersonSelect, useCanEdit } from "./ui";
 import type { Opener } from "./Radar";
+import { StageCell, type SaveStages } from "./StagePicker";
+import { isRunning } from "@/lib/threads";
+
+/** Every stage a client is running (it counts under each), or its one stage when none has dates yet. */
+const stagesOf = (c: ClientView, today: string): Stage[] => {
+  const run = c.threads.filter((t) => isRunning(t, today) && t.stage !== "other").map((t) => t.stage as Stage);
+  return run.length ? run : [c.stage];
+};
 
 type Saver = (id: string, patch: ClientPatch) => void;
 
@@ -108,8 +116,8 @@ function goLiveColor(c: ClientView): string | undefined {
   return undefined;
 }
 
-function Row({ c, board, save, kids = 0, expanded, onToggle, sub, product }: {
-  c: ClientView; board: Board; save: Saver; kids?: number; expanded?: boolean; onToggle?: () => void; sub?: boolean;
+function Row({ c, board, save, kids = 0, expanded, onToggle, sub, product, onStages }: {
+  c: ClientView; board: Board; save: Saver; kids?: number; expanded?: boolean; onToggle?: () => void; sub?: boolean; onStages: SaveStages;
   /** On the Products page: the row is this product at this client, so no Priority or Products cells. */
   product?: Product;
 }) {
@@ -123,9 +131,7 @@ function Row({ c, board, save, kids = 0, expanded, onToggle, sub, product }: {
         )}
         <a className="nm lr-name" href={`#client/${c.id}`} title="Open the client's page">
           <Logo name={c.name} src={logoSrc(c)} />
-          <span><b title={c.name}>{c.name}</b>{(kids > 0 || c.threads.length > 0) && (
-            <small>{[kids > 0 && `${kids} sub-clients`, c.threads.length > 0 && plural(c.threads.length, "thread")].filter(Boolean).join(" · ")}</small>
-          )}</span>
+          <span><b title={c.name}>{c.name}</b>{kids > 0 && <small>{kids} sub-clients</small>}</span>
         </a>
       </div>
       {!product && (
@@ -142,13 +148,17 @@ function Row({ c, board, save, kids = 0, expanded, onToggle, sub, product }: {
           <ProductPicker name={c.name} value={c.products ?? []} disabled={ro} onChange={(products) => save(c.id, { products })} />
         </div>
       )}
-      <label className="lab" data-l="Stage">
-        <span className="stage-sel">
-          <select className="cell tint" style={tint(STAGE_COLOR[c.stage])} value={c.stage} disabled={ro} aria-label={`Stage for ${c.name}${product ? ` (${PRODUCT_LABEL[product]})` : ""}`} onChange={(e) => save(c.id, { stage: e.target.value as Stage })}>
-            {STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}
-          </select>
-        </span>
-      </label>
+      {product ? (
+        <label className="lab" data-l="Stage">
+          <span className="stage-sel">
+            <select className="cell tint" style={tint(STAGE_COLOR[c.stage])} value={c.stage} disabled={ro} aria-label={`Stage for ${c.name} (${PRODUCT_LABEL[product]})`} onChange={(e) => save(c.id, { stage: e.target.value as Stage })}>
+              {STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}
+            </select>
+          </span>
+        </label>
+      ) : (
+        <div className="lab" data-l="Stages running"><StageCell c={c} onSave={onStages} /></div>
+      )}
       <label className="lab" data-l="Health">
         <select className="cell tint" style={tint(HEALTH_COLOR[c.health])} value={c.health} disabled={ro} title={c.health_reason || undefined} aria-label={`Health for ${c.name}${product ? ` (${PRODUCT_LABEL[product]})` : ""}`} onChange={(e) => save(c.id, { health: e.target.value as Health })}>
           {HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}
@@ -183,10 +193,13 @@ export function trackOf(board: Board, c: ClientView, product: Product): ProductT
   };
 }
 
-export function ClientList({ board, q, match, open, onSearch, save, saveTrack, byProduct }: {
+export function ClientList({ board, q, match, open, onSearch, save, saveTrack, saveStages, byProduct }: {
   board: Board; q: string; match: (...xs: unknown[]) => boolean; open: Opener; onSearch: (v: string) => void; save: Saver;
-  saveTrack: (row: ProductTrack, patch: TrackPatch) => void; byProduct?: boolean;
+  saveTrack: (row: ProductTrack, patch: TrackPatch) => void; saveStages: SaveStages; byProduct?: boolean;
 }) {
+  const today = localDate(0);
+  // On the Client list a client counts under every stage it runs; a Products row has its product's one stage.
+  const inStage = (c: ClientView, s: Stage) => (byProduct ? c.stage === s : stagesOf(c, today).includes(s));
   const canEdit = useCanEdit();
   const [product, setProduct] = useState<Product>(PRODUCTS[0]);
   // Products page: each row is this product at a client, with the product's own stage, health, cycle, go-live and people.
@@ -207,7 +220,7 @@ export function ClientList({ board, q, match, open, onSearch, save, saveTrack, b
   const [month, setMonth] = useState("");
   const person = (want: string, id: string | null | undefined) => !want || (want === "none" ? !id : id === want);
   const list = pool
-    .filter((c) => (stage === "all" || c.stage === stage) && (!health || c.health === health) &&
+    .filter((c) => (stage === "all" || inStage(c, stage)) && (!health || c.health === health) &&
       person(owner, c.product_owner_id) && person(csm, c.csm_id) && (!month || (c.cycle_month ?? "") === month) &&
       (!prio || (prio === "none" ? !c.priority : c.priority === prio)) &&
       match(c.name, c.latest_update, c.team.map((p) => p.name), STAGE_LABEL[c.stage]))
@@ -227,7 +240,7 @@ export function ClientList({ board, q, match, open, onSearch, save, saveTrack, b
   const top = grouped ? list.filter((c) => !c.parent_id || !ids.has(c.parent_id)) : list;
   const [openIds, setOpenIds] = useState<Set<string>>(new Set());
   const toggle = (id: string) => setOpenIds((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const filters: (Stage | "all")[] = ["all", ...STAGES.filter((s) => s !== "unsorted" && pool.some((c) => c.stage === s))];
+  const filters: (Stage | "all")[] = ["all", ...STAGES.filter((s) => s !== "unsorted" && pool.some((c) => inStage(c, s)))];
 
   return (
     <>
@@ -262,7 +275,7 @@ export function ClientList({ board, q, match, open, onSearch, save, saveTrack, b
           {filters.map((s) => (
             <button key={s} type="button" aria-pressed={stage === s} onClick={() => setStage(s)}>
               {s === "all" ? "All" : STAGE_LABEL[s]}
-              <em>{clientCount(s === "all" ? pool : pool.filter((c) => c.stage === s))}</em>
+              <em>{clientCount(s === "all" ? pool : pool.filter((c) => inStage(c, s)))}</em>
             </button>
           ))}
         </div>
@@ -310,7 +323,7 @@ export function ClientList({ board, q, match, open, onSearch, save, saveTrack, b
 
       <div className={`card ltbl${byProduct ? " byp" : ""}${canEdit ? "" : " ro"}`}>
         <div className="lr th">
-          <span>Client</span>{!byProduct && <><span>Priority</span><span>Products</span></>}<span>Stage</span><span>Health</span><span>Cycle month</span><span>Go-live</span><span>Implementation owner</span><span>CSM</span>
+          <span>Client</span>{!byProduct && <><span>Priority</span><span>Products</span></>}<span>{byProduct ? "Stage" : "Stages running"}</span><span>Health</span><span>Cycle month</span><span>Go-live</span><span>Implementation owner</span><span>CSM</span>
         </div>
         {list.length === 0 && <div className="cb"><div className="empty">{q ? "No clients match your search." : byProduct && !pool.length ? `No clients on ${PRODUCT_LABEL[product]} yet. Open a client and tick it under Products.` : "No clients match these filters."}</div></div>}
         {top.map((c) => {
@@ -318,8 +331,8 @@ export function ClientList({ board, q, match, open, onSearch, save, saveTrack, b
           const on = openIds.has(c.id);
           return (
             <Fragment key={c.id}>
-              <Row c={c} board={board} save={rowSave} kids={kids.length} expanded={on} onToggle={() => toggle(c.id)} product={byProduct ? product : undefined} />
-              {on && kids.map((k) => <Row key={k.id} c={k} board={board} save={rowSave} sub />)}
+              <Row c={c} board={board} save={rowSave} onStages={saveStages} kids={kids.length} expanded={on} onToggle={() => toggle(c.id)} product={byProduct ? product : undefined} />
+              {on && kids.map((k) => <Row key={k.id} c={k} board={board} save={rowSave} onStages={saveStages} sub />)}
             </Fragment>
           );
         })}

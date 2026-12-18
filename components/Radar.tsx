@@ -6,10 +6,13 @@ import { BrandMark, CanEdit, PeopleColors } from "./ui";
 import { Landing } from "./Landing";
 import { useAccess } from "@/lib/auth";
 import { useRadar } from "@/lib/store";
-import { PRODUCT_LABEL, STATUS_LABEL, clientCount, logoSrc, relativeTime } from "@/lib/format";
-import type { FeatureStatus, ProductTrack, TrackPatch } from "@/lib/types";
+import { PRODUCT_LABEL, STATUS_LABEL, clientCount, localDate, logoSrc, relativeTime } from "@/lib/format";
+import type { FeatureStatus, ProductTrack, Stage, TrackPatch } from "@/lib/types";
+import { STAGES, inFlightFeature, isInProgressStage, isLiveStage } from "@/lib/types";
+import { isDone, isRunning } from "@/lib/threads";
 import { ClientPage } from "./ClientPage";
-import { inFlightFeature, isInProgressStage, isLiveStage } from "@/lib/types";
+import { Delivery } from "./Delivery";
+import type { SaveStages } from "./StagePicker";
 import { Overview } from "./Overview";
 import { Features, People } from "./Boards";
 import { ClientList } from "./ClientList";
@@ -20,9 +23,9 @@ const ENTRY_KEY = "lineup-entry";
 
 export type Opener = (kind: "client" | "person" | "feature", id: string | null, preset?: TaskPreset) => void;
 
-const VIEWS = ["overview", "list", "products", "people", "features"] as const;
+const VIEWS = ["overview", "list", "delivery", "products", "people", "features"] as const;
 const VIEW_LABEL: Record<(typeof VIEWS)[number], string> = {
-  overview: "Overview", list: "Client list", products: "Products", people: "People", features: "Features",
+  overview: "Overview", list: "Client list", delivery: "Delivery", products: "Products", people: "People", features: "Features",
 };
 type View = (typeof VIEWS)[number] | "client";
 
@@ -132,6 +135,37 @@ export default function Radar() {
     }
   };
 
+  // The Client list's stage picker: add the newly ticked stages, change dates and labels, finish the unticked ones (or drop
+  // them if they hadn't started), then make the client's own stage the furthest one running (or `idle` with none).
+  const saveStages: SaveStages = async (c, entries, idle) => {
+    const today = localDate(0);
+    const open = c.threads.filter((t) => !isDone(t));
+    try {
+      for (const e of entries) {
+        const t = e.id ? open.find((x) => x.id === e.id) : undefined;
+        const end = e.end || null;
+        if (t) {
+          if (t.started_on !== e.start || t.go_live !== end || t.name !== e.name) await actions.saveThread({ id: t.id, started_on: e.start, go_live: end, name: e.name });
+        } else {
+          await actions.saveThread({ client_id: c.id, stage: e.stage, name: e.name, started_on: e.start, go_live: end,
+            product_owner_id: c.product_owner_id, csm_id: c.csm_id ?? null });
+        }
+      }
+      for (const t of open.filter((x) => !entries.some((e) => e.id === x.id))) {
+        if (t.started_on >= today) await actions.deleteThread(t.id);
+        else await actions.saveThread({ id: t.id, done_on: today });
+      }
+      const ran = entries.map((e) => e.stage).filter((s): s is Stage => s !== "other");
+      const head = ran.length ? STAGES[Math.max(...ran.map((s) => STAGES.indexOf(s)))] : idle;
+      if (head !== c.stage) await actions.updateClient(c.id, { stage: head });
+      setToast({ msg: `${c.name}: stages saved` });
+      return true;
+    } catch (e) {
+      setToast({ msg: e instanceof Error ? e.message : "Couldn't save. Try again.", err: true });
+      return false;
+    }
+  };
+
   const move = async (id: string, to: FeatureStatus) => {
     const name = board?.features.find((f) => f.id === id)?.name;
     try {
@@ -143,8 +177,9 @@ export default function Radar() {
   };
 
   const counts = board
-    ? { list: clientCount(board.clients), products: clientCount(board.clients.filter((c) => c.products?.length)), people: board.people.length, features: board.features.filter((f) => f.status !== "merged_prod").length }
-    : { list: 0, products: 0, people: 0, features: 0 };
+    ? { list: clientCount(board.clients), delivery: (board.threads ?? []).filter((t) => isRunning(t, localDate(0))).length,
+      products: clientCount(board.clients.filter((c) => c.products?.length)), people: board.people.length, features: board.features.filter((f) => f.status !== "merged_prod").length }
+    : { list: 0, delivery: 0, products: 0, people: 0, features: 0 };
 
   let status = "Loading";
   let statusClass = "";
@@ -226,9 +261,10 @@ export default function Radar() {
           {board && view === "overview" && (
             <Overview board={board} q={q} match={match} open={open} onSearch={setQ} onPost={() => setPanel({ kind: "post", id: null })} />
           )}
-          {board && view === "list" && <ClientList board={board} q={q} match={match} open={open} onSearch={setQ} save={saveClient} saveTrack={saveTrack} />}
-          {board && view === "products" && <ClientList key="products" byProduct board={board} q={q} match={match} open={open} onSearch={setQ} save={saveClient} saveTrack={saveTrack} />}
-          {board && view === "client" && pageId && <ClientPage board={board} id={pageId} onPanel={setPanel} />}
+          {board && view === "list" && <ClientList board={board} q={q} match={match} open={open} onSearch={setQ} save={saveClient} saveTrack={saveTrack} saveStages={saveStages} />}
+          {board && view === "products" && <ClientList key="products" byProduct board={board} q={q} match={match} open={open} onSearch={setQ} save={saveClient} saveTrack={saveTrack} saveStages={saveStages} />}
+          {board && view === "client" && pageId && <ClientPage board={board} id={pageId} onPanel={setPanel} actions={actions} saveStages={saveStages} />}
+          {board && view === "delivery" && <Delivery board={board} q={q} match={match} onSearch={setQ} onPanel={setPanel} />}
           {board && view === "people" && <People board={board} q={q} match={match} open={open} onSearch={setQ} />}
           {board && view === "features" && <Features board={board} q={q} match={match} open={open} onSearch={setQ} onMove={move} />}
         </div>

@@ -11,8 +11,9 @@ import type { TrackerRow } from "./tracker";
 export type NewTask = { day: string; person_id: string; client_id: string | null; status: TaskStatus; text: string };
 import type {
   Activity, ActivityInput, Client, ClientHistory, ClientInput, FeatureInput, FeatureStatus, Kind, PersonInput, Stage, Tables,
-  TaskInput, TaskPatch, TaskStatus, Thread, ThreadInput,
+  TaskInput, TaskPatch, TaskStatus, Thread, ThreadInput, ClientItem, ItemInput,
 } from "./types";
+import { threadLabel } from "./threads";
 
 /** Fields the client list edits in place. */
 export type ClientPatch = Partial<Pick<Client, "stage" | "health" | "go_live" | "product_owner_id" | "latest_update" | "csm_id" | "cycle_month" | "products" | "priority" | "health_reason">>;
@@ -28,6 +29,9 @@ export interface RadarActions {
   /** Add a thread (no id: needs client_id and name) or change some of its fields. */
   saveThread(input: ThreadInput): Promise<string>;
   deleteThread(id: string): Promise<void>;
+  /** Add an ask, risk, issue, decision or action (no id: needs client_id, kind and text), or change one. */
+  saveItem(input: ItemInput): Promise<string>;
+  deleteItem(id: string): Promise<void>;
   savePerson(input: PersonInput): Promise<string>;
   deletePerson(id: string): Promise<void>;
   saveFeature(input: FeatureInput): Promise<string>;
@@ -83,7 +87,7 @@ async function fetchPaged<T>(page: (from: number, to: number) => PromiseLike<{ d
 }
 
 async function fetchAll(sb: SupabaseClient): Promise<Tables> {
-  const [people, clients, clientPeople, features, featureOwners, activity, metrics, tracks] = await Promise.all([
+  const [people, clients, clientPeople, features, featureOwners, activity, metrics, tracks, items] = await Promise.all([
     sb.from("people").select(COLS.people),
     sb.from("clients").select(COLS.clients),
     sb.from("client_people").select("client_id,person_id"),
@@ -92,7 +96,9 @@ async function fetchAll(sb: SupabaseClient): Promise<Tables> {
     sb.from("activity").select(COLS.activity).order("at", { ascending: false }).limit(80),
     sb.from("metrics_daily").select("day,live,impl,building,blockers").order("day", { ascending: false }).limit(30),
     fetchPaged<Thread>((from, to) => sb.from("threads").select("*").order("started_on").order("id").range(from, to)),
+    fetchPaged<ClientItem>((from, to) => sb.from("client_items").select("*").order("created_at").order("id").range(from, to)),
   ]);
+  if (items.error && !missingTable(items.error)) throw new Error(items.error.message);
   if (tracks.error && !missingTable(tracks.error)) throw new Error(tracks.error.message);
   const failed = [people, clients, clientPeople, features, featureOwners, activity, metrics].find((r) => r.error);
   if (failed?.error) throw new Error(failed.error.message);
@@ -106,6 +112,7 @@ async function fetchAll(sb: SupabaseClient): Promise<Tables> {
     metrics_daily: metrics.data ?? [],
     tasks: null, // Daily tasks are hidden, so they aren't loaded (the table and its data stay)
     threads: tracks.data, // null until the threads migration has run
+    client_items: items.data, // null until the parallel stages migration has run
   } as unknown as Tables;
 }
 
@@ -113,15 +120,21 @@ async function fetchAll(sb: SupabaseClient): Promise<Tables> {
 const liveDate = (input: ThreadInput, prev?: Thread): ThreadInput =>
   input.stage === "cycle_live" && prev?.stage !== "cycle_live" && !(input.go_live ?? prev?.go_live) ? { ...input, go_live: localDate(0) } : input;
 
-/** A thread after a change, with the stage history the database trigger keeps. */
+/** A thread after a change, with the history the database trigger keeps (stage moves, first end date, end date
+ * moves, since when it waits). */
 function nextThread(prev: Thread | undefined, input: ThreadInput, id: string): Thread {
+  const now = new Date().toISOString();
   const row: Thread = {
     client_id: "", name: "", product: null, stage: "onboarding", health: "good", started_on: localDate(0), go_live: null, cycle_month: "",
-    product_owner_id: null, csm_id: null, next_step: "", waiting_on: "", checklist: [], stage_log: [],
-    ...prev, ...input, id, updated_at: new Date().toISOString(),
+    product_owner_id: null, csm_id: null, next_step: "", waiting_on: "", checklist: [], stage_log: [], done_on: null, after_id: null,
+    created_at: now, noted_at: null, last_note: "",
+    ...prev, ...input, id, updated_at: now,
   };
   row.stage_log = !prev ? [{ stage: row.stage, on: row.started_on }]
     : prev.stage !== row.stage ? [...prev.stage_log, { stage: row.stage, on: localDate(0) }] : prev.stage_log;
+  row.planned_end = prev ? prev.planned_end ?? row.go_live : row.go_live;
+  row.end_moves = (prev?.end_moves ?? 0) + (prev?.go_live && row.go_live !== prev.go_live ? 1 : 0);
+  row.waiting_since = !row.waiting_on ? null : prev && prev.waiting_on === row.waiting_on ? prev.waiting_since ?? null : localDate(0);
   return row;
 }
 const putThread = (list: Thread[] | null, row: Thread) => [...(list ?? []).filter((x) => x.id !== row.id), row];
@@ -257,20 +270,43 @@ export function useRadar() {
             const row = nextThread(prev, liveDate(input, prev), id);
             t.threads = putThread(t.threads, row);
             const client = t.clients.find((c) => c.id === row.client_id)?.name ?? "";
-            const who = `${client}: ${row.name}`;
-            const note = (kind: Kind, text: string) => t.activity.unshift({ ...systemNote(kind, text, row.client_id), thread_id: id });
-            if (!prev) note("milestone", `${client}: new thread, ${row.name} (${STAGE_LABEL[row.stage]})`);
-            else {
-              if (prev.stage !== row.stage) note(["cycle_live", "mid_year_cycle", "bonus_cycle"].includes(row.stage) ? "golive" : "milestone", `${who} is now in ${STAGE_LABEL[row.stage]}`);
+            const who = `${client}: ${threadLabel(row)}`;
+            const live = ["cycle_live", "mid_year_cycle", "bonus_cycle"].includes(row.stage);
+            const note = (kind: Kind, text: string, change?: Pick<Activity, "field" | "old_value" | "new_value">) =>
+              t.activity.unshift({ ...systemNote(kind, text, row.client_id, null, change), thread_id: id });
+            const waits = (w: string) => (w === "client" ? "is waiting on the client" : w === "us" ? "is waiting on us" : "is not waiting on anyone");
+            if (!prev) {
+              note(live ? "golive" : "milestone", `${who} started`);
+              if (row.waiting_on) note("update", `${who} ${waits(row.waiting_on)}`, { field: "waiting", old_value: "", new_value: row.waiting_on });
+            } else {
+              if (prev.stage !== row.stage) note(live ? "golive" : "milestone", `${client}: ${row.name || STAGE_LABEL[prev.stage as Stage] || "Thread"} is now in ${STAGE_LABEL[row.stage as Stage] ?? "Something else"}`);
+              if (!prev.done_on && row.done_on) note("milestone", `${who} done`);
               if (prev.health !== row.health) note(row.health === "risk" ? "blocker" : "update", `${who} is ${row.health === "risk" ? "at risk" : row.health === "watch" ? "one to watch" : "back on track"}`);
+              if (prev.waiting_on !== row.waiting_on) note("update", `${who} ${waits(row.waiting_on)}`, { field: "waiting", old_value: prev.waiting_on, new_value: row.waiting_on });
             }
             return t;
           });
           return id;
         },
         async deleteThread(id) {
-          demo((t) => ({ ...t, threads: (t.threads ?? []).filter((x) => x.id !== id),
-            activity: t.activity.map((a) => (a.thread_id === id ? { ...a, thread_id: null } : a)) }));
+          demo((t) => ({ ...t, threads: (t.threads ?? []).filter((x) => x.id !== id).map((x) => (x.after_id === id ? { ...x, after_id: null } : x)),
+            activity: t.activity.map((a) => (a.thread_id === id ? { ...a, thread_id: null } : a)),
+            client_items: (t.client_items ?? []).map((x) => (x.thread_id === id ? { ...x, thread_id: null } : x)) }));
+        },
+        async saveItem(input) {
+          const id = input.id ?? uid();
+          demo((t) => {
+            const list = t.client_items ?? [];
+            const prev = list.find((x) => x.id === id);
+            const row: ClientItem = { client_id: "", thread_id: null, kind: "risk", text: "", severity: "", person_id: null, status: "open", answer: "",
+              created_at: new Date().toISOString(), resolved_at: null, ...prev, ...input, id };
+            t.client_items = prev ? list.map((x) => (x.id === id ? row : x)) : [...list, row];
+            return t;
+          });
+          return id;
+        },
+        async deleteItem(id) {
+          demo((t) => ({ ...t, client_items: (t.client_items ?? []).filter((x) => x.id !== id) }));
         },
         async updateClient(id, patch) {
           demo((t) => {
@@ -347,7 +383,10 @@ export function useRadar() {
           demo((t) => ({ ...t, features: t.features.filter((f) => f.id !== id), feature_owners: t.feature_owners.filter((o) => o.feature_id !== id) }));
         },
         async postUpdate(input) {
-          demo((t) => ({ ...t, activity: [{ id: uid(), at: new Date().toISOString(), source: "manual", ...input }, ...t.activity] }));
+          const at = new Date().toISOString();
+          demo((t) => ({ ...t, activity: [{ id: uid(), at, source: "manual", ...input }, ...t.activity],
+            // the database copies a thread's newest note onto it
+            threads: t.threads && t.threads.map((x) => (x.id === input.thread_id ? { ...x, noted_at: at, last_note: input.text.slice(0, 280) } : x)) }));
         },
         async deleteUpdate(id) {
           demo((t) => ({ ...t, activity: t.activity.filter((a) => a.id !== id) }));
@@ -481,6 +520,27 @@ export function useRadar() {
       async deleteThread(id) {
         const r = await sb.from("threads").delete().eq("id", id);
         if (r.error) throw friendly(r.error, "thread");
+        await settle();
+      },
+      async saveItem(input) {
+        if (current.current?.client_items == null)
+          throw new Error("Asks, risks and decisions need one database step: run the parallel stages SQL in Supabase, then try again.");
+        const { id, ...data } = input;
+        if (id) {
+          setTables((t) => (t ? { ...t, client_items: (t.client_items ?? []).map((x) => (x.id === id ? { ...x, ...data } : x)) } : t));
+          const r = await sb.from("client_items").update(data).eq("id", id);
+          await settle();
+          if (r.error) throw friendly(r.error, "item");
+          return id;
+        }
+        const r = await sb.from("client_items").insert(data).select("id").single();
+        if (r.error) throw friendly(r.error, "item");
+        await settle();
+        return r.data.id as string;
+      },
+      async deleteItem(id) {
+        const r = await sb.from("client_items").delete().eq("id", id);
+        if (r.error) throw friendly(r.error, "item");
         await settle();
       },
       async moveFeature(id, status) {
