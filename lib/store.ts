@@ -16,7 +16,7 @@ import type {
 import { threadLabel } from "./threads";
 
 /** Fields the client list edits in place. */
-export type ClientPatch = Partial<Pick<Client, "stage" | "health" | "go_live" | "product_owner_id" | "latest_update" | "csm_id" | "cycle_month" | "products" | "priority" | "health_reason">>;
+export type ClientPatch = Partial<Pick<Client, "stage" | "health" | "go_live" | "product_owner_id" | "latest_update" | "csm_id" | "cycle_month" | "products" | "priority" | "health_reason" | "health_auto">>;
 
 export type Mode = "demo" | "live";
 export type LoadState = "loading" | "ready" | "error";
@@ -247,7 +247,8 @@ export function useRadar() {
             const prev = t.clients.find((c) => c.id === id);
             const row = { id, name: input.name, stage: input.stage, health: input.health, go_live: input.go_live,
               product_owner_id: input.product_owner_id, latest_update: input.latest_update, updated_at: new Date().toISOString(),
-              website: input.website ?? "", logo_url: input.logo_url ?? "", csm_id: input.csm_id ?? null, cycle_month: input.cycle_month ?? "", parent_id: input.parent_id ?? null, products: input.products ?? [] };
+              website: input.website ?? "", logo_url: input.logo_url ?? "", csm_id: input.csm_id ?? null, cycle_month: input.cycle_month ?? "", parent_id: input.parent_id ?? null, products: input.products ?? [],
+              priority: input.priority ?? null, health_reason: input.health_reason ?? "", health_auto: input.health_auto ?? prev?.health_auto ?? true };
             t.clients = prev ? t.clients.map((c) => (c.id === id ? row : c)) : [...t.clients, row];
             t.client_people = t.client_people.filter((m) => m.client_id !== id)
               .concat(input.team_ids.filter((p) => p !== input.product_owner_id).map((person_id) => ({ client_id: id, person_id })));
@@ -472,8 +473,9 @@ export function useRadar() {
         if (current.current?.clients.some((c) => "products" in c)) row.products = input.products ?? [];
         // priority exists only after the priority migration.
         if (current.current?.clients.some((c) => "priority" in c)) row.priority = input.priority ?? null;
-        // health_reason exists only after the health reason migration.
+        // health_reason exists only after the health reason migration; health_auto only after the health migration.
         if (current.current?.clients.some((c) => "health_reason" in c)) row.health_reason = input.health_reason ?? "";
+        if (current.current?.clients.some((c) => "health_auto" in c) && input.health_auto !== undefined) row.health_auto = input.health_auto;
         let id = input.id;
         if (id) {
           const r = await sb.from("clients").update(row).eq("id", id);
@@ -493,6 +495,11 @@ export function useRadar() {
         if (!cur) return;
         const p: ClientPatch = { ...patch };
         if (p.stage === "cycle_live" && !cur.go_live && p.go_live === undefined) p.go_live = localDate(0);
+        // Before the health migration there is no health_auto column: a hand-set health then needs a reason to stick.
+        if (p.health_auto !== undefined && !("health_auto" in cur)) {
+          if (p.health_auto) throw new Error("Health from stages needs one database step: run the health SQL in Supabase, then try again.");
+          delete p.health_auto;
+        }
         setTables((t) => (t ? { ...t, clients: t.clients.map((c) => (c.id === id ? { ...c, ...p } : c)) } : t));
         const r = await sb.from("clients").update(p).eq("id", id);
         await settle();

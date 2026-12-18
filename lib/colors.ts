@@ -1,25 +1,26 @@
 /**
- * A colour for each person, used for their avatar fill and their name.
+ * A colour for each person, used for their avatar only (names are plain text). None is red, amber or green,
+ * which mean health and lateness.
  * Every colour passes 4.5:1 for white text on it and for itself as text on white.
  * Ordered so each colour is as far as possible from the ones before it (OKLab):
  * the first eight are clearly different from each other; after that, hues start to repeat in other shades.
  */
 const PERSON_COLORS = [
-  "#1D4ED8", // blue
-  "#C2410C", // orange
-  "#15803D", // green
+  "#2563EB", // blue
   "#A21CAF", // fuchsia
   "#0E7490", // cyan
-  "#854D0E", // brown
-  "#BE185D", // pink
   "#6D28D9", // violet
-  "#0F766E", // teal
-  "#4F46E5", // indigo
+  "#1E3A8A", // navy
+  "#86198F", // plum
   "#0369A1", // sky
-  "#BE123C", // rose
-  "#4D7C0F", // lime
-  "#B45309", // amber
-  "#7E22CE", // purple
+  "#4338CA", // indigo
+  "#475569", // slate
+  "#155E75", // deep cyan
+  "#7C3AED", // purple
+  "#57534E", // stone
+  "#3730A3", // deep indigo
+  "#0C4A6E", // deep sky
+  "#701A75", // deep plum
 ] as const;
 
 /**

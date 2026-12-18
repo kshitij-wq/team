@@ -4,7 +4,7 @@ import type { Board, FeatureStatus, FeatureView, Role } from "@/lib/types";
 import { FEATURE_GROUPS, FEATURE_STATUSES, featureGroup } from "@/lib/types";
 import {
   FEATURE_GROUP_COLOR,
-  designationColor, GROUP_TONE, ROLE_LABEL, STATUS_LABEL, STATUS_TONE, TONE_COLOR, localDate, logoSrc, plural, shortDate,
+  GROUP_TONE, ROLE_LABEL, STATUS_LABEL, STATUS_TONE, TONE_COLOR, localDate, logoSrc, plural, shortDate,
 } from "@/lib/format";
 import { Avatar, Avatars, ClientMark, ClientMarks, Icon, Logo, PersonName, Tag, firstName, useCanEdit } from "./ui";
 import type { Opener } from "./Radar";
@@ -64,10 +64,10 @@ function useDrag() {
   return { dragId, column, card };
 }
 
-function PageHead({ label, title, sub, children }: { label: string; title: string; sub?: string; children?: ReactNode }) {
+function PageHead({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
   return (
     <div className="phd">
-      <div><span className="lbl">{label}</span><h2>{title}</h2></div>
+      <div><h2>{title}</h2></div>
       <div>{sub && <p>{sub}</p>}<div className="acts">{children}</div></div>
     </div>
   );
@@ -105,7 +105,7 @@ export function People({ board, q, match, open, onSearch }: {
   const list = members.filter((p) => match(p.name, p.title, p.focus, p.clients.map((c) => c.name), p.features.map((f) => f.name)));
   return (
     <>
-      <PageHead label="Team" title="People."
+      <PageHead title="People"
         sub={`${plural(members.length, "person", "people")} in ${teamName}`}>
         <Search q={q} onSearch={onSearch} label="Search people" />
         {canEdit && <button type="button" className="btn pri addbtn" onClick={() => open("person", null, { role: team.role })}><Icon name="plus" />Add person</button>}
@@ -129,9 +129,8 @@ export function People({ board, q, match, open, onSearch }: {
         const workLabel = group === "all" ? "Working on" : isTech ? "Building" : "Clients";
         const cols = ["minmax(220px,1fr)", isTech && "230px", work && "minmax(0,2fr)"].filter(Boolean).join(" ");
         const titleOf = (p: { title: string; role: Role }) => {
-          const t = p.title || ROLE_LABEL[p.role];
-          const c = designationColor(t, p.role);
-          return { t, style: c ? ({ ["--c" as string]: c } as React.CSSProperties) : undefined, cls: c ? " tint" : "" };
+          // Titles are plain text: a person's one colour is on their avatar.
+          return { t: p.title || ROLE_LABEL[p.role], style: undefined, cls: "" };
         };
         return (
           <div className="card ptbl" style={{ ["--cols" as string]: cols }}>
@@ -222,7 +221,7 @@ export function Features({ board, q, match, open, onSearch, onMove }: { board: B
   const shipDrop = drag.column("shipped", (id) => onMove(id, "merged_prod"));
   return (
     <>
-      <PageHead label="Delivery" title="Features.">
+      <PageHead title="Features">
         <Search q={q} onSearch={onSearch} label="Search features" />
         {canEdit && <button type="button" className="btn pri addbtn" onClick={() => open("feature", null)}><Icon name="plus" />Add feature</button>}
       </PageHead>

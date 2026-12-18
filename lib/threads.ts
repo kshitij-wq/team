@@ -1,5 +1,5 @@
 import { STAGE_COLOR, STAGE_LABEL, STAGE_TONE, type Tone } from "./format";
-import { isLiveStage, type Activity, type Thread, type ThreadStage } from "./types";
+import { isLiveStage, type Activity, type Health, type Thread, type ThreadStage } from "./types";
 
 /** `YYYY-MM-DD` as a whole day number, so date sums ignore time zones and clock changes. */
 export const dayNum = (s: string) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 86_400_000;
@@ -64,23 +64,41 @@ export function weight(t: Thread, all: Thread[], today: string) {
   return isStale(t, today) ? 1 : 0;
 }
 
-/** One line for the top of a client page: overall health, and why, in plain words. */
-export function verdict(threads: Thread[], today: string): { level: "risk" | "watch" | "good"; text: string } {
+/** A client's health from its running stages: at risk if one is late, marked at risk or can't finish before what it
+ * waits for; watch if one is marked watch or has waited on the client 5+ days; else on track. Null with none running. */
+export function stagesHealth(threads: Thread[], today: string): Health | null {
+  const run = threads.filter((t) => isRunning(t, today));
+  if (!run.length) return null;
+  const w = Math.max(...run.map((t) => weight(t, threads, today)));
+  return w >= 3 ? "risk" : w === 2 ? "watch" : "good";
+}
+
+/** How health is worked out, for tooltips wherever it shows. */
+export const HEALTH_RULE = "At risk: a stage is late, marked at risk, or can't finish before what it waits for. Watch: a stage is marked watch or has waited on the client 5+ days. Otherwise on track. Set by hand overrides this.";
+
+/** The top of a client page: overall health, a short headline and a few facts, in plain words.
+ * `text` is the same as one sentence, for places with room for a line only. */
+export function verdict(threads: Thread[], today: string): { level: "risk" | "watch" | "good"; title: string; facts: string[]; text: string } {
   const open = threads.filter((t) => !isDone(t));
   const worst = [...open].sort((a, b) => weight(b, threads, today) - weight(a, threads, today) || daysLate(b, today) - daysLate(a, today))[0];
+  const done = (level: "risk" | "watch" | "good", title: string, facts: string[]) => ({ level, title, facts, text: [title, ...facts].join(" · ") });
   if (!worst || weight(worst, threads, today) < 2) {
     const next = open.filter((t) => t.go_live && t.go_live >= today && !liveT(t.stage)).sort((a, b) => (a.go_live ?? "").localeCompare(b.go_live ?? ""))[0];
-    return { level: "good", text: open.length ? `Everything running is on track.${next ? ` Next: ${threadLabel(next)} ends ${fmt(next.go_live)}.` : ""}` : "Nothing is running right now." };
+    return done("good", open.length ? "Everything running is on track" : "Nothing is running right now", next ? [`next: ${threadLabel(next)} ends ${fmt(next.go_live)}`] : []);
   }
   const label = threadLabel(worst);
   const late = daysLate(worst, today), waited = waitingDays(worst, today), dep = waitsFor(worst, threads);
-  const parts = [late ? `${label} is ${plural(late, "day")} past its end date` : dep?.tooLate
-    ? `${label} can't end by ${fmt(worst.go_live)}: it waits for ${threadLabel(dep.dep)}, which ends ${fmt(dep.dep.go_live)}`
-    : worst.health === "risk" ? `${label} is at risk` : waited >= 5 ? `${label} has waited ${plural(waited, "day")} on ${worst.waiting_on === "client" ? "the client" : "us"}` : `${label} is one to watch`];
-  if (late && worst.waiting_on && waited) parts.push(`it has waited ${plural(waited, "day")} on ${worst.waiting_on === "client" ? "the client" : "us"}`);
+  const who = worst.waiting_on === "client" ? "client" : "us";
+  const title = late ? `${label} is ${plural(late, "day")} late`
+    : dep?.tooLate ? `${label} can't end by ${fmt(worst.go_live)}`
+      : worst.health === "risk" ? `${label} is at risk`
+        : waited >= 5 ? `${label} has waited ${plural(waited, "day")} on the ${who}` : `${label} is one to watch`;
+  const facts: string[] = [];
+  if (dep?.tooLate) facts.push(`waits for ${threadLabel(dep.dep)}, which ends ${fmt(dep.dep.go_live)}`);
+  if (worst.waiting_on && waited && (late || dep?.tooLate || worst.health === "risk")) facts.push(`waiting on ${who === "client" ? "the client" : "us"} ${plural(waited, "day")}`);
   const blocked = open.filter((t) => t.after_id === worst.id).map(threadLabel);
-  if (blocked.length) parts.push(`${blocked.join(" and ")} ${blocked.length > 1 ? "have" : "has"} to wait for it`);
-  return { level: weight(worst, threads, today) >= 3 ? "risk" : "watch", text: `${parts.join("; ")}.` };
+  if (blocked.length) facts.push(`holds up ${blocked.join(" and ")}`);
+  return done(weight(worst, threads, today) >= 3 ? "risk" : "watch", title, facts);
 }
 
 /** Days each side held things up over the last `span` days, from the waiting changes in a client's history. */
@@ -130,10 +148,10 @@ export function axisOf(threads: Thread[], today: string) {
   const end = dayNum(months[months.length - 1].at);
   /** Where a date sits across the timeline, in percent (clamped to the ends). */
   const x = (s: string) => Math.min(100, Math.max(0, ((dayNum(s) - start) / (end - start)) * 100));
-  return { months: months.slice(0, -1), x };
+  return { months: months.slice(0, -1), x, start, days: end - start };
 }
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "Dec 15" (no year: the timeline shows it). */
-export const fmt = (s: string | null | undefined) => (s ? `${MON[+s.slice(5, 7) - 1]} ${+s.slice(8, 10)}` : "—");
+/** "15 Dec" (no year: the timeline shows it). */
+export const fmt = (s: string | null | undefined) => (s ? `${+s.slice(8, 10)} ${MON[+s.slice(5, 7) - 1]}` : "—");
 export const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;

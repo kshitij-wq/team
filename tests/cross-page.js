@@ -20,9 +20,10 @@ async function readClients(p) {
     const name = r.querySelector('.lr-name b').textContent;
     const sub = r.classList.contains('sub');
     const sel = (label) => { const s = r.querySelector(`select[aria-label^="${label} for "]`); return s ? s.options[s.selectedIndex].text : null; };
-    const val = (label) => r.querySelector(`input[aria-label^="${label} for "]`)?.value ?? '';
+    // a date cell is a button holding its date in data-value (an input only while it's being edited)
+    const val = (label) => { const e = r.querySelector(`[aria-label^="${label} for "]`); return e ? (e.dataset.value ?? e.value ?? '') : ''; };
     // the Stages cell can hold several stages; the client's own stage (counted in KPIs and Insights) is on data-headline
-    return { name, sub, stage: r.querySelector('[data-headline]')?.dataset.headline ?? sel('Stage'), health: sel('Health'), owner: sel('Implementation owner'), csm: sel('CSM'),
+    return { name, sub, stage: r.querySelector('[data-headline]')?.dataset.headline ?? sel('Stage'), health: (sel('Health') ?? '').replace(/ \(set\)$/, ''), owner: sel('Implementation owner'), csm: sel('CSM'),
       cycle: val('Cycle month'), goLive: val('Go-live date'), priority: sel('Priority'),
       // the cell shows one product and "+N"; its screen-reader text lists them all
       products: (r.querySelector('.lr-prods .sr')?.textContent.split(': ')[1] ?? '').split(', ').filter(Boolean).map(l => SHORT[l]) };
@@ -42,8 +43,7 @@ async function check(p, label) {
   // nav counts
   await p.goto(U + '#overview'); await p.waitForTimeout(800);
   const nav = Object.fromEntries(await p.$$eval('.nav a', as => as.map(a => [a.getAttribute('href').slice(1), (a.querySelector('i')?.textContent ?? '').trim()])));
-  ok(nav.list == n(C), tag('nav Client list count (groups once)'), `${nav.list} vs ${n(C)}`);
-  ok(nav.products == n(C.filter(c => c.products.length)), tag('nav Products count'), `${nav.products} vs ${n(C.filter(c => c.products.length))}`);
+  ok(Object.values(nav).every((v) => v === ''), tag('menu shows no counts'), JSON.stringify(nav));
 
   // Overview hero + KPIs + summary + needs attention + go-lives
   const h = await p.locator('.hero h1, .hero h2').first().innerText();
@@ -55,7 +55,7 @@ async function check(p, label) {
   ok(kv['In progress'] == n(prog), tag('KPI In progress'), `${kv['In progress']} vs ${n(prog)}`);
   const summary = await p.textContent('.hero .side p');
   ok(risk.length ? risk.every(n => summary.includes(n)) : summary.includes('No client is at risk'), tag('hero at-risk line'), `"${summary}" vs ${risk}`);
-  const att = await p.locator('section.sec', { hasText: 'Needs attention.' }).locator('.tr.att:not(.th) .nm b').allInnerTexts();
+  const att = await p.locator('section.sec:has(h2:text-is("Needs attention"))').locator('.tr.att:not(.th) .nm b').allInnerTexts();
   ok(eqSet(att, risk), tag('Needs attention = At risk clients'), `${att} vs ${risk}`);
   // Insights
   const card = (t) => p.locator('.icard').filter({ has: p.locator(`h3:text-is("${t}")`) });
@@ -75,7 +75,7 @@ async function check(p, label) {
   const cs = await meters('CSMs');
   for (const [s, got] of Object.entries(cs)) { if (/other|No CSM/.test(s)) continue; ok(got === n(active.filter(c => c.csm === s)), tag(`Insights CSM ${s}`), `${got} vs ${n(active.filter(c => c.csm === s))}`); }
   // Go-lives: live + going-live clients, each in its go-live month (go-live date month, else cycle month)
-  const gl = p.locator('section.sec', { hasText: 'Go-lives.' });
+  const gl = p.locator('section.sec:has(h2:text-is("Go-lives"))');
   const yearRows = await gl.locator('.gl2-who > span:not(.logo):not(.bd)').allInnerTexts();
   const inScope = C.filter(c => LIVE.includes(c.stage) || PROGRESS.includes(c.stage)); // Go-lives: live + going live
   const MON = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
@@ -130,6 +130,7 @@ async function check(p, label) {
   await p.goto(U + '#list'); await p.waitForTimeout(600);
   await p.locator('select[aria-label="Health for Cobalt Foods"]').selectOption('risk');
   await pick('Kestrel Bank', ['Cycle live'], ['UAT', 'Integration']);
+  await p.locator('button[aria-label^="Go-live date for Kestrel Bank"]').click();
   const gl = p.locator('input[aria-label="Go-live date for Kestrel Bank"]'); await gl.fill(await p.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })); await gl.press('Enter');
   const anaya = await p.locator('select[aria-label="CSM for Brightline Retail"] option', { hasText: 'Anaya Sen' }).getAttribute('value');
   await p.locator('select[aria-label="CSM for Brightline Retail"]').selectOption(anaya);
@@ -169,7 +170,7 @@ async function check(p, label) {
   await p.goto(U + '#people'); await p.waitForTimeout(500);
   ok(!(await p.locator('.ptbl .pr', { hasText: 'Dev Menon' }).innerText()).includes('SAML SSO'), 'People: shipped feature leaves Building', '');
   await p.goto(U + '#overview'); await p.waitForTimeout(500);
-  ok((await p.locator('.card', { hasText: 'Delivery' }).innerText()).includes(`${after}\n`), 'Overview delivery shows new On prod count', '');
+  ok((await p.locator('.card:has(h3:text-is("Features"))').innerText()).includes(`${after}\n`), 'Overview Features card shows new On prod count', '');
 
   // View only: signed out, nothing on any page can change data; signing in brings the controls back.
   await p.goto(U + '#list'); await p.waitForTimeout(500);
@@ -223,7 +224,8 @@ async function check(p, label) {
   const names = async () => (await p.locator('.lanes .ln:not(.ln-h):not(.done) .ln-name').allInnerTexts()).join(' | ');
   ok(await lanes().count() === 6, 'client page shows every running and planned stage', await names());
   ok(/UAT/.test(await names()) && /Payroll letters/.test(await names()), 'stages picked in the list show on the page', await names());
-  ok(/3 days past its end date/.test(await p.locator('.verdict').innerText()), 'verdict names the late stage', await p.locator('.verdict').innerText());
+  ok(/Integration · HRMS is 3 days late/.test(await p.locator('.verdict').innerText()), 'verdict names the late stage', await p.locator('.verdict').innerText());
+  ok(/^At risk/.test(await p.locator('.verdict .vd-pill').innerText()) || /AT RISK/.test(await p.locator('.verdict .vd-pill').innerText()), 'verdict pill matches the health from stages', '');
   ok(await p.locator('.ln-was-l', { hasText: 'was' }).count() >= 1, 'a moved end date shows its first date', '');
   ok(/Waits for Integration · HRMS/.test(await lanes().filter({ hasText: 'Prod refresh' }).innerText()), 'a stage shows what it waits for', '');
   // weekly note on a stage

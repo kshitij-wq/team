@@ -1,11 +1,9 @@
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import type { Activity, Board, ClientItem, ClientView, Health, ItemKind, Product, Thread, ThreadStage, Waiting } from "@/lib/types";
 import { HEALTHS, PRODUCTS, RUNNING_STAGES } from "@/lib/types";
+import { HEALTH_LABEL, HEALTH_TONE, PRIORITY_LABEL, PRODUCT_LABEL, STAGE_LABEL, localDate, logoSrc, relativeTime } from "@/lib/format";
 import {
-  HEALTH_COLOR, HEALTH_LABEL, HEALTH_TONE, PRIORITY_COLOR, PRIORITY_LABEL, PRODUCT_LABEL, STAGE_LABEL, localDate, logoSrc, relativeTime,
-} from "@/lib/format";
-import {
-  T_COLOR, T_LABEL, T_TONE, axisOf, dayNum, daysLate, fmt, heldUp, isDone, isPlanned, isRunning, isStale, liveT, nextDates, noteAge, plural,
+  HEALTH_RULE, T_COLOR, T_LABEL, T_TONE, axisOf, dayNum, daysLate, fmt, heldUp, isDone, isPlanned, isRunning, isStale, liveT, nextDates, noteAge, plural,
   slipDays, stageSpans, threadLabel, verdict, waitingDays, waitsFor, weight,
 } from "@/lib/threads";
 import type { RadarActions } from "@/lib/store";
@@ -15,15 +13,16 @@ import { Avatar, Logo, PersonName, Tag, useCanEdit } from "./ui";
 
 const tint = (c?: string) => (c ? ({ ["--c" as string]: c } as CSSProperties) : undefined);
 const WAITING_LABEL: Record<Exclude<Waiting, "">, string> = { client: "Waiting on client", us: "On us" };
-const VERDICT = { risk: "At risk", watch: "Watch", good: "On track" } as const;
-const ITEM_LETTER: Record<ItemKind, string> = { ask: "?", risk: "R", issue: "I", decision: "D", action: "A" };
 const ITEM_LABEL: Record<ItemKind, string> = { ask: "Ask", risk: "Risk", issue: "Issue", decision: "Decision", action: "Action" };
 const days = (n: number) => plural(n, "day");
 const noteText = (t: Thread, today: string) => (t.noted_at ? (noteAge(t, today) ? `Note ${days(noteAge(t, today))} old` : "Note today") : "No note yet");
 
-/** One client: how it's going in a line, five numbers, every stage running on one date line, and what needs a call. */
-export function ClientPage({ board, id, onPanel, actions, saveStages }: {
-  board: Board; id: string; onPanel: (p: Panel) => void; actions: RadarActions; saveStages: SaveStages;
+/** Undo a change for a few seconds after it is made: answers, done marks and deletes save for everyone at once. */
+export type Toaster = (msg: string, opts?: { err?: boolean; undo?: () => void }) => void;
+
+/** One client: how it's going, five numbers, every stage running on the cutting mat, and what needs a call. */
+export function ClientPage({ board, id, onPanel, actions, saveStages, onToast }: {
+  board: Board; id: string; onPanel: (p: Panel) => void; actions: RadarActions; saveStages: SaveStages; onToast: Toaster;
 }) {
   const canEdit = useCanEdit();
   const c = board.clients.find((x) => x.id === id);
@@ -55,50 +54,60 @@ export function ClientPage({ board, id, onPanel, actions, saveStages }: {
         <div className="cp-title">
           <h2>{c.name}</h2>
           <div className="cp-chips">
-            {c.priority && <span className="chip" style={tint(PRIORITY_COLOR[c.priority])}>{PRIORITY_LABEL[c.priority]}</span>}
-            <span className="chip" style={tint(HEALTH_COLOR[c.health])} title={c.health_reason || undefined}>{HEALTH_LABEL[c.health]}</span>
+            {c.priority && <span className={`prio-t ${c.priority}`}>{PRIORITY_LABEL[c.priority]}</span>}
             {c.productOwner && <span className="who-line"><Avatar name={c.productOwner.name} bare /><PersonName name={c.productOwner.name} as="span" /><span className="muted">· Implementation</span></span>}
             {c.csm && <span className="who-line"><Avatar name={c.csm.name} bare /><PersonName name={c.csm.name} as="span" /><span className="muted">· CSM</span></span>}
           </div>
         </div>
         <div className="cp-acts">
-          <span className="muted cp-hint">Stages are set in the <a href="#list">Client list</a></span>
-          {canEdit && board.threads != null && <StageCell c={c} onSave={saveStages} button />}
+          {canEdit && board.threads != null
+            ? <StageCell c={c} onSave={saveStages} button />
+            : <span className="muted cp-hint">Editors set stages in the <a href="#list">Client list</a></span>}
           <button type="button" className="btn" onClick={() => onPanel({ kind: "client", id: c.id })}>Details</button>
         </div>
       </div>
 
       {board.threads == null ? (
         <div className="empty">Stages with dates need one database step: run the threads SQL in Supabase.</div>
-      ) : threads.length === 0 ? (
-        <div className="empty">No stages with dates yet. Pick them in the Client list: click this client&apos;s Stages cell and tick everything that is running.</div>
       ) : (
         <>
-          <Verdict threads={threads} today={today} />
-          <Numbers threads={threads} today={today} />
-          <div className="cp-main">
-            <Lanes open={open} done={done} all={threads} today={today} board={board} onOpen={openThread} />
-            <div className="cp-rail">
-              <Asks c={c} board={board} actions={actions} canEdit={canEdit} />
-              <NextDays threads={threads} today={today} onOpen={openThread} />
-              <Raid c={c} board={board} actions={actions} canEdit={canEdit} />
-              <HeldUp history={history} threads={threads} today={today} />
-            </div>
-          </div>
+          <Verdict c={c} today={today} />
+          {threads.length === 0 ? (
+            <div className="empty">No stages with dates yet. Pick them in the Client list: click this client&apos;s Stages cell and tick everything that is running.</div>
+          ) : (
+            <>
+              <Numbers threads={threads} today={today} />
+              <div className="cp-main">
+                <Lanes open={open} done={done} all={threads} today={today} board={board} onOpen={openThread} />
+                <div className="cp-rail">
+                  <Asks c={c} board={board} actions={actions} canEdit={canEdit} onToast={onToast} />
+                  <NextDays threads={threads} today={today} onOpen={openThread} />
+                  <Raid c={c} board={board} actions={actions} canEdit={canEdit} onToast={onToast} />
+                  <HeldUp history={history} threads={threads} today={today} />
+                </div>
+              </div>
+            </>
+          )}
         </>
       )}
     </div>
   );
 }
 
-function Verdict({ threads, today }: { threads: Thread[]; today: string }) {
-  const v = verdict(threads, today);
-  const noted = threads.filter((t) => t.noted_at).sort((a, b) => (b.noted_at ?? "").localeCompare(a.noted_at ?? ""))[0];
+/** Health as one pill (the same one the Client list and Overview show), a headline, the facts, and the latest note. */
+function Verdict({ c, today }: { c: ClientView; today: string }) {
+  const v = verdict(c.threads, today);
+  const level = c.healthNow;
+  const noted = c.threads.filter((t) => t.noted_at).sort((a, b) => (b.noted_at ?? "").localeCompare(a.noted_at ?? ""))[0];
   return (
-    <div className={`verdict ${v.level}`} role="status">
-      <span className="vd-pill">{VERDICT[v.level]}</span>
-      <p>{v.text}</p>
-      {noted && <span className="vd-note">Latest note · {threadLabel(noted)}: “{noted.last_note}” · {relativeTime(noted.noted_at)}</span>}
+    <div className={`verdict ${level}`} role="status">
+      <span className="vd-pill" title={HEALTH_RULE}>{HEALTH_LABEL[level]}</span>
+      <div className="vd-main">
+        {c.healthAuto || !c.healthFromStages
+          ? <p><b>{v.title}</b>{v.facts.map((f) => <span key={f}> · {f}</span>)}</p>
+          : <p><b>Set by hand{c.health_reason ? `: ${c.health_reason}` : ""}</b><span> · the stages say {HEALTH_LABEL[c.healthFromStages].toLowerCase()}: {v.title.toLowerCase()}</span></p>}
+        {noted && <span className="vd-note">Latest note · {threadLabel(noted)}: “{noted.last_note}” · {relativeTime(noted.noted_at)}</span>}
+      </div>
     </div>
   );
 }
@@ -124,23 +133,30 @@ function Numbers({ threads, today }: { threads: Thread[]; today: string }) {
   );
 }
 
+/** Every stage on the cutting mat: a ruler of days and weeks along the top, the orange line is today. */
 function Lanes({ open, done, all, today, board, onOpen }: {
   open: Thread[]; done: Thread[]; all: Thread[]; today: string; board: Board; onOpen: (t: Thread) => void;
 }) {
   const shownDone = done.slice(0, 6);
-  const { months, x } = axisOf([...open, ...shownDone], today);
-  const grid = months.slice(1).map((m) => <i key={m.at} className="ln-grid" style={{ left: `${x(m.at)}%` }} />);
+  const { months, x, start, days: span } = axisOf([...open, ...shownDone], today);
   const width = (a: string, b: string) => `${Math.max(x(b) - x(a), 0.6)}%`;
+  // A bar carries its name only when there's room for it (the lane is at least 700px wide).
+  const fits = (a: string, b: string, text: string) => ((dayNum(b) - dayNum(a)) / span) * 700 > text.length * 6.6 + 18;
+  const weekDays: string[] = [];
+  for (let d = start + 7; d < start + span - 3; d += 7) weekDays.push(new Date(d * 86_400_000).toISOString().slice(0, 10));
   const used = [...new Set([...open, ...shownDone].map((t) => t.stage))];
   const person = (pid: string | null) => board.people.find((p) => p.id === pid);
+  const mat = { ["--wk" as string]: `${(7 / span) * 100}%`, ["--dy" as string]: `${(1 / span) * 100}%` } as CSSProperties;
+  const grid = months.slice(1).map((m) => <i key={m.at} className="ln-grid" style={{ left: `${x(m.at)}%` }} />);
 
   return (
-    <div className="card lanes">
+    <div className="card lanes" style={mat}>
       <div className="lanes-in">
         <div className="ln ln-h">
-          <div className="ln-meta"><b>What&apos;s running</b><span className="muted">by date</span></div>
-          <div className="ln-axis">
-            {months.map((m) => <span key={m.at} style={{ left: `${x(m.at)}%` }}>{m.label}</span>)}
+          <div className="ln-meta"><b>What&apos;s running</b><span className="muted">worst first</span></div>
+          <div className="ln-axis mat">
+            {months.map((m) => <span key={m.at} className="ax-m" style={{ left: `${x(m.at)}%` }}>{m.label}</span>)}
+            {weekDays.filter((d) => Math.abs(x(d) - x(today)) > 2.2 && d.slice(8) !== "01").map((d) => <span key={d} className="ax-d" style={{ left: `${x(d)}%` }}>{+d.slice(8)}</span>)}
             <em style={{ left: `${x(today)}%` }}>Today</em>
           </div>
         </div>
@@ -149,8 +165,8 @@ function Lanes({ open, done, all, today, board, onOpen }: {
           const late = daysLate(t, today), planned = isPlanned(t, today), slip = slipDays(t), waited = waitingDays(t, today);
           const dep = waitsFor(t, all);
           const from = planned ? t.started_on : today;
-          const sub = late ? <span className="late">Due {fmt(t.go_live)} · {days(late)} late{t.end_moves ? ` · moved ${t.end_moves}×` : ""}</span>
-            : dep ? <span className={dep.tooLate ? "late" : undefined}>Waits for {threadLabel(dep.dep)}{dep.dep.go_live ? ` (ends ${fmt(dep.dep.go_live)})` : ""}{dep.tooLate ? ` · can't end by ${fmt(t.go_live)}` : ""}</span>
+          const sub = late ? <span className="hot">Due {fmt(t.go_live)} · {days(late)} late{t.end_moves ? ` · moved ${t.end_moves}×` : ""}</span>
+            : dep ? <span className={dep.tooLate ? "hot" : undefined}>Waits for {threadLabel(dep.dep)}{dep.dep.go_live ? ` (ends ${fmt(dep.dep.go_live)})` : ""}{dep.tooLate ? ` · can't end by ${fmt(t.go_live)}` : ""}</span>
               : slip ? <span>Ends {fmt(t.go_live)} · moved {t.end_moves}× (+{days(slip)})</span>
                 : planned ? <span>Starts {fmt(t.started_on)}{t.go_live ? ` · ends ${fmt(t.go_live)}` : ""}</span>
                   : t.go_live ? <span>{liveT(t.stage) ? "Runs to" : "Ends"} {fmt(t.go_live)}</span> : <span>No end date</span>;
@@ -159,22 +175,24 @@ function Lanes({ open, done, all, today, board, onOpen }: {
               <div className="ln-meta">
                 <button type="button" className="ln-name" onClick={() => onOpen(t)}>{threadLabel(t)}</button>
                 <div className="ln-sub">
-                  <span className={t.health === "good" ? "ok" : t.health === "risk" ? "late" : "warn"}>{planned ? "Planned" : HEALTH_LABEL[t.health]}</span>
+                  <span className={planned ? "muted" : t.health === "good" ? "ok" : t.health === "risk" ? "late" : "warn"}>{planned ? "Planned" : HEALTH_LABEL[t.health]}</span>
                   {owner && <span className="who-line"><Avatar name={owner.name} bare /><PersonName name={owner.name} as="span" /></span>}
                 </div>
                 <span className={`ln-note${isStale(t, today) ? " warn" : ""}`}>{noteText(t, today)}</span>
               </div>
-              <div className="ln-lane">
+              <div className="ln-lane mat">
                 <div className="ln-track" onClick={() => onOpen(t)} aria-hidden="true">
                   {grid}
                   <span className="ln-today" style={{ left: `${x(today)}%` }} />
                   {!planned && stageSpans(t, today).map((s, i, a) => (
                     <span key={i} className={`bar${i === 0 ? " first" : ""}${i === a.length - 1 ? " cur" : ""}`} style={{ ...tint(T_COLOR[s.stage]), left: `${x(s.from)}%`, width: width(s.from, s.to) }}>
-                      {T_LABEL[s.stage]}
+                      {fits(s.from, s.to, T_LABEL[s.stage]) ? T_LABEL[s.stage] : ""}
                     </span>
                   ))}
                   {t.go_live && t.go_live > from && (
-                    <span className={`bar plan${planned ? " whole" : ""}`} style={{ ...tint(T_COLOR[t.stage]), left: `${x(from)}%`, width: width(from, t.go_live) }}>{planned ? threadLabel(t) : ""}</span>
+                    <span className={`bar plan${planned ? " whole" : ""}`} style={{ ...tint(T_COLOR[t.stage]), left: `${x(from)}%`, width: width(from, t.go_live) }}>
+                      {planned && fits(from, t.go_live, threadLabel(t)) ? threadLabel(t) : ""}
+                    </span>
                   )}
                   {planned && !t.go_live && <span className="bar plan whole" style={{ ...tint(T_COLOR[t.stage]), left: `${x(t.started_on)}%`, width: "3%" }} />}
                   {!planned && t.waiting_on === "client" && t.waiting_since && (
@@ -184,12 +202,12 @@ function Lanes({ open, done, all, today, board, onOpen }: {
                   {t.planned_end && t.go_live && t.planned_end !== t.go_live && (
                     <><span className="ln-was" style={{ left: `${x(t.planned_end)}%` }} /><span className="ln-was-l" style={{ left: `${x(t.planned_end)}%` }}>was {fmt(t.planned_end)}</span></>
                   )}
-                  {dep?.dep.go_live && <span className="ln-dep" style={{ ...tint(T_COLOR[dep.dep.stage]), left: `${x(dep.dep.go_live)}%` }} />}
-                  {t.go_live && !liveT(t.stage) && <span className="dia" style={{ ...tint(late ? HEALTH_COLOR.risk : T_COLOR.cycle_live), left: `${x(t.go_live)}%` }} />}
+                  {dep?.dep.go_live && <span className="ln-dep" style={{ left: `${x(dep.dep.go_live)}%` }} />}
+                  {t.go_live && !liveT(t.stage) && <span className={`dia${late ? " hot" : ""}`} style={{ left: `${x(t.go_live)}%` }} />}
                 </div>
                 <p className="ln-at">{sub}</p>
                 <p className="ln-next"><span>
-                  {t.next_step ? <><span className="muted">Next</span> <b>{t.next_step}</b></> : <span className="muted">No next step yet</span>}
+                  {t.next_step ? <><span className="nx-k">Next</span> <b>{t.next_step}</b></> : <span className="nx-k">No next step yet</span>}
                   {t.waiting_on && <span className={`wait ${t.waiting_on}`}>{WAITING_LABEL[t.waiting_on]}{waited ? ` · ${days(waited)}` : ""}</span>}
                 </span></p>
               </div>
@@ -203,10 +221,12 @@ function Lanes({ open, done, all, today, board, onOpen }: {
               <button type="button" className="ln-name" onClick={() => onOpen(t)}>{threadLabel(t)}</button>
               <span className="muted">{fmt(t.started_on)} – {fmt(t.done_on ?? t.go_live)}{t.planned_end && t.done_on ? (t.done_on <= t.planned_end ? " · on time" : ` · ${days(dayNum(t.done_on) - dayNum(t.planned_end))} late`) : ""}</span>
             </div>
-            <div className="ln-lane">
+            <div className="ln-lane mat">
               <div className="ln-track" onClick={() => onOpen(t)} aria-hidden="true">
                 <span className="ln-today" style={{ left: `${x(today)}%` }} />
-                <span className="bar first cur" style={{ ...tint(T_COLOR[t.stage]), left: `${x(t.started_on)}%`, width: width(t.started_on, t.done_on ?? t.go_live ?? t.started_on) }}>{T_LABEL[t.stage]}</span>
+                <span className="bar first cur" style={{ ...tint(T_COLOR[t.stage]), left: `${x(t.started_on)}%`, width: width(t.started_on, t.done_on ?? t.go_live ?? t.started_on) }}>
+                  {fits(t.started_on, t.done_on ?? t.go_live ?? t.started_on, T_LABEL[t.stage]) ? T_LABEL[t.stage] : ""}
+                </span>
               </div>
             </div>
           </div>
@@ -216,6 +236,7 @@ function Lanes({ open, done, all, today, board, onOpen }: {
           <span><i className="plan" />Planned</span>
           <span><i className="wait" />Waiting on client</span>
           <span><i className="late" />Late</span>
+          <span><i className="today" />Today</span>
           <span><i className="was" />First end date</span>
           <span><i className="dep" />Has to finish first</span>
         </div>
@@ -224,13 +245,18 @@ function Lanes({ open, done, all, today, board, onOpen }: {
   );
 }
 
-/** Questions for the delivery head, answered with a click. */
-function Asks({ c, board, actions, canEdit }: { c: ClientView; board: Board; actions: RadarActions; canEdit: boolean }) {
+/** Questions for the delivery head, answered with a click (and undone for a few seconds after). */
+function Asks({ c, board, actions, canEdit, onToast }: { c: ClientView; board: Board; actions: RadarActions; canEdit: boolean; onToast: Toaster }) {
   const asks = c.items.filter((i) => i.kind === "ask" && i.status === "open");
   const [busy, setBusy] = useState(false);
   const answer = async (i: ClientItem, a: string) => {
     setBusy(true);
-    try { await actions.saveItem({ id: i.id, status: "done", answer: a, resolved_at: new Date().toISOString() }); } finally { setBusy(false); }
+    try {
+      await actions.saveItem({ id: i.id, status: "done", answer: a, resolved_at: new Date().toISOString() });
+      onToast(`Answered ${a}: ${i.text}`, { undo: () => actions.saveItem({ id: i.id, status: "open", answer: "", resolved_at: null }) });
+    } catch (e) {
+      onToast(e instanceof Error ? e.message : "Couldn't save the answer. Try again.", { err: true });
+    } finally { setBusy(false); }
   };
   const person = (pid: string | null) => board.people.find((p) => p.id === pid)?.name;
   if (board.items == null) return <Card title="Needs your call"><p className="muted">Needs one database step: run the parallel stages SQL in Supabase.</p></Card>;
@@ -254,31 +280,46 @@ function Asks({ c, board, actions, canEdit }: { c: ClientView; board: Board; act
   );
 }
 
-/** Risks, issues, actions, decisions (and answered asks from the last 30 days). */
-function Raid({ c, board, actions, canEdit }: { c: ClientView; board: Board; actions: RadarActions; canEdit: boolean }) {
+/** Risks, issues, actions, decisions (and answered asks from the last 30 days), named in words. */
+function Raid({ c, board, actions, canEdit, onToast }: { c: ClientView; board: Board; actions: RadarActions; canEdit: boolean; onToast: Toaster }) {
   if (board.items == null) return null;
   const month = new Date(Date.now() - 30 * 86_400_000).toISOString();
   const shown = c.items.filter((i) => (i.kind === "ask" ? i.status === "done" && (i.resolved_at ?? "") >= month : i.status === "open" || i.kind === "decision"));
   const person = (pid: string | null) => board.people.find((p) => p.id === pid)?.name;
   const order: ItemKind[] = ["risk", "issue", "action", "decision", "ask"];
   shown.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || b.created_at.localeCompare(a.created_at));
+  const run = async (fn: () => Promise<unknown>, msg: string, undo?: () => Promise<unknown>) => {
+    try { await fn(); onToast(msg, undo ? { undo: () => void undo() } : undefined); }
+    catch (e) { onToast(e instanceof Error ? e.message : "Couldn't save. Try again.", { err: true }); }
+  };
   return (
     <Card title="Risks and decisions">
       {!shown.length && <p className="muted">No risks, issues or decisions written down.</p>}
       <ul className="raid">
-        {shown.map((i) => (
-          <li key={i.id}>
-            <span className={`rl ${i.kind === "ask" ? "decision" : i.kind}`} title={ITEM_LABEL[i.kind]}>{i.kind === "ask" ? "D" : ITEM_LETTER[i.kind]}</span>
-            <span className="rt">
-              {i.kind === "ask" ? `${i.answer}: ${i.text}` : i.text}
-              <small>{[i.severity, person(i.person_id), i.kind === "ask" ? `answered ${relativeTime(i.resolved_at)}` : relativeTime(i.created_at)].filter(Boolean).join(" · ")}</small>
-            </span>
-            {canEdit && i.kind !== "decision" && i.kind !== "ask" && (
-              <button type="button" className="ck-x" aria-label={`Mark done: ${i.text}`} title="Done" onClick={() => actions.saveItem({ id: i.id, status: "done", resolved_at: new Date().toISOString() })}>✓</button>
-            )}
-            {canEdit && <button type="button" className="ck-x" aria-label={`Delete: ${i.text}`} title="Delete" onClick={() => actions.deleteItem(i.id)}>×</button>}
-          </li>
-        ))}
+        {shown.map((i) => {
+          const kind = i.kind === "ask" ? "decision" : i.kind;
+          return (
+            <li key={i.id}>
+              <span className={`rl ${kind}`}>{ITEM_LABEL[kind]}</span>
+              <span className="rt">
+                {i.kind === "ask" ? `${i.answer}: ${i.text}` : i.text}
+                <small>{[i.severity, person(i.person_id), i.kind === "ask" ? `answered ${relativeTime(i.resolved_at)}` : relativeTime(i.created_at)].filter(Boolean).join(" · ")}</small>
+              </span>
+              {canEdit && i.kind !== "decision" && i.kind !== "ask" && (
+                <button type="button" className="ck-x" aria-label={`Mark done: ${i.text}`} title="Done"
+                  onClick={() => run(() => actions.saveItem({ id: i.id, status: "done", resolved_at: new Date().toISOString() }), `Marked done: ${i.text}`,
+                    () => actions.saveItem({ id: i.id, status: "open", resolved_at: null }))}>✓</button>
+              )}
+              {canEdit && (
+                <button type="button" className="ck-x" aria-label={`Delete: ${i.text}`} title="Delete"
+                  onClick={() => run(() => actions.deleteItem(i.id), `Deleted: ${i.text}`, () => {
+                    const { id: _id, created_at: _at, ...rest } = i; // eslint-disable-line @typescript-eslint/no-unused-vars
+                    return actions.saveItem(rest);
+                  })}>×</button>
+              )}
+            </li>
+          );
+        })}
       </ul>
       {canEdit && <AddItem c={c} board={board} actions={actions} kinds={["risk", "issue", "action", "decision"]} placeholder="e.g. HRMS gaps may push the go-live" />}
     </Card>

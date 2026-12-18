@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { Board, Thread } from "@/lib/types";
 import { localDate, logoSrc } from "@/lib/format";
 import {
@@ -17,8 +17,20 @@ export function Delivery({ board, q, match, onSearch, onPanel }: {
   board: Board; q: string; match: (...xs: unknown[]) => boolean; onSearch: (v: string) => void; onPanel: (p: Panel) => void;
 }) {
   const today = localDate(0);
-  const [filter, setFilter] = useState<Filter | null>(null);
-  const [group, setGroup] = useState<Group>("health");
+  // Filters live in the link ("#delivery?f=risk&g=owner"), so a view can be bookmarked or shared.
+  const param = (k: string) => new URLSearchParams(typeof window !== "undefined" ? window.location.hash.split("?")[1] ?? "" : "").get(k);
+  const [filter, setFilter] = useState<Filter | null>(() => (["risk", "watch", "waiting", "stale", "ending"].includes(param("f") ?? "") ? param("f") as Filter : null));
+  const [group, setGroup] = useState<Group>(() => (["owner", "stage"].includes(param("g") ?? "") ? param("g") as Group : "health"));
+  useEffect(() => {
+    const qs = new URLSearchParams();
+    if (filter) qs.set("f", filter);
+    if (group !== "health") qs.set("g", group);
+    const next = `#delivery${qs.toString() ? `?${qs}` : ""}`;
+    const at = window.location.hash;
+    // Only while still on Delivery: a late run must not pull someone back from the page they just opened.
+    // History.prototype, not window.history: Next patches the latter, stores the URL as its own and later writes it back over the next page's link.
+    if (at.startsWith("#delivery") && at !== next) History.prototype.replaceState.call(window.history, window.history.state, "", next);
+  }, [filter, group]);
   const [showAll, setShowAll] = useState(false);
   const all = board.threads ?? [];
   const client = (t: Thread) => board.clients.find((c) => c.id === t.client_id);
@@ -53,13 +65,13 @@ export function Delivery({ board, q, match, onSearch, onPanel }: {
   return (
     <>
       <div className="phd">
-        <div><span className="lbl">Every running stage, every client</span><h2>Delivery.</h2></div>
+        <div><h2>Delivery</h2></div>
         <div>
           <p>{plural(running.length, "stage")} running at {plural(clients, "client")}{planned ? `, ${planned} planned` : ""}. Worst first, so the weekly review starts at the top.</p>
           <div className="acts">
             <label className="search">
               <Icon name="search" />
-              <input className="in" type="search" placeholder="Client, stage, owner or next step" aria-label="Search stages" value={q} onChange={(e) => onSearch(e.target.value)} />
+              <input className="in" type="search" placeholder="Client, stage, owner, next step  ( / )" aria-label="Search stages" value={q} onChange={(e) => onSearch(e.target.value)} />
             </label>
           </div>
         </div>
@@ -96,7 +108,7 @@ export function Delivery({ board, q, match, onSearch, onPanel }: {
           ) : (
             <div className="card dv-tbl">
               <table>
-                <thead><tr><th scope="col">Client · stage</th><th scope="col">Owner</th><th scope="col">Dates</th><th scope="col">Where it stands</th><th scope="col">Waiting on</th><th scope="col">Last note</th></tr></thead>
+                <thead><tr><th scope="col" style={{ width: "27%" }}>Client · stage</th><th scope="col" style={{ width: "12%" }}>Owner</th><th scope="col" style={{ width: "13%" }}>Dates</th><th scope="col" style={{ width: "18%" }}>Where it stands</th><th scope="col" style={{ width: "19%" }}>Waiting on</th><th scope="col" style={{ width: "11%" }}>Last note</th></tr></thead>
                 <tbody>
                   {g.rows.map((t) => {
                     const c = client(t);
@@ -120,14 +132,14 @@ export function Delivery({ board, q, match, onSearch, onPanel }: {
                             </div>
                           </div>
                         </th>
-                        <td>{person(t.product_owner_id)?.name ?? <span className="muted">No one yet</span>}</td>
-                        <td>{fmt(t.started_on)} – {t.go_live ? fmt(t.go_live) : "…"}</td>
-                        <td>{where[0]}{where[1] && <small>{where[1]}</small>}</td>
-                        <td>
+                        <td data-l="Owner">{person(t.product_owner_id)?.name ?? <span className="muted">No one yet</span>}</td>
+                        <td data-l="Dates">{fmt(t.started_on)} – {t.go_live ? fmt(t.go_live) : "…"}</td>
+                        <td data-l="Where it stands">{where[0]}{where[1] && <small>{where[1]}</small>}</td>
+                        <td data-l="Waiting on">
                           {t.waiting_on ? <span className={`wait ${t.waiting_on}`}>{t.waiting_on === "client" ? "Client" : "Us"}{waited ? ` · ${days(waited)}` : ""}</span> : <span className="muted">Nobody</span>}
                           {t.next_step && <small>{t.next_step}</small>}
                         </td>
-                        <td className={isStale(t, today) ? "warn" : undefined}>{t.noted_at ? (noteAge(t, today) ? `${days(noteAge(t, today))} ago` : "Today") : "No note yet"}</td>
+                        <td data-l="Last note" className={isStale(t, today) ? "warn" : undefined}>{t.noted_at ? (noteAge(t, today) ? `${days(noteAge(t, today))} ago` : "Today") : "No note yet"}</td>
                       </tr>
                     );
                   })}

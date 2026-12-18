@@ -1,4 +1,6 @@
 import { countToday } from "./sample";
+import { localDate } from "./format";
+import { stagesHealth } from "./threads";
 import type { ActivityView, Board, ClientView, FeatureView, PersonView, Tables, TaskView, Thread } from "./types";
 
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
@@ -6,6 +8,7 @@ const byStart = (a: Thread, b: Thread) => a.started_on.localeCompare(b.started_o
 
 /** Join the raw tables into the shapes the screens render. */
 export function deriveBoard(t: Tables): Board {
+  const day = localDate(0);
   const person = new Map(t.people.map((p) => [p.id, p]));
   const client = new Map(t.clients.map((c) => [c.id, c]));
   const feature = new Map(t.features.map((f) => [f.id, f]));
@@ -34,9 +37,13 @@ export function deriveBoard(t: Tables): Board {
       const csm = c.csm_id ? person.get(c.csm_id) ?? null : null;
       // Owner first, then the CSM, then everyone else on it (each once): the same people whose People row lists this client.
       const team = [owner, csm, ...members].filter((p, i, all): p is NonNullable<typeof p> => !!p && all.findIndex((x) => x?.id === p.id) === i);
-      return { ...c, productOwner: owner, csm, team, features: features.filter((f) => f.client_id === c.id),
-        threads: (t.threads ?? []).filter((x) => x.client_id === c.id).sort(byStart),
-        items: (t.client_items ?? []).filter((x) => x.client_id === c.id).sort((a, b) => b.created_at.localeCompare(a.created_at)) };
+      const threads = (t.threads ?? []).filter((x) => x.client_id === c.id).sort(byStart);
+      // Health follows the running stages unless someone set it by hand (before the health migration: when it has a reason).
+      const fromStages = stagesHealth(threads, day);
+      const auto = c.health_auto ?? !c.health_reason;
+      return { ...c, productOwner: owner, csm, team, features: features.filter((f) => f.client_id === c.id), threads,
+        items: (t.client_items ?? []).filter((x) => x.client_id === c.id).sort((a, b) => b.created_at.localeCompare(a.created_at)),
+        healthFromStages: fromStages, healthAuto: auto && fromStages != null, healthNow: auto && fromStages ? fromStages : c.health };
     })
     .sort(byName);
 

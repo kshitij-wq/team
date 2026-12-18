@@ -3,7 +3,7 @@ import type React from "react";
 import type { Board, FeatureStatus, Health, Kind, PersonStatus, Priority, Product, Role, Stage } from "@/lib/types";
 import { FEATURE_STATUSES, HEALTHS, KINDS, PRIORITIES, PRODUCTS, STAGES, isLiveStage } from "@/lib/types";
 import {
-  HEALTH_COLOR, PRIORITY_COLOR, PRIORITY_LABEL, PRODUCT_COLOR, STAGE_COLOR, monthColor,
+  HEALTH_COLOR, PRIORITY_LABEL, PRODUCT_COLOR, STAGE_COLOR,
   PRODUCT_LABEL, HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, ROLE_LABEL, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, localDate, logoSrc, relativeTime, shortDate,
 } from "@/lib/format";
 import { ClientTimeline } from "./Timeline";
@@ -120,7 +120,7 @@ export function Drawer({ panel: asked, board, actions, access, onClose, onToast,
           <div className="tt">
             <h2>{c?.name || "New client"}</h2>
             <p>{c ? c.latest_update || "No update yet" : "Add a client and who works on it."}</p>
-            {c && <div className="row"><Tag tone={STAGE_TONE[c.stage]}>{STAGE_LABEL[c.stage]}</Tag><Tag tone={HEALTH_TONE[c.health]}>{HEALTH_LABEL[c.health]}</Tag></div>}
+            {c && <div className="row"><Tag tone={STAGE_TONE[c.stage]}>{STAGE_LABEL[c.stage]}</Tag><Tag tone={HEALTH_TONE[c.healthNow]}>{HEALTH_LABEL[c.healthNow]}</Tag></div>}
           </div>
         </>
       );
@@ -132,7 +132,7 @@ export function Drawer({ panel: asked, board, actions, access, onClose, onToast,
                 <h4>Details</h4>
                 <dl className="kv">
                   <dt>Priority</dt><dd>{c.priority ? PRIORITY_LABEL[c.priority] : "—"}</dd>
-                  {c.health_reason && <><dt>Health, because</dt><dd>{c.health_reason}</dd></>}
+                  <dt>Health</dt><dd>{HEALTH_LABEL[c.healthNow]}<span className="muted"> · {c.healthAuto ? "from its stages" : c.health_reason ? `set by hand: ${c.health_reason}` : "set by hand"}</span></dd>
                   <dt>Go-live</dt><dd>{shortDate(c.go_live)}</dd>
                   <dt>Implementation owner</dt><dd>{c.productOwner ? <span className="who-line"><Avatar name={c.productOwner.name} bare /><PersonName name={c.productOwner.name} as="span" /></span> : "—"}</dd>
                   <dt>CSM</dt><dd>{c.csm ? <span className="who-line"><Avatar name={c.csm.name} bare /><PersonName name={c.csm.name} as="span" /></span> : "—"}</dd>
@@ -304,7 +304,8 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
   const c = id ? board.clients.find((x) => x.id === id) : null;
   const [name, setName] = useState(c?.name ?? "");
   const [stage, setStage] = useState<Stage>(c?.stage ?? "unsorted");
-  const [health, setHealth] = useState<Health>(c?.health ?? "good");
+  // "auto" = from the running stages; anything else is set by hand.
+  const [health, setHealth] = useState<Health | "auto">(c && c.healthAuto ? "auto" : c?.health ?? "good");
   const [goLive, setGoLive] = useState(c?.go_live ?? "");
   const [owner, setOwner] = useState(c?.product_owner_id ?? "");
   const [csm, setCsm] = useState(c?.csm_id ?? "");
@@ -328,7 +329,7 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
     if (!name.trim()) return;
     run(() => actions.saveClient({
       website: website.trim(), logo_url: logoUrl.trim(), csm_id: csm || null, cycle_month: cycleMonth.trim(), parent_id: parent || null, products: products as Product[], priority: priority || null, health_reason: healthReason.trim(),
-      id: id ?? undefined, name: name.trim(), stage, health, go_live: goLive || null,
+      id: id ?? undefined, name: name.trim(), stage, health: health === "auto" ? c?.health ?? "good" : health, health_auto: health === "auto", go_live: goLive || null,
       product_owner_id: owner || null, latest_update: update.trim(), team_ids: team,
     }), id ? "Client saved" : "Client added");
   };
@@ -345,14 +346,14 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
         </Field>
       )}
       <Field label="Priority" id="f-priority">
-        <select className={`in${priority ? " tint" : ""}`} style={tintOf(priority ? PRIORITY_COLOR[priority] : undefined)} id="f-priority" value={priority} onChange={(e) => setPriority(e.target.value as "" | Priority)}>
+        <select className="in" id="f-priority" value={priority} onChange={(e) => setPriority(e.target.value as "" | Priority)}>
           <option value="">Not set</option>
           {PRIORITIES.map((k) => <option key={k} value={k}>{PRIORITY_LABEL[k]}</option>)}
         </select>
       </Field>
       <div className="g">
         <Field label="Stage" id="f-stage"><select className="in tint" style={tintOf(STAGE_COLOR[stage])} id="f-stage" value={stage} onChange={(e) => setStage(e.target.value as Stage)}>{STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></Field>
-        <Field label="Health" id="f-health"><select className="in tint" style={tintOf(HEALTH_COLOR[health])} id="f-health" value={health} onChange={(e) => setHealth(e.target.value as Health)}>{HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}</select></Field>
+        <Field label="Health" id="f-health"><select className={`in${health !== "auto" && health !== "good" ? " tint" : ""}`} style={health === "auto" ? undefined : tintOf(HEALTH_COLOR[health])} id="f-health" value={health} onChange={(e) => setHealth(e.target.value as Health | "auto")}><option value="auto">From its stages{c?.healthFromStages ? ` (now ${HEALTH_LABEL[c.healthFromStages]})` : ""}</option>{HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}, set by hand</option>)}</select></Field>
       </div>
       <Field label="Health reason" id="f-hreason"><textarea className="in" id="f-hreason" maxLength={500} style={{ height: 76 }} value={healthReason} onChange={(e) => setHealthReason(e.target.value)} placeholder="Why this health? e.g. No reply since Sep; data still missing" /></Field>
       <div className="g">
@@ -372,7 +373,7 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
               .map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </Field>
-        <Field label="Cycle month" id="f-cycle"><input className={`in${monthColor(cycleMonth) ? " tint" : ""}`} style={tintOf(monthColor(cycleMonth))} id="f-cycle" maxLength={80} value={cycleMonth} onChange={(e) => setCycleMonth(e.target.value)} placeholder="e.g. May & October" /></Field>
+        <Field label="Cycle month" id="f-cycle"><input className="in" id="f-cycle" maxLength={80} value={cycleMonth} onChange={(e) => setCycleMonth(e.target.value)} placeholder="e.g. May & October" /></Field>
       </div>
       <div className="field"><label>Products</label>
         <Picks label="Products" options={PRODUCTS.map((k) => ({ id: k, name: PRODUCT_LABEL[k] }))} value={products} onChange={setProducts} colors={PRODUCT_COLOR} />

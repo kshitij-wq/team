@@ -9,7 +9,7 @@ import { useRadar } from "@/lib/store";
 import { PRODUCT_LABEL, STATUS_LABEL, clientCount, localDate, logoSrc, relativeTime } from "@/lib/format";
 import type { FeatureStatus, ProductTrack, Stage, TrackPatch } from "@/lib/types";
 import { STAGES, inFlightFeature, isInProgressStage, isLiveStage } from "@/lib/types";
-import { isDone, isRunning } from "@/lib/threads";
+import { daysLate, isDone } from "@/lib/threads";
 import { ClientPage } from "./ClientPage";
 import { Delivery } from "./Delivery";
 import type { SaveStages } from "./StagePicker";
@@ -31,7 +31,8 @@ type View = (typeof VIEWS)[number] | "client";
 
 /** The page in the address: one of the views, or `#client/<id>` for one client's page. */
 function viewFromHash(): { view: View; id: string | null } {
-  const h = typeof window !== "undefined" ? decodeURIComponent(window.location.hash.slice(1)) : "";
+  // "#delivery?f=risk" keeps a page's filters in the link; the part before "?" is the page.
+  const h = typeof window !== "undefined" ? decodeURIComponent(window.location.hash.slice(1)).split("?")[0] : "";
   if (h.startsWith("client/")) return { view: "client", id: h.slice(7) };
   const v = (h === "clients" ? "list" : h) as View; // the old board link now opens the client list
   return { view: VIEWS.includes(v as (typeof VIEWS)[number]) ? v : "overview", id: null };
@@ -43,7 +44,7 @@ export default function Radar() {
   const [pageId, setPageId] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [panel, setPanel] = useState<Panel | null>(null);
-  const [toast, setToast] = useState<{ msg: string; err?: boolean } | null>(null);
+  const [toast, setToast] = useState<{ msg: string; err?: boolean; undo?: () => void } | null>(null);
   const [, tick] = useState(0);
 
   useEffect(() => {
@@ -65,7 +66,7 @@ export default function Radar() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3200);
+    const t = setTimeout(() => setToast(null), toast.undo ? 6000 : 3200); // longer when it can be undone
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -176,10 +177,6 @@ export default function Radar() {
     }
   };
 
-  const counts = board
-    ? { list: clientCount(board.clients), delivery: (board.threads ?? []).filter((t) => isRunning(t, localDate(0))).length,
-      products: clientCount(board.clients.filter((c) => c.products?.length)), people: board.people.length, features: board.features.filter((f) => f.status !== "merged_prod").length }
-    : { list: 0, delivery: 0, products: 0, people: 0, features: 0 };
 
   let status = "Loading";
   let statusClass = "";
@@ -199,7 +196,14 @@ export default function Radar() {
       going: clientCount(board.clients.filter((c) => isInProgressStage(c.stage))),
       shipping: board.features.filter((f) => inFlightFeature(f.status)).length,
     };
-    const clients = board && board.clients.map((c) => ({ id: c.id, name: c.name, logo: logoSrc(c) }));
+    // Clients on the landing mat sit at their real stage, with the days they've been there (from the running stage).
+    const today = localDate(0);
+    const COL: Partial<Record<Stage, number>> = { onboarding: 1, integration: 2, uat: 3, prod_refresh: 4, cycle_live: 5, mid_year_cycle: 5, bonus_cycle: 5 };
+    const clients = board && board.clients.filter((c) => COL[c.stage]).map((c) => {
+      const t = c.threads.find((x) => !isDone(x) && x.stage === c.stage && x.started_on <= today);
+      return { id: c.id, name: c.name, logo: logoSrc(c), col: COL[c.stage] as number,
+        days: t ? Math.round((Date.parse(today) - Date.parse(t.started_on)) / 86_400_000) : null, late: t ? daysLate(t, today) : 0 };
+    });
     return <Landing access={access} onView={enterView} stats={stats} clients={clients} startEditing={entry === "edit-door"} key={entry} />;
   }
 
@@ -216,7 +220,6 @@ export default function Radar() {
             {VIEWS.map((v) => (
               <a key={v} href={`#${v}`} aria-current={view === v || (view === "client" && v === "list") ? "page" : undefined}>
                 {VIEW_LABEL[v]}
-                {v !== "overview" && <i> {counts[v]}</i>}
               </a>
             ))}
           </nav>
@@ -263,7 +266,7 @@ export default function Radar() {
           )}
           {board && view === "list" && <ClientList board={board} q={q} match={match} open={open} onSearch={setQ} save={saveClient} saveTrack={saveTrack} saveStages={saveStages} />}
           {board && view === "products" && <ClientList key="products" byProduct board={board} q={q} match={match} open={open} onSearch={setQ} save={saveClient} saveTrack={saveTrack} saveStages={saveStages} />}
-          {board && view === "client" && pageId && <ClientPage board={board} id={pageId} onPanel={setPanel} actions={actions} saveStages={saveStages} />}
+          {board && view === "client" && pageId && <ClientPage board={board} id={pageId} onPanel={setPanel} actions={actions} saveStages={saveStages} onToast={(msg, o) => setToast({ msg, err: o?.err, undo: o?.undo })} />}
           {board && view === "delivery" && <Delivery board={board} q={q} match={match} onSearch={setQ} onPanel={setPanel} />}
           {board && view === "people" && <People board={board} q={q} match={match} open={open} onSearch={setQ} />}
           {board && view === "features" && <Features board={board} q={q} match={match} open={open} onSearch={setQ} onMove={move} />}
@@ -275,7 +278,12 @@ export default function Radar() {
         <Drawer panel={panel} board={board} actions={actions} access={access} onClose={() => setPanel(null)}
           onToast={(msg, err) => setToast({ msg, err })} onOpen={openPanel} />
       )}
-      {toast && <div className={`toast${toast.err ? " err" : ""}`} role="status">{toast.msg}</div>}
+      {toast && (
+        <div className={`toast${toast.err ? " err" : ""}`} role="status">
+          {toast.msg}
+          {toast.undo && <button type="button" className="toast-undo" onClick={() => { toast.undo?.(); setToast(null); }}>Undo</button>}
+        </div>
+      )}
     </PeopleColors.Provider>
     </CanEdit.Provider>
   );

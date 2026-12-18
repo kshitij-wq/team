@@ -81,6 +81,9 @@ export interface Client {
   priority?: Priority | null;
   /** Why the client has its health, e.g. "No reply since Sep". Missing until the health reason migration runs. */
   health_reason?: string;
+  /** True: health comes from the client's running stages; false: `health` was set by hand (an override, ideally with a
+   * reason). Missing until the health migration runs; then a client with a health reason counts as set by hand. */
+  health_auto?: boolean;
 }
 
 /** Who a thread is waiting on: the client, us, or nobody. */
@@ -239,6 +242,11 @@ export interface ClientView extends Client {
   features: FeatureView[];
   threads: Thread[];
   items: ClientItem[];
+  /** The health to show everywhere: from the running stages, unless set by hand (or nothing is running). */
+  healthNow: Health;
+  /** What the running stages say (null with none running), and whether `healthNow` came from them. */
+  healthFromStages: Health | null;
+  healthAuto: boolean;
 }
 
 export interface PersonView extends Person {
@@ -297,6 +305,7 @@ export interface ClientInput {
   products?: Product[];
   priority?: Priority | null;
   health_reason?: string;
+  health_auto?: boolean;
 }
 
 export interface PersonInput {

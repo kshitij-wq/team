@@ -5,47 +5,48 @@ import type { Access } from "@/lib/auth";
 import { BrandMark, CountUp, Logo } from "./ui";
 
 export type LandingStats = { live: number; going: number; shipping: number };
-export type LandingClient = { id: string; name: string; logo: string | null };
+/** A client on the landing mat: where it is now (1 Onboarding … 4 Prod refresh, 5 Live), how many days it has been
+ * there (from its running stage, if dated) and how many days late it is. */
+export type LandingClient = { id: string; name: string; logo: string | null; col: number; days: number | null; late: number };
 
-/** Hello for the time of day, in the visitor's own clock. */
-function greeting(h: number) {
-  if (h >= 5 && h < 12) return "Good morning ☀️";
-  if (h >= 12 && h < 17) return "Good afternoon 🌤️";
-  if (h >= 17 && h < 22) return "Good evening 🌙";
-  return "Night owl mode 🦉";
-}
-
-/** Five real clients for the animation, a fresh random pick each visit; clients with a logo first. */
+/** Five real clients at their real stage: one per stage where possible (logos first), a fresh pick each visit. */
 function pickClients(all: LandingClient[]): LandingClient[] {
   const shuffle = (xs: LandingClient[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
-  return [...shuffle(all.filter((c) => c.logo)), ...shuffle(all.filter((c) => !c.logo))].slice(0, 5);
+  const pool = [...shuffle(all.filter((c) => c.logo)), ...shuffle(all.filter((c) => !c.logo))];
+  const one = [1, 2, 3, 4, 5].map((k) => pool.find((c) => c.col === k)).filter((c): c is LandingClient => !!c);
+  const rest = pool.filter((c) => !one.includes(c));
+  // Furthest along at the top, live ones at the bottom: a stair down the mat.
+  return [...one, ...rest].slice(0, 5).sort((a, b) => (a.col === 5 ? 1 : 0) - (b.col === 5 ? 1 : 0) || b.col - a.col);
 }
 
-const STAGES = ["Onboarding", "Integration", "UAT", "Prod refresh", "Live"];
+const COLS = ["Onboarding", "Integration", "UAT", "Prod refresh", "Live"];
 
-/** The animation: real clients move through the stages and light up green when they go live. Decorative only. */
-function Pipeline({ stats, clients }: { stats: LandingStats | null; clients: LandingClient[] | null }) {
-  // Picked once, when the clients first arrive, so live updates don't reshuffle the lanes mid-animation.
-  const [chips, setChips] = useState<LandingClient[]>([]);
-  useEffect(() => { if (!chips.length && clients?.length) setChips(pickClients(clients)); }, [clients, chips.length]);
+/** The cutting mat: real clients sit in their stage, with a measured line for the days they've been there. Decorative. */
+function MatBoard({ stats, clients }: { stats: LandingStats | null; clients: LandingClient[] | null }) {
+  // Picked once, when the clients first arrive, so live updates don't reshuffle the board.
+  const [rows, setRows] = useState<LandingClient[]>([]);
+  useEffect(() => { if (!rows.length && clients?.length) setRows(pickClients(clients)); }, [clients, rows.length]);
   return (
-    <div className="pipe" aria-hidden="true">
-      <div className="pipe-head">{STAGES.map((s) => <span key={s}>{s}</span>)}</div>
-      <div className="pipe-lanes">
-        {[0, 1, 2, 3, 4].map((k) => {
-          const c = chips[k];
-          return (
-            <div key={k} className="pipe-lane">
-              {c && <div className="pipe-chip" style={{ ["--d" as string]: `${-k * 2.3}s`, ["--k" as string]: (k * 3) % 5 } as CSSProperties}><Logo name={c.name} src={c.logo} /><b>{c.name}</b></div>}
+    <div className="mat-board" aria-hidden="true">
+      <div className="mat-cols">{COLS.map((c) => <span key={c}>{c}</span>)}</div>
+      <div className="mat-rows">
+        {rows.map((r, i) => (
+          <div key={r.id} className="mat-row" style={{ ["--i" as string]: i } as CSSProperties}>
+            {r.days != null && r.col < 5 && (
+              <div className={`mat-dim${r.late ? " late" : ""}`} style={{ gridColumn: r.col }}><b>{r.late ? `${r.days} days · ${r.late} late` : `${r.days} days`}</b></div>
+            )}
+            {/* a live client sits at the right edge, its card reaching back over Prod refresh so the name fits */}
+            <div className={`mat-chip${r.col === 5 ? " end" : ""}`} style={{ gridColumn: r.col < 5 ? `${r.col} / span 2` : "4 / span 2" }}>
+              <Logo name={r.name} src={r.logo} /><b>{r.name}</b>{r.col === 5 && <i className="mat-live" />}
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
       {stats && (
-        <div className="pipe-stats">
-          <span><i className="pulse" /><b><CountUp value={stats.live} ms={1400} /></b> live now</span>
-          <span><b><CountUp value={stats.going} ms={1400} /></b> going live</span>
-          <span><b><CountUp value={stats.shipping} ms={1400} /></b> features in flight</span>
+        <div className="mat-stats">
+          <span><b><CountUp value={stats.live} ms={1200} /></b>live</span>
+          <span><b><CountUp value={stats.going} ms={1200} /></b>in progress</span>
+          <span><b><CountUp value={stats.shipping} ms={1200} /></b>features in flight</span>
         </div>
       )}
     </div>
@@ -59,7 +60,6 @@ function Pipeline({ stats, clients }: { stats: LandingStats | null; clients: Lan
 export function Landing({ access, onView, stats, clients, startEditing = false }: {
   access: Access; onView: () => void; stats: LandingStats | null; clients: LandingClient[] | null; startEditing?: boolean;
 }) {
-  const [hello] = useState(() => greeting(new Date().getHours()));
   const [editing, setEditing] = useState(startEditing);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -99,21 +99,23 @@ export function Landing({ access, onView, stats, clients, startEditing = false }
   return (
     <div className="landing">
       <section className="land-art">
-        <div className="land-glow" aria-hidden="true" />
+        <div className="mat-ruler top" aria-hidden="true">
+          {[10, 20, 30, 40, 50, 60, 70].map((n) => <span key={n} style={{ left: `${(n / 80) * 100}%` }}>{n}</span>)}<span className="unit">days</span>
+        </div>
+        <div className="mat-ruler left" aria-hidden="true">
+          {[10, 20, 30, 40, 50].map((n) => <span key={n} style={{ top: `${(n / 60) * 100}%` }}>{n}</span>)}
+        </div>
         <div className="land-art-in">
-          <div className="land-mark"><BrandMark />Lineup</div>
-          <div className="land-copy">
-            <h1>Every client’s road to <em>cycle live.</em></h1>
-            <p>Clients, products, people and features in one place, for the whole CompUp team: where each client stands, who owns it, and what ships next.</p>
-          </div>
-          <Pipeline stats={stats} clients={clients} />
+          <p className="mat-word" aria-hidden="true">Lineup</p>
+          <h1 className="mat-head">Every client’s road to <em>cycle live.</em></h1>
+          <p className="mat-lede">Clients, products, people and features in one place, for the whole CompUp team: where each client stands, who owns it, and what ships next.</p>
+          <MatBoard stats={stats} clients={clients} />
         </div>
       </section>
 
       <main className="land-side">
         <div className="land-logo"><BrandMark dark /><b>CompUp</b></div>
         <div className="land-box">
-          {!editing && <p className="land-hello">{hello}</p>}
           <h2>{editing ? "Keys, please." : "Welcome to Lineup"}</h2>
           <p className="land-sub">{editing ? "Use your editor email and password." : "Pick how you want in."}</p>
 

@@ -100,6 +100,14 @@ function Picker({ c, anchor, onClose, onSave }: { c: ClientView; anchor: HTMLEle
   const add = (s: ThreadStage, name = "") => setEntries((es) => [...es, { key: key(), stage: s, name, start: today, end: "" }]);
   const bad = entries.filter((e) => (e.start && e.end && e.end < e.start) || (e.stage === "other" && !e.name.trim()));
   const late = entries.filter((e) => e.end && e.end < today && !liveT(e.stage)).length;
+  // What Save will do, in words, before it does it.
+  const was = c.threads.filter((t) => !isDone(t));
+  const gone = was.filter((t) => !entries.some((e) => e.id === t.id));
+  const change = [
+    entries.filter((e) => !e.id).length ? `adds ${entries.filter((e) => !e.id).map(threadLabel).join(", ")}` : "",
+    gone.filter((t) => t.started_on < today).length ? `finishes ${gone.filter((t) => t.started_on < today).map(threadLabel).join(", ")}` : "",
+    gone.filter((t) => t.started_on >= today).length ? `removes ${gone.filter((t) => t.started_on >= today).map(threadLabel).join(", ")}` : "",
+  ].filter(Boolean).join(" · ");
   const save = async () => {
     setBusy(true);
     if (await onSave(c, entries.map((e) => ({ ...e, name: e.name.trim(), start: e.start || today })), idle)) onClose();
@@ -167,7 +175,7 @@ function Picker({ c, anchor, onClose, onSave }: { c: ClientView; anchor: HTMLEle
         )}
       </div>
       <div className="sp-f-bar">
-        <span>{entries.length} running{late ? ` · ${late} late` : ""}</span>
+        <span>{change ? `Save ${change}` : `${entries.length} running${late ? ` · ${late} late` : ""}`}</span>
         <button type="button" className="btn" onClick={onClose}>Cancel</button>
         <button type="button" className="btn pri" disabled={busy || bad.length > 0} onClick={save}>{busy ? "Saving…" : "Save"}</button>
       </div>

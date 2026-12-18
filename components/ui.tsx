@@ -185,9 +185,9 @@ export function PersonSelect({ value, people, onChange, label, empty = "No one y
   value: string | null | undefined; people: { id: string; name: string }[]; onChange: (id: string | null) => void; label: string; empty?: string; disabled?: boolean;
 }) {
   const person = people.find((p) => p.id === value);
-  const color = useContext(PeopleColors).get(person?.name ?? "");
+  // Plain cell: the person's colour is on their avatar only.
   return (
-    <span className={`psel${color ? " tint" : ""}`} style={color ? ({ ["--c" as string]: color } as CSSProperties) : undefined}>
+    <span className="psel">
       {person
         ? <span className="psel-v"><Avatar name={person.name} bare /><PersonName name={person.name} as="span" text={firstName(person.name)} /></span>
         : <span className="psel-v muted">{empty}</span>}
