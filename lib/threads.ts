@@ -131,24 +131,28 @@ export function nextDates(threads: Thread[], today: string, span = 14) {
   return out.sort((a, b) => a.on.localeCompare(b.on));
 }
 
-/** The date range the timeline draws: whole months around every thread and today, at most a year either side of today. */
+/** The date range the timeline draws: the stages and today (two weeks back, four ahead at least, a year either side at most),
+ * with a little room at both ends for the date labels. Month starts for labels and lines, Mondays for week ticks. */
 export function axisOf(threads: Thread[], today: string) {
   const t0 = dayNum(today);
   const days = threads.flatMap((t) => [t.started_on, t.go_live, t.planned_end, t.done_on].filter((d): d is string => !!d).map(dayNum));
-  const lo = new Date(Math.max(Math.min(t0 - 30, ...days), t0 - 365) * 86_400_000);
-  const hi = new Date(Math.min(Math.max(t0 + 30, ...days), t0 + 365) * 86_400_000);
-  const months: { at: string; label: string }[] = [];
-  // Month starts from the first month through the one after the last (that one is the right edge).
-  for (let k = lo.getUTCFullYear() * 12 + lo.getUTCMonth(); k <= hi.getUTCFullYear() * 12 + hi.getUTCMonth() + 1; k++) {
-    const y = Math.floor(k / 12), m = k % 12;
-    const name = new Date(Date.UTC(y, m, 1)).toLocaleString("en", { month: "short", timeZone: "UTC" });
-    months.push({ at: dayStr(Date.UTC(y, m, 1) / 86_400_000), label: m === 0 ? `${name} ’${String(y).slice(2)}` : name });
-  }
-  const start = dayNum(months[0].at);
-  const end = dayNum(months[months.length - 1].at);
+  const lo = Math.max(Math.min(t0 - 14, ...days), t0 - 365);
+  const hi = Math.min(Math.max(t0 + 28, ...days), t0 + 365);
+  const pad = Math.max(5, Math.ceil((hi - lo) * 0.1)); // about 60px each side at the usual width: room for "16 Nov"
+  const start = lo - pad, end = hi + pad;
+  const label = (d: number) => {
+    const dt = new Date(d * 86_400_000), m = dt.getUTCMonth();
+    const name = dt.toLocaleString("en", { month: "short", timeZone: "UTC" });
+    return m === 0 ? `${name} ’${String(dt.getUTCFullYear()).slice(2)}` : name;
+  };
+  // The first label sits at the left edge (the month already under way), then one at each month start.
+  const months: { at: string; label: string }[] = [{ at: dayStr(start), label: label(start) }];
+  for (let d = start + 1; d < end; d++) if (dayStr(d).endsWith("-01")) months.push({ at: dayStr(d), label: label(d) });
+  const weeks: string[] = [];
+  for (let d = start + 1; d < end; d++) if ((d + 3) % 7 === 0) weeks.push(dayStr(d)); // day 4 (5 Jan 1970) was a Monday
   /** Where a date sits across the timeline, in percent (clamped to the ends). */
   const x = (s: string) => Math.min(100, Math.max(0, ((dayNum(s) - start) / (end - start)) * 100));
-  return { months: months.slice(0, -1), x, start, days: end - start };
+  return { months, weeks, x, start, days: end - start };
 }
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

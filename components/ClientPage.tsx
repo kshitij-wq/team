@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import type { Activity, Board, ClientItem, ClientView, Health, ItemKind, Product, Thread, ThreadStage, Waiting } from "@/lib/types";
 import { HEALTHS, PRODUCTS, RUNNING_STAGES } from "@/lib/types";
-import { HEALTH_LABEL, HEALTH_TONE, PRIORITY_LABEL, PRODUCT_LABEL, STAGE_LABEL, localDate, logoSrc, relativeTime } from "@/lib/format";
+import { HEALTH_LABEL, HEALTH_TONE, PRIORITY_COLOR, PRIORITY_LABEL, PRODUCT_LABEL, STAGE_LABEL, localDate, logoSrc, relativeTime } from "@/lib/format";
 import {
   HEALTH_RULE, T_COLOR, T_LABEL, T_TONE, axisOf, dayNum, daysLate, fmt, heldUp, isDone, isPlanned, isRunning, isStale, liveT, nextDates, noteAge, plural,
   slipDays, stageSpans, threadLabel, verdict, waitingDays, waitsFor, weight,
@@ -54,7 +54,7 @@ export function ClientPage({ board, id, onPanel, actions, saveStages, onToast }:
         <div className="cp-title">
           <h2>{c.name}</h2>
           <div className="cp-chips">
-            {c.priority && <span className={`prio-t ${c.priority}`}>{PRIORITY_LABEL[c.priority]}</span>}
+            {c.priority && <span className="chip" style={tint(PRIORITY_COLOR[c.priority])}>{PRIORITY_LABEL[c.priority]}</span>}
             {c.productOwner && <span className="who-line"><Avatar name={c.productOwner.name} bare /><PersonName name={c.productOwner.name} as="span" /><span className="muted">· Implementation</span></span>}
             {c.csm && <span className="who-line"><Avatar name={c.csm.name} bare /><PersonName name={c.csm.name} as="span" /><span className="muted">· CSM</span></span>}
           </div>
@@ -138,13 +138,18 @@ function Lanes({ open, done, all, today, board, onOpen }: {
   open: Thread[]; done: Thread[]; all: Thread[]; today: string; board: Board; onOpen: (t: Thread) => void;
 }) {
   const shownDone = done.slice(0, 6);
-  const { months, x, days: span } = axisOf([...open, ...shownDone], today);
+  // The range follows what's running; finished stages from long ago start at the left edge instead of stretching it.
+  const { months, weeks, x } = axisOf(open.length ? open : shownDone, today);
+  const plus = (d: string, n: number) => new Date((dayNum(d) + n) * 86_400_000).toISOString().slice(0, 10);
   const width = (a: string, b: string) => `${Math.max(x(b) - x(a), 0.6)}%`;
   // A bar carries its name only when there's room for it (the lane is at least 700px wide).
-  const fits = (a: string, b: string, text: string) => ((dayNum(b) - dayNum(a)) / span) * 700 > text.length * 6.6 + 18;
+  const fits = (a: string, b: string, text: string) => ((x(b) - x(a)) / 100) * 700 > text.length * 6.6 + 18; // as drawn, so a bar cut at the edge drops its name
   const used = [...new Set([...open, ...shownDone].map((t) => t.stage))];
   const person = (pid: string | null) => board.people.find((p) => p.id === pid);
-  const grid = months.slice(1).map((m) => <i key={m.at} className="ln-grid" style={{ left: `${x(m.at)}%` }} />);
+  const grid = [
+    ...weeks.map((d) => <i key={`w${d}`} className="ln-grid wk" style={{ left: `${x(d)}%` }} />),
+    ...months.slice(1).map((m) => <i key={m.at} className="ln-grid" style={{ left: `${x(m.at)}%` }} />),
+  ];
 
   return (
     <div className="card lanes">
@@ -153,6 +158,8 @@ function Lanes({ open, done, all, today, board, onOpen }: {
           <div className="ln-meta"><b>What&apos;s running</b><span className="muted">worst first</span></div>
           <div className="ln-axis">
             {months.map((m) => <span key={m.at} style={{ left: `${x(m.at)}%` }}>{m.label}</span>)}
+            {weeks.filter((d) => Math.abs(x(d) - x(today)) > 3 && !months.some((m) => Math.abs(x(m.at) - x(d)) < 2.5))
+              .map((d) => <small key={d} style={{ left: `${x(d)}%` }}>{+d.slice(8)}</small>)}
             <em style={{ left: `${x(today)}%` }}>Today</em>
           </div>
         </div>
@@ -163,9 +170,12 @@ function Lanes({ open, done, all, today, board, onOpen }: {
           const from = planned ? t.started_on : today;
           const sub = late ? <span className="hot">Due {fmt(t.go_live)} · {days(late)} late{t.end_moves ? ` · moved ${t.end_moves}×` : ""}</span>
             : dep ? <span className={dep.tooLate ? "hot" : undefined}>Waits for {threadLabel(dep.dep)}{dep.dep.go_live ? ` (ends ${fmt(dep.dep.go_live)})` : ""}{dep.tooLate ? ` · can't end by ${fmt(t.go_live)}` : ""}</span>
-              : slip ? <span>Ends {fmt(t.go_live)} · moved {t.end_moves}× (+{days(slip)})</span>
-                : planned ? <span>Starts {fmt(t.started_on)}{t.go_live ? ` · ends ${fmt(t.go_live)}` : ""}</span>
-                  : t.go_live ? <span>{liveT(t.stage) ? "Runs to" : "Ends"} {fmt(t.go_live)}</span> : <span>No end date</span>;
+              : slip ? <span>Ends {fmt(t.go_live)} · moved {t.end_moves}× (+{days(slip)})</span> : null;
+          // Dates beside the bar: the start before it; after it the end, how late, or that there is no end date yet.
+          const tail = !planned && !t.go_live ? plus(today, 14) : null;
+          const right = late ? { at: today, text: `${days(late)} late`, hot: true }
+            : t.go_live ? { at: t.go_live, text: fmt(t.go_live), hot: false }
+              : tail ? { at: tail, text: "no end date", hot: false } : null;
           return (
             <div key={t.id} className="ln">
               <div className="ln-meta">
@@ -190,7 +200,7 @@ function Lanes({ open, done, all, today, board, onOpen }: {
                       {planned && fits(from, t.go_live, threadLabel(t)) ? threadLabel(t) : ""}
                     </span>
                   )}
-                  {!planned && !t.go_live && <span className="bar open" style={{ ...tint(T_COLOR[t.stage]), left: `${x(today)}%`, width: `${(14 / span) * 100}%` }} />}
+                  {tail && <span className="bar open" style={{ ...tint(T_COLOR[t.stage]), left: `${x(today)}%`, width: width(today, tail) }} />}
                   {planned && !t.go_live && <span className="bar plan whole" style={{ ...tint(T_COLOR[t.stage]), left: `${x(t.started_on)}%`, width: "3%" }} />}
                   {!planned && t.waiting_on === "client" && t.waiting_since && (
                     <span className="bar wait" style={{ left: `${x(t.waiting_since > t.started_on ? t.waiting_since : t.started_on)}%`, width: width(t.waiting_since > t.started_on ? t.waiting_since : t.started_on, today) }} />
@@ -200,13 +210,17 @@ function Lanes({ open, done, all, today, board, onOpen }: {
                     <><span className="ln-was" style={{ left: `${x(t.planned_end)}%` }} /><span className="ln-was-l" style={{ left: `${x(t.planned_end)}%` }}>was {fmt(t.planned_end)}</span></>
                   )}
                   {dep?.dep.go_live && <span className="ln-dep" style={{ left: `${x(dep.dep.go_live)}%` }} />}
-                  {t.go_live && !liveT(t.stage) && <span className={`dia${late ? " hot" : ""}`} style={{ left: `${x(t.go_live)}%` }} />}
+                  {t.go_live && !liveT(t.stage) && <span className={`dia${late ? " hot" : ""}`} style={{ ...tint(T_COLOR[t.stage]), left: `${x(t.go_live)}%` }} />}
+                  <span className="ln-d l" style={{ right: `${100 - x(t.started_on)}%` }}>{fmt(t.started_on)}</span>
+                  {right && <span className={`ln-d r${right.hot ? " hot" : ""}`} style={{ left: `${x(right.at)}%` }}>{right.text}</span>}
                 </div>
-                <p className="ln-at">{sub}</p>
-                <p className="ln-next"><span>
-                  {t.next_step ? <><span className="nx-k">Next</span> <b>{t.next_step}</b></> : <span className="nx-k">No next step yet</span>}
-                  {t.waiting_on && <span className={`wait ${t.waiting_on}`}>{WAITING_LABEL[t.waiting_on]}{waited ? ` · ${days(waited)}` : ""}</span>}
-                </span></p>
+                {sub && <p className="ln-at">{sub}</p>}
+                {(t.next_step || t.waiting_on) && (
+                  <p className="ln-next"><span>
+                    {t.next_step && <><span className="nx-k">Next</span> <b>{t.next_step}</b></>}
+                    {t.waiting_on && <span className={`wait ${t.waiting_on}`}>{WAITING_LABEL[t.waiting_on]}{waited ? ` · ${days(waited)}` : ""}</span>}
+                  </span></p>
+                )}
               </div>
             </div>
           );

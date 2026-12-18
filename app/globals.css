@@ -1069,7 +1069,9 @@ button.sc-chip{cursor:pointer}
 .sp-f{display:flex;flex-direction:column;gap:3px}
 .sp-f span{font-family:var(--mono);font-size:11px;text-transform:uppercase;color:var(--ink3)}
 .sp-f .in{height:36px;font-size:14px;padding:0 8px;width:136px}
-.sp-name{flex:1 1 140px}.sp-name .in{width:100%}
+.sp-name{flex:1 1 170px}.sp-name .in{width:100%}
+.sp-for{display:flex;gap:6px}.sp-for .in{flex:1 1 0;min-width:0}
+.sp-clash{padding:0 32px 8px 28px}
 .sp-x{position:absolute;right:0;bottom:10px;display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:4px;background:none;color:var(--ink3)}
 .sp-x:hover{color:var(--coralink);background:var(--t1)}
 .sp-err{flex-basis:100%;font-size:13px;color:var(--coralink)}
@@ -1212,6 +1214,16 @@ button.sc-chip{cursor:pointer}
 .lanes{--band:#3461A2}
 .bar.open{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 45%,transparent),transparent);border-radius:0;box-shadow:none}
 .ln-legend i.today{width:0;height:12px;border-radius:0;border-left:2px solid #3461A2;background:none}
+.ln-axis small{position:absolute;top:30px;transform:translateX(-50%);font-family:var(--mono);font-size:11px;color:var(--ink3)}
+.ln-axis span{top:8px}
+.ln-grid{position:absolute;top:-14px;bottom:-90px;border-left:1px solid var(--line)}
+.ln-grid.wk{border-left-color:color-mix(in srgb,var(--line) 50%,transparent)}
+.dia.hot{border-color:var(--coral)}
+/* Dates beside each bar: the start before it, the end (or "5 days late", or "no end date") after it. */
+.ln-d{position:absolute;top:8px;font-size:12px;font-weight:500;color:var(--ink2);white-space:nowrap;pointer-events:none}
+.ln-d.l{margin-right:8px}
+.ln-d.r{margin-left:12px}
+.ln-d.hot{color:var(--coralink);font-weight:600}
 @media(max-width:700px){.lanes-in{min-width:0}.ln-track,.ln-axis,.ln-legend{display:none}.ln-h{display:none}.ln-at,.ln-next{padding:0 16px}}
 /* Verdict: one pill, a headline, the facts. */
 .vd-main{flex:1 1 460px;display:flex;flex-direction:column;gap:6px;min-width:0}

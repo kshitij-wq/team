@@ -127,9 +127,12 @@ export default function Radar() {
   const saveTrack = async (row: ProductTrack, patch: TrackPatch) => {
     const name = board?.clients.find((c) => c.id === row.client_id)?.name ?? "Client";
     try {
-      // The product's thread, or a new one named after the product carrying what the row showed.
+      // The product's thread; else the same stage running for the whole client becomes this product's (never the same stage
+      // twice); else a new thread named after the product, carrying what the row showed.
       const { id, product, ...shown } = row;
-      await actions.saveThread(id ? { id, ...patch } : { ...shown, ...patch, product, name: PRODUCT_LABEL[product] });
+      const stage = patch.stage ?? row.stage;
+      const whole = id ? undefined : board?.clients.find((c) => c.id === row.client_id)?.threads.find((t) => !isDone(t) && !t.product && !t.name.trim() && t.stage === stage);
+      await actions.saveThread(id ? { id, ...patch } : whole ? { id: whole.id, ...patch, product, name: PRODUCT_LABEL[product] } : { ...shown, ...patch, product, name: PRODUCT_LABEL[product] });
       setToast({ msg: `${name} · ${PRODUCT_LABEL[row.product]} saved` });
     } catch (e) {
       setToast({ msg: e instanceof Error ? e.message : "Couldn't save. Try again.", err: true });
@@ -146,9 +149,10 @@ export default function Radar() {
         const t = e.id ? open.find((x) => x.id === e.id) : undefined;
         const end = e.end || null;
         if (t) {
-          if (t.started_on !== e.start || t.go_live !== end || t.name !== e.name) await actions.saveThread({ id: t.id, started_on: e.start, go_live: end, name: e.name });
+          if (t.started_on !== e.start || t.go_live !== end || t.name !== e.name || t.product !== e.product)
+            await actions.saveThread({ id: t.id, started_on: e.start, go_live: end, name: e.name, product: e.product });
         } else {
-          await actions.saveThread({ client_id: c.id, stage: e.stage, name: e.name, started_on: e.start, go_live: end,
+          await actions.saveThread({ client_id: c.id, stage: e.stage, name: e.name, product: e.product, started_on: e.start, go_live: end,
             product_owner_id: c.product_owner_id, csm_id: c.csm_id ?? null });
         }
       }

@@ -263,6 +263,25 @@ async function check(p, label) {
   await p.goto(U + '#products'); await p.waitForTimeout(500);
   ok(await p.locator('select[aria-label="Stage for Northwind Logistics (Workforce planning)"]').inputValue() === 'prod_refresh', 'Products page reads the product thread', '');
 
+  // Stages per product: picked in the stage picker, one chip per stage listing its products, never the same stage twice.
+  await p.goto(U + '#list'); await p.waitForTimeout(500);
+  await row('Lumen Telecom').locator('button.sc-btn').click(); await p.waitForSelector('.stage-pick');
+  const liveRow = p.locator('.stage-pick .sp-row', { hasText: 'Cycle live' }).first();
+  ok(await liveRow.locator('select').first().inputValue() === 'compensation', 'picker reads a typed "Appraisal" label as the product', await liveRow.locator('select').first().inputValue());
+  await liveRow.locator('.sp-more').click(); await liveRow.locator('select').nth(1).selectOption('performance_moderation');
+  await p.click('.stage-pick button:has-text("Save")'); await p.waitForTimeout(600);
+  ok(/Cycle live · Appraisal, Moderation/.test(await cellText('Lumen Telecom')), 'one chip per stage lists its products', await cellText('Lumen Telecom'));
+  await row('Lumen Telecom').locator('button.sc-btn').click(); await p.waitForSelector('.stage-pick');
+  await liveRow.locator('.sp-more').click(); await p.waitForTimeout(100);
+  ok(await p.locator('.stage-pick .sp-clash').count() === 1 && await p.locator('.stage-pick button:has-text("Save")').isDisabled(), 'whole client + a product on the same stage is refused', '');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  await p.goto(U + '#products'); await p.waitForTimeout(500);
+  await p.locator('[aria-label="Product"] button', { hasText: 'Sales incentive' }).click(); await p.waitForTimeout(200);
+  await p.locator('select[aria-label="Health for Brightline Retail (Sales incentive)"]').selectOption('risk'); await p.waitForTimeout(600);
+  await p.goto(U + '#list'); await p.waitForTimeout(500);
+  { const t = await cellText('Brightline Retail'); ok(/^Integration · Incentive/.test(t) && !/Integration Integration/.test(t), "a product's first edit takes over the whole-client stage", t); }
+  await check(p, 'after product stages');
+
   // Delete a client: gone from every page.
   await p.goto(U + '#list'); await p.waitForTimeout(500); await row('Vista Motors').locator('.lr-name').click(); await details();
   await p.click('.drawer.on button:has-text("Delete")'); await p.waitForTimeout(300);
