@@ -1004,7 +1004,6 @@ p{text-wrap:pretty}
 .bar.first.cur{border-radius:4px}
 .bar.plan{background:color-mix(in srgb,var(--c) 8%,transparent);border:1.5px dashed color-mix(in srgb,var(--c) 70%,transparent);border-radius:0 4px 4px 0;color:light-dark(color-mix(in srgb,var(--c) 82%,#000),color-mix(in srgb,var(--c) 68%,#fff))}
 .bar.late{background:repeating-linear-gradient(135deg,var(--coral) 0 5px,color-mix(in srgb,var(--coral) 35%,var(--card)) 5px 10px);border:0;border-radius:0 4px 4px 0;z-index:1}
-.dia{position:absolute;top:8px;width:14px;height:14px;margin-left:-7px;transform:rotate(45deg);background:var(--card);border:2px solid var(--c);z-index:3}
 .ln-next{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:0 16px;font-size:13.5px;line-height:1.4;color:var(--ink2)}
 .ln-next b{font-weight:600;color:var(--ink)}
 .wait{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:3px;font-family:var(--mono);font-size:11.5px;text-transform:uppercase;white-space:nowrap}
@@ -1218,7 +1217,11 @@ button.sc-chip{cursor:pointer}
 .ln-axis span{top:8px}
 .ln-grid{position:absolute;top:-14px;bottom:-90px;border-left:1px solid var(--line)}
 .ln-grid.wk{border-left-color:color-mix(in srgb,var(--line) 50%,transparent)}
-.dia.hot{border-color:var(--coral)}
+.bar.end{border-radius:0 4px 4px 0}
+.bar.first.end{border-radius:4px}
+/* A row's dates when the pointer is on its timeline. */
+.ln-tip{position:absolute;top:3px;height:24px;display:flex;align-items:center;padding:0 10px;transform:translateX(-50%);border-radius:4px;background:var(--ink);color:var(--card);font-size:12px;font-weight:600;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s;z-index:5}
+.ln-track:hover .ln-tip{opacity:1}
 /* Dates beside each bar: the start before it, the end (or "5 days late", or "no end date") after it. */
 .ln-d{position:absolute;top:8px;font-size:12px;font-weight:500;color:var(--ink2);white-space:nowrap;pointer-events:none}
 .ln-d.l{margin-right:8px}

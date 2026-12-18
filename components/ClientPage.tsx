@@ -167,12 +167,17 @@ function Lanes({ open, done, all, today, board, onOpen }: {
           const owner = person(t.product_owner_id);
           const late = daysLate(t, today), planned = isPlanned(t, today), slip = slipDays(t), waited = waitingDays(t, today);
           const dep = waitsFor(t, all);
-          const from = planned ? t.started_on : today;
           const sub = late ? <span className="hot">Due {fmt(t.go_live)} · {days(late)} late{t.end_moves ? ` · moved ${t.end_moves}×` : ""}</span>
             : dep ? <span className={dep.tooLate ? "hot" : undefined}>Waits for {threadLabel(dep.dep)}{dep.dep.go_live ? ` (ends ${fmt(dep.dep.go_live)})` : ""}{dep.tooLate ? ` · can't end by ${fmt(t.go_live)}` : ""}</span>
               : slip ? <span>Ends {fmt(t.go_live)} · moved {t.end_moves}× (+{days(slip)})</span> : null;
           // Dates beside the bar: the start before it; after it the end, how late, or that there is no end date yet.
           const tail = !planned && !t.go_live ? plus(today, 14) : null;
+          // One bar from start to end: the stages it went through in their colours, running on past today to the end date.
+          const segs = planned ? [] : stageSpans(t, today);
+          const lastSeg = segs[segs.length - 1];
+          if (lastSeg && t.go_live && t.go_live > lastSeg.to) segs[segs.length - 1] = { ...lastSeg, to: t.go_live };
+          const barEnd = planned ? (t.go_live ?? t.started_on) : tail ?? lastSeg?.to ?? today;
+          const tip = `${planned ? "Starts" : "Started"} ${fmt(t.started_on)} · ${t.go_live ? `${planned ? "ends" : late ? "was due" : "ends"} ${fmt(t.go_live)}` : "no end date"}${late ? ` · ${days(late)} late` : ""}`;
           const right = late ? { at: today, text: `${days(late)} late`, hot: true }
             : t.go_live ? { at: t.go_live, text: fmt(t.go_live), hot: false }
               : tail ? { at: tail, text: "no end date", hot: false } : null;
@@ -190,14 +195,14 @@ function Lanes({ open, done, all, today, board, onOpen }: {
                 <div className="ln-track" onClick={() => onOpen(t)} aria-hidden="true">
                   {grid}
                   <span className="ln-today" style={{ left: `${x(today)}%` }} />
-                  {!planned && stageSpans(t, today).map((s, i, a) => (
-                    <span key={i} className={`bar${i === 0 ? " first" : ""}${i === a.length - 1 ? " cur" : ""}`} style={{ ...tint(T_COLOR[s.stage]), left: `${x(s.from)}%`, width: width(s.from, s.to) }}>
+                  {segs.map((s, i, a) => (
+                    <span key={i} className={`bar${i === 0 ? " first" : ""}${i === a.length - 1 && !tail ? " end" : ""}`} style={{ ...tint(T_COLOR[s.stage]), left: `${x(s.from)}%`, width: width(s.from, s.to) }}>
                       {fits(s.from, s.to, T_LABEL[s.stage]) ? T_LABEL[s.stage] : ""}
                     </span>
                   ))}
-                  {t.go_live && t.go_live > from && (
-                    <span className={`bar plan${planned ? " whole" : ""}`} style={{ ...tint(T_COLOR[t.stage]), left: `${x(from)}%`, width: width(from, t.go_live) }}>
-                      {planned && fits(from, t.go_live, threadLabel(t)) ? threadLabel(t) : ""}
+                  {planned && t.go_live && (
+                    <span className="bar plan whole" style={{ ...tint(T_COLOR[t.stage]), left: `${x(t.started_on)}%`, width: width(t.started_on, t.go_live) }}>
+                      {fits(t.started_on, t.go_live, threadLabel(t)) ? threadLabel(t) : ""}
                     </span>
                   )}
                   {tail && <span className="bar open" style={{ ...tint(T_COLOR[t.stage]), left: `${x(today)}%`, width: width(today, tail) }} />}
@@ -210,7 +215,7 @@ function Lanes({ open, done, all, today, board, onOpen }: {
                     <><span className="ln-was" style={{ left: `${x(t.planned_end)}%` }} /><span className="ln-was-l" style={{ left: `${x(t.planned_end)}%` }}>was {fmt(t.planned_end)}</span></>
                   )}
                   {dep?.dep.go_live && <span className="ln-dep" style={{ left: `${x(dep.dep.go_live)}%` }} />}
-                  {t.go_live && !liveT(t.stage) && <span className={`dia${late ? " hot" : ""}`} style={{ ...tint(T_COLOR[t.stage]), left: `${x(t.go_live)}%` }} />}
+                  <span className="ln-tip" style={{ left: `${Math.min(88, Math.max(12, (x(t.started_on) + x(barEnd)) / 2))}%` }}>{tip}</span>
                   <span className="ln-d l" style={{ right: `${100 - x(t.started_on)}%` }}>{fmt(t.started_on)}</span>
                   {right && <span className={`ln-d r${right.hot ? " hot" : ""}`} style={{ left: `${x(right.at)}%` }}>{right.text}</span>}
                 </div>
@@ -235,8 +240,11 @@ function Lanes({ open, done, all, today, board, onOpen }: {
             <div className="ln-lane">
               <div className="ln-track" onClick={() => onOpen(t)} aria-hidden="true">
                 <span className="ln-today" style={{ left: `${x(today)}%` }} />
-                <span className="bar first cur" style={{ ...tint(T_COLOR[t.stage]), left: `${x(t.started_on)}%`, width: width(t.started_on, t.done_on ?? t.go_live ?? t.started_on) }}>
+                <span className="bar first end" style={{ ...tint(T_COLOR[t.stage]), left: `${x(t.started_on)}%`, width: width(t.started_on, t.done_on ?? t.go_live ?? t.started_on) }}>
                   {fits(t.started_on, t.done_on ?? t.go_live ?? t.started_on, T_LABEL[t.stage]) ? T_LABEL[t.stage] : ""}
+                </span>
+                <span className="ln-tip" style={{ left: `${Math.min(88, Math.max(12, (x(t.started_on) + x(t.done_on ?? t.go_live ?? t.started_on)) / 2))}%` }}>
+                  Started {fmt(t.started_on)} · finished {fmt(t.done_on ?? t.go_live)}
                 </span>
               </div>
             </div>
