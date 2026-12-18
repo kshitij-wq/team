@@ -211,7 +211,7 @@ async function check(p, label) {
   // Parallel stages: the Client list picks several at once; the client page and Delivery read them.
   await p.goto(U + '#list'); await p.waitForTimeout(500);
   const cellText = async (name) => (await row(name).locator('.sc').innerText()).replace(/\n/g, ' ');
-  ok(/Integration · HRMS.*3d late/.test(await cellText('Northwind Logistics')), 'Stages cell lists running stages with dates and lateness', await cellText('Northwind Logistics'));
+  { const t = await cellText('Northwind Logistics'); ok(/Integration · HRMS/.test(t) && !/\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|late/.test(t), 'Stages cell lists running stages, without dates', t); }
   await p.locator('.seg button', { hasText: /^Integration/ }).click(); await p.waitForTimeout(200);
   ok(await row('Northwind Logistics').count() === 1, 'stage filter counts a client under every stage it runs', '');
   await p.locator('.seg button', { hasText: /^All/ }).click();

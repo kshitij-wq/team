@@ -319,7 +319,7 @@ a.kpi{display:block;color:var(--bandink)}
 @media (hover:hover) and (pointer:fine){.move select:hover{border-color:var(--ink)}}
 /* client list */
 .ltbl{overflow:hidden}
-.lr{display:grid;grid-template-columns:minmax(190px,1.4fr) 60px 132px minmax(220px,1.4fr) 118px 92px 128px minmax(120px,1fr) minmax(120px,1fr);gap:8px;align-items:center;padding:8px 20px;border-top:1px solid var(--line);min-height:66px}
+.lr{display:grid;grid-template-columns:minmax(180px,1.3fr) 56px 132px minmax(150px,1fr) 112px 104px 120px minmax(140px,1fr) minmax(140px,1fr);gap:8px;align-items:center;padding:8px 20px;border-top:1px solid var(--line);min-height:66px}
 .lr:first-child{border-top:0}
 .lr.th{min-height:44px;font-family:var(--mono);font-size:13px;text-transform:uppercase;color:var(--ink3)}
 .lr-name{background:none;border:0;padding:0;margin:0;text-align:left;color:inherit;cursor:pointer;font:inherit;text-decoration:none}
@@ -490,7 +490,7 @@ button.qt{cursor:pointer}
 @media (hover:hover) and (pointer:fine){button.qt:hover,.ptask:hover span{text-decoration:underline;text-underline-offset:3px}
 button.qt:hover{border-color:var(--ink)}}
 /* ---- people colours: a solid avatar and a coloured name, the same colour everywhere ---- */
-.av.c{background:light-dark(color-mix(in srgb,var(--pc) 14%,var(--card)),color-mix(in srgb,var(--pc) 24%,var(--card)));color:light-dark(color-mix(in srgb,var(--pc) 82%,#000),color-mix(in srgb,var(--pc) 60%,#fff));font-family:var(--sans);font-weight:700;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) 28%,transparent),0 0 0 2px var(--card)}
+.av.c{background:light-dark(color-mix(in srgb,var(--pc) 24%,var(--card)),color-mix(in srgb,var(--pc) 34%,var(--card)));color:light-dark(color-mix(in srgb,var(--pc) 82%,#000),color-mix(in srgb,var(--pc) 60%,#fff));font-family:var(--sans);font-weight:700;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) 42%,transparent),0 0 0 2px var(--card)}
 .dh .av.c{background:var(--pc);color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.9)}
 .pname,.pcard-h .who.pname{color:light-dark(var(--pc),color-mix(in srgb,var(--pc) 68%,#fff));font-weight:700}
 /* People: a team, then its members or its daily tasks */
@@ -867,7 +867,7 @@ p{text-wrap:pretty}
 @media (hover:hover) and (pointer:fine){.lr:not(.th):hover{background-color:var(--sunk)}}
 .lr.th{min-height:40px;font-size:12px;letter-spacing:.02em}
 .lr-name .logo{width:34px;height:34px}
-.lr-name b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.lr-name b{font-weight:600;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.25;overflow-wrap:anywhere;white-space:normal}
 
 /* Insight meters: name and number on one line, the bar full width under them, so bars stay readable in narrow cards. */
 .mrow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name num" "bar bar";gap:6px 12px;min-height:0;padding:7px 8px;margin:0 -8px}
@@ -1046,17 +1046,14 @@ p{text-wrap:pretty}
 
 /* Client list: several stages at once. The Stages cell lists each with its dates; editors click it to pick. */
 .sc{min-width:0}
-.sc-btn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;min-height:34px;padding:5px 6px;margin:-5px -6px;border:1px dashed transparent;border-radius:6px;background:none;text-align:left;color:inherit;font:inherit}
+.sc-btn{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;min-height:34px;padding:5px 6px;margin:-5px -6px;border:1px dashed transparent;border-radius:6px;background:none;text-align:left;color:inherit;font:inherit}
 button.sc-btn{cursor:pointer}
 @media (hover:hover) and (pointer:fine){button.sc-btn:hover{border-color:var(--line2);background:var(--sunk)}}
 button.sc-btn[aria-expanded=true]{border-color:var(--focus)}
-.sc-item{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-width:0}
-.sc-item small{font-size:13px;color:var(--ink3);white-space:nowrap}
-.sc-item .late{font-size:12px}
+.sc-btn .sc-chip{white-space:normal;text-align:left;padding-top:2px;padding-bottom:2px} /* long labels wrap inside their chip */
 .sc-chip{display:inline-flex;align-items:center;max-width:100%;min-height:24px;padding:0 8px;border:0;border-radius:4px;font:600 13px/1.2 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:light-dark(color-mix(in srgb,var(--c) 82%,#000),color-mix(in srgb,var(--c) 68%,#fff));background:color-mix(in srgb,var(--c) 13%,transparent)}
 .sc-chip.quiet{--c:#637381;font-weight:500}
 button.sc-chip{cursor:pointer}
-.sc-more{font-size:13px;font-weight:600;color:var(--accent)}
 .stage-pick{position:absolute;z-index:60;display:flex;flex-direction:column;background:var(--card);color:var(--ink);border:1px solid var(--line2);border-radius:8px;box-shadow:0 24px 60px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.08);font-size:15px}
 .sp-h{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
 .sp-h b{font-size:16px}
@@ -1193,22 +1190,9 @@ button.sc-chip{cursor:pointer}
 .status.on .dot,.status.busy .dot{background:#9BE3B0}
 .ribbon{background:light-dark(#FFF4CC,#2A2205);color:light-dark(var(--warnink),#FCD34D)}
 .ribbon a{color:inherit}
-.logo:not(.img){background:var(--sunk);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
-/* People: one colour each, on the avatar only; names are plain text everywhere. */
-.pname,.pcard-h .who.pname{color:inherit;font-weight:600}
 /* Headings: plain sizes for a working tool. */
 /* The Overview keeps its big glance numbers; only the empty strip above the headline is shorter. */
 .band{padding-top:clamp(36px,4.4vw,68px)}
-/* Neutral cells: priority as weight, products and stages as a dot on a plain label. */
-.cell.prio,.ltbl .cell.prio{background-color:transparent;color:var(--ink3);font-weight:500}
-.cell.prio.p0,.prio-t.p0{color:var(--ink);font-weight:800}
-.cell.prio.p1,.prio-t.p1{color:var(--ink);font-weight:700}
-.prio-t{font-size:14px;color:var(--ink3);font-weight:500}
-.tg.pdot{background:var(--t1);color:var(--ink);border-color:transparent}
-.tg.pdot::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--c);margin-right:6px;flex:none}
-.sc-chip{color:var(--ink);background:var(--t1);font-weight:600}
-.sc-chip::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--c);margin-right:7px;flex:none}
-.sc-chip.quiet::before{display:none}
 /* Go-live as text, with "in 26 days" or "5 days late" under it. */
 .dcell{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;height:auto;min-height:38px;padding:3px 8px;text-align:left;background:transparent;cursor:pointer;line-height:1.25}
 .dcell small{font-size:12.5px;color:var(--ink3)}

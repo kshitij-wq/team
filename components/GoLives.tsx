@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import type { ClientView } from "@/lib/types";
 import { isLiveStage } from "@/lib/types";
-import { HEALTH_COLOR, HEALTH_LABEL, HEALTH_TONE, STAGE_COLOR, STAGE_LABEL, STAGE_TONE, clientCount, cycleMonths, localDate, logoSrc, shortDate } from "@/lib/format";
+import { HEALTH_LABEL, HEALTH_TONE, MONTH_COLORS, STAGE_LABEL, STAGE_TONE, clientCount, cycleMonths, localDate, logoSrc, shortDate } from "@/lib/format";
 import { Empty, Icon, Logo, Tag } from "./ui";
 import type { Opener } from "./Radar";
 
@@ -27,9 +27,6 @@ function pos(k: Mark, start: number): number {
   return Math.min(12, Math.max(0, i + ((k.day ?? 1) - 0.5) / daysIn(k.m, y)));
 }
 const firstMonth = (c: ClientView, start: number) => Math.min(...marks(c).map((k) => pos(k, start)), 99);
-/** Marks by state: live filled navy, on the way outlined in its stage colour, past the date and not live red. */
-const markColor = (c: ClientView, k?: Mark, today?: string) =>
-  isLiveStage(c.stage) ? STAGE_COLOR.cycle_live : k?.date && today && k.date < today ? HEALTH_COLOR.risk : STAGE_COLOR[c.stage];
 const label = (k: Mark) => (k.date ? shortDate(k.date) : MONTHS[k.m]); // shortDate adds the year when it isn't this one
 const daysIn = (m: number, y: number) => new Date(y, m + 1, 0).getDate();
 
@@ -62,7 +59,7 @@ export function GoLives({ clients, open, q }: { clients: ClientView[]; open: Ope
           <button type="button" aria-pressed={mode === "month"} onClick={() => { setMode("month"); setM(thisMonth); }}>Monthly</button>
         </div>
         {mode === "month" && (
-          <div className="gl2-step">
+          <div className="gl2-step" style={{ ["--c" as string]: MONTH_COLORS[m] } as CSSProperties}>
             <button type="button" className="gl2-arrow prev" onClick={() => setM((x) => (x + 11) % 12)} aria-label="Previous month"><Icon name="chev" /></button>
             <b aria-live="polite">{MONTH_NAMES[m]}{m === thisMonth && <em>This month</em>}</b>
             <button type="button" className="gl2-arrow" onClick={() => setM((x) => (x + 1) % 12)} aria-label="Next month"><Icon name="chev" /></button>
@@ -135,7 +132,7 @@ function YearChart({ rows, today, open }: { rows: ClientView[]; year: number; to
                 const x = at(k);
                 return (
                   <span key={`${k.m}-${k.day ?? ""}`} className={`gl2-mk${x > 70 ? " r" : ""}${isLiveStage(c.stage) ? " live" : ""}`}
-                    style={{ left: `${x}%`, ["--c" as string]: markColor(c, k, today) } as CSSProperties}>
+                    style={{ left: `${x}%`, ["--c" as string]: MONTH_COLORS[k.m] } as CSSProperties}>
                     <i /><em>{label(k)}</em>
                   </span>
                 );
@@ -148,7 +145,7 @@ function YearChart({ rows, today, open }: { rows: ClientView[]; year: number; to
         <span />
         <div>
           {ticks.map((t) => (
-            <span key={t.i} className={t.i === 2 ? "now" : undefined} style={{ left: `${((t.i + 0.5) / 12) * 100}%` }}>{t.label}</span>
+            <span key={t.i} className={t.i === 2 ? "now" : undefined} style={{ left: `${((t.i + 0.5) / 12) * 100}%`, ["--c" as string]: MONTH_COLORS[t.m] } as CSSProperties}>{t.label}</span>
           ))}
         </div>
       </div>
@@ -176,11 +173,11 @@ function MonthChart({ rows, m, year, today, open }: { rows: ClientView[]; m: num
                 {nowDay > 0 && <span className="gl2-now" style={{ left: `${x(nowDay)}%` }} />}
                 {k.day != null
                   ? (
-                    <span className={`gl2-mk${x(k.day) > 70 ? " r" : ""}${isLiveStage(c.stage) ? " live" : ""}`} style={{ left: `${x(k.day)}%`, ["--c" as string]: markColor(c, k, today) } as CSSProperties}>
+                    <span className={`gl2-mk${x(k.day) > 70 ? " r" : ""}${isLiveStage(c.stage) ? " live" : ""}`} style={{ left: `${x(k.day)}%`, ["--c" as string]: MONTH_COLORS[k.m] } as CSSProperties}>
                       <i /><em>{label(k)}</em>
                     </span>
                   )
-                  : <span className={`gl2-band${isLiveStage(c.stage) ? " live" : ""}`} style={{ ["--c" as string]: markColor(c) } as CSSProperties}><em>Cycle in {MONTHS[m]}</em></span>}
+                  : <span className={`gl2-band${isLiveStage(c.stage) ? " live" : ""}`} style={{ ["--c" as string]: MONTH_COLORS[m] } as CSSProperties}><em>Cycle in {MONTHS[m]}</em></span>}
               </div>
             </div>
           );
@@ -191,7 +188,7 @@ function MonthChart({ rows, m, year, today, open }: { rows: ClientView[]; m: num
         <div className="weeks">
           {weeks.map((w, i) => (
             <span key={w.start} className={nowDay >= w.start && nowDay <= w.end ? "now" : undefined}
-              style={{ left: `${(((w.start - 1 + w.end) / 2) / days) * 100}%` }}>
+              style={{ left: `${(((w.start - 1 + w.end) / 2) / days) * 100}%`, ["--c" as string]: MONTH_COLORS[m] } as CSSProperties}>
               <b className="wk-l">Week {i + 1}</b><b className="wk-s">W{i + 1}</b>
               <small>{w.start}–{w.end}</small>
             </span>
@@ -209,7 +206,7 @@ function List({ rows, m, year, open }: { rows: ClientView[]; m: number; year: nu
       {rows.map((c) => {
         const k = marks(c).find((mk) => mk.m === m)!;
         return (
-          <button key={c.id} type="button" className="gl2-item" onClick={() => open("client", c.id)} style={{ ["--c" as string]: markColor(c) } as CSSProperties}>
+          <button key={c.id} type="button" className="gl2-item" onClick={() => open("client", c.id)} style={{ ["--c" as string]: MONTH_COLORS[m] } as CSSProperties}>
             <span className={`gl2-day${isLiveStage(c.stage) ? " live" : ""}`}>
               {k.day != null ? <><b>{k.day}</b><small>{MONTHS[m]}{k.date && !k.date.startsWith(`${year}-`) ? ` ${k.date.slice(2, 4)}` : ""}</small></> : <><b className="mo">{MONTHS[m]}</b><small>cycle</small></>}
             </span>

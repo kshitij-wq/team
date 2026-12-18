@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Board, ClientView, Health, Priority, Product, ProductTrack, Stage, TrackPatch } from "@/lib/types";
 import { HEALTHS, PRIORITIES, PRODUCTS, STAGES, isLiveStage } from "@/lib/types";
-import { HEALTH_COLOR, HEALTH_LABEL, PRIORITY_LABEL, PRODUCT_COLOR, PRODUCT_LABEL, PRODUCT_SHORT, STAGE_COLOR, STAGE_LABEL, daysFromToday, localDate, clientCount, logoSrc, plural, shortDate } from "@/lib/format";
+import { HEALTH_COLOR, HEALTH_LABEL, PRIORITY_COLOR, PRIORITY_LABEL, PRODUCT_COLOR, PRODUCT_LABEL, PRODUCT_SHORT, STAGE_COLOR, STAGE_LABEL, daysFromToday, localDate, clientCount, logoSrc, monthColor, plural, shortDate } from "@/lib/format";
 import type { CSSProperties } from "react";
 import type { ClientPatch } from "@/lib/store";
 import { Icon, Logo, PersonSelect, useCanEdit } from "./ui";
@@ -86,7 +86,7 @@ function ProductPicker({ name, value, onChange, disabled }: { name: string; valu
         <span className="sr">Products for {name}: {value.map((k) => PRODUCT_LABEL[k]).join(", ")}</span>
         {/* One line whatever the count: the first product, then "+2"; hover or open it for the full list. */}
         {value.length
-          ? <><span className="tg pdot" style={tint(PRODUCT_COLOR[value[0]])} aria-hidden="true">{PRODUCT_SHORT[value[0]]}</span>
+          ? <><span className="tg tint" style={tint(PRODUCT_COLOR[value[0]])} aria-hidden="true">{PRODUCT_SHORT[value[0]]}</span>
               {value.length > 1 && <span className="tg pmore" aria-hidden="true">+{value.length - 1}</span>}</>
           : <span className="muted">{disabled ? "—" : "Add"}</span>}
       </button>
@@ -105,11 +105,21 @@ function ProductPicker({ name, value, onChange, disabled }: { name: string; valu
 }
 
 /** Go-live dates: red when passed and not live, amber within 30 days, green once live. */
+function goLiveColor(c: ClientView): string | undefined {
+  if (!c.go_live) return undefined;
+  if (isLiveStage(c.stage)) return "#15803D";
+  if (c.stage === "cycle_closed") return undefined;
+  if (c.go_live < localDate(0)) return "#BE123C";
+  if (c.go_live <= localDate(30)) return "#B45309";
+  return undefined;
+}
+
 /** A go-live date as text ("13 Jan", "in 26 days" or "5 days late" under it); click to change it. */
 function DateCell({ c, value, onSave, label, disabled }: { c: ClientView; value: string; onSave: (v: string) => void; label: string; disabled?: boolean }) {
   const [editing, setEditing] = useState(false);
   const left = daysFromToday(value);
   const settled = isLiveStage(c.stage) || c.stage === "cycle_closed";
+  const color = goLiveColor(c);
   const rel = !value || settled || left == null ? "" : left > 0 ? `in ${plural(left, "day")}` : left === 0 ? "today" : `${plural(-left, "day")} late`;
   if (editing) {
     return (
@@ -119,7 +129,7 @@ function DateCell({ c, value, onSave, label, disabled }: { c: ClientView; value:
     );
   }
   return (
-    <button type="button" className="cell dcell" aria-label={`${label}: ${value ? shortDate(value) : "not set"}`} data-value={value} disabled={disabled} onClick={() => setEditing(true)}>
+    <button type="button" className={`cell dcell${color ? " tint" : ""}`} style={tint(color)} aria-label={`${label}: ${value ? shortDate(value) : "not set"}`} data-value={value} disabled={disabled} onClick={() => setEditing(true)}>
       {value ? <span>{shortDate(value)}</span> : <span className="muted">{disabled ? "—" : "Set date"}</span>}
       {rel && <small className={left != null && left < 0 ? "late" : undefined}>{rel}</small>}
     </button>
@@ -146,7 +156,7 @@ function Row({ c, board, save, kids = 0, expanded, onToggle, sub, product, onSta
       </div>
       {!product && (
         <label className="lab" data-l="Priority">
-          <select className={`cell prio${c.priority ? ` ${c.priority}` : ""}`} value={c.priority ?? ""} disabled={ro}
+          <select className={`cell${c.priority ? " tint" : ""}`} style={tint(c.priority ? PRIORITY_COLOR[c.priority] : undefined)} value={c.priority ?? ""} disabled={ro}
             aria-label={`Priority for ${c.name}`} onChange={(e) => save(c.id, { priority: (e.target.value || null) as Priority | null })}>
             <option value="">—</option>
             {PRIORITIES.map((k) => <option key={k} value={k}>{PRIORITY_LABEL[k]}</option>)}
@@ -171,21 +181,23 @@ function Row({ c, board, save, kids = 0, expanded, onToggle, sub, product, onSta
       )}
       <label className="lab" data-l="Health">
         {product ? (
-          <select className={`cell${c.health !== "good" ? " tint" : ""}`} style={tint(HEALTH_COLOR[c.health])} value={c.health} disabled={ro} aria-label={`Health for ${c.name} (${PRODUCT_LABEL[product]})`} onChange={(e) => save(c.id, { health: e.target.value as Health })}>
+          <select className="cell tint" style={tint(HEALTH_COLOR[c.health])} value={c.health} disabled={ro} aria-label={`Health for ${c.name} (${PRODUCT_LABEL[product]})`} onChange={(e) => save(c.id, { health: e.target.value as Health })}>
             {HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}
           </select>
         ) : (
-          // From the running stages ("auto"), or set by hand; only Watch and At risk are coloured.
-          <select className={`cell${c.healthNow !== "good" ? " tint" : ""}`} style={tint(HEALTH_COLOR[c.healthNow])} value={c.healthAuto ? "auto" : c.health} disabled={ro}
+          // From the running stages ("auto"), or set by hand; the closed cell shows just the health, the open list says which.
+          <select className="cell tint" style={tint(HEALTH_COLOR[c.healthNow])} value={c.healthAuto ? "auto" : c.health} disabled={ro}
             title={c.healthAuto ? HEALTH_RULE : c.health_reason ? `Set by hand: ${c.health_reason}` : "Set by hand"} aria-label={`Health for ${c.name}`}
             onChange={(e) => save(c.id, e.target.value === "auto" ? { health_auto: true } : { health: e.target.value as Health, health_auto: false })}>
-            {c.healthFromStages && <option value="auto">{HEALTH_LABEL[c.healthFromStages]}</option>}
-            {HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}{c.healthFromStages ? " (set)" : ""}</option>)}
+            {c.healthFromStages
+              ? <><optgroup label="From its stages"><option value="auto">{HEALTH_LABEL[c.healthFromStages]}</option></optgroup>
+                  <optgroup label="Set by hand">{HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}</optgroup></>
+              : HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}
           </select>
         )}
       </label>
       <label className="lab" data-l="Cycle month">
-        <SaveOnBlur disabled={ro} value={c.cycle_month ?? ""} label={`Cycle month for ${c.name}`} placeholder="e.g. May" maxLength={80} onSave={(v) => save(c.id, { cycle_month: v })} />
+        <SaveOnBlur disabled={ro} color={monthColor(c.cycle_month ?? "")} value={c.cycle_month ?? ""} label={`Cycle month for ${c.name}`} placeholder="e.g. May" maxLength={80} onSave={(v) => save(c.id, { cycle_month: v })} />
       </label>
       <label className="lab" data-l={isLiveStage(c.stage) ? "Went live" : "Go-live"}>
         <DateCell c={c} disabled={ro} value={c.go_live ?? ""} label={`Go-live date for ${c.name}`} onSave={(v) => save(c.id, { go_live: v || null })} />

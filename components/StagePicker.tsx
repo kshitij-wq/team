@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { createPortal } from "react-dom";
 import { RUNNING_STAGES, type ClientView, type Stage, type ThreadStage } from "@/lib/types";
 import { STAGE_LABEL, localDate } from "@/lib/format";
-import { T_COLOR, T_LABEL, daysLate, fmt, isDone, liveT, threadLabel } from "@/lib/threads";
+import { T_COLOR, T_LABEL, isDone, liveT, threadLabel } from "@/lib/threads";
 import { Icon, useCanEdit } from "./ui";
 
 /** One row of the picker: a running stage with its dates and optional label. `id` once it is saved as a thread. */
@@ -14,25 +14,17 @@ let seq = 0;
 const key = () => `e${++seq}`;
 const order = (s: ThreadStage) => (s === "other" ? 99 : RUNNING_STAGES.indexOf(s as (typeof RUNNING_STAGES)[number]));
 
-/** The Client list's Stages cell: every stage running at the client with its dates; editors click it to pick several. */
+/** The Client list's Stages cell: a chip per stage running, no dates (those are entered in the picker and shown on the
+ * client page's timeline); editors click it to pick several. */
 export function StageCell({ c, onSave, button }: { c: ClientView; onSave: SaveStages; button?: boolean }) {
   const canEdit = useCanEdit();
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
-  const today = localDate(0);
   const running = c.threads.filter((t) => !isDone(t)).sort((a, b) => order(a.stage) - order(b.stage) || a.started_on.localeCompare(b.started_on));
-  const chips = running.map((t) => (
-    <span key={t.id} className="sc-item">
-      <span className="sc-chip" style={tint(T_COLOR[t.stage])}>{threadLabel(t)}</span>
-      <small>{t.started_on > today ? `from ${fmt(t.started_on)}` : `${fmt(t.started_on)} – ${t.go_live ? fmt(t.go_live) : "…"}`}</small>
-      {daysLate(t, today) > 0 && <b className="late">{daysLate(t, today)}d late</b>}
-    </span>
-  ));
   const body = (
     <>
-      {chips.slice(0, 3)}
-      {chips.length > 3 && <span className="sc-more">+{chips.length - 3} more</span>}
-      {!chips.length && <span className="sc-item"><span className="sc-chip quiet">{c.stage === "unsorted" ? "Not placed yet" : STAGE_LABEL[c.stage]}</span></span>}
+      {running.map((t) => <span key={t.id} className="sc-chip" style={tint(T_COLOR[t.stage])}>{threadLabel(t)}</span>)}
+      {!running.length && <span className="sc-chip quiet">{c.stage === "unsorted" ? "Not placed yet" : STAGE_LABEL[c.stage]}</span>}
       <span className="sr">{`Stages running at ${c.name}: ${running.length ? running.map(threadLabel).join(", ") : "none"}`}</span>
     </>
   );

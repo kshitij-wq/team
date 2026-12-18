@@ -3,7 +3,7 @@ import type React from "react";
 import type { Board, FeatureStatus, Health, Kind, PersonStatus, Priority, Product, Role, Stage } from "@/lib/types";
 import { FEATURE_STATUSES, HEALTHS, KINDS, PRIORITIES, PRODUCTS, STAGES, isLiveStage } from "@/lib/types";
 import {
-  HEALTH_COLOR, PRIORITY_LABEL, PRODUCT_COLOR, STAGE_COLOR,
+  HEALTH_COLOR, PRIORITY_COLOR, PRIORITY_LABEL, PRODUCT_COLOR, STAGE_COLOR, monthColor,
   PRODUCT_LABEL, HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, ROLE_LABEL, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, localDate, logoSrc, relativeTime, shortDate,
 } from "@/lib/format";
 import { ClientTimeline } from "./Timeline";
@@ -346,14 +346,14 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
         </Field>
       )}
       <Field label="Priority" id="f-priority">
-        <select className="in" id="f-priority" value={priority} onChange={(e) => setPriority(e.target.value as "" | Priority)}>
+        <select className={`in${priority ? " tint" : ""}`} style={tintOf(priority ? PRIORITY_COLOR[priority] : undefined)} id="f-priority" value={priority} onChange={(e) => setPriority(e.target.value as "" | Priority)}>
           <option value="">Not set</option>
           {PRIORITIES.map((k) => <option key={k} value={k}>{PRIORITY_LABEL[k]}</option>)}
         </select>
       </Field>
       <div className="g">
         <Field label="Stage" id="f-stage"><select className="in tint" style={tintOf(STAGE_COLOR[stage])} id="f-stage" value={stage} onChange={(e) => setStage(e.target.value as Stage)}>{STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}</select></Field>
-        <Field label="Health" id="f-health"><select className={`in${health !== "auto" && health !== "good" ? " tint" : ""}`} style={health === "auto" ? undefined : tintOf(HEALTH_COLOR[health])} id="f-health" value={health} onChange={(e) => setHealth(e.target.value as Health | "auto")}><option value="auto">From its stages{c?.healthFromStages ? ` (now ${HEALTH_LABEL[c.healthFromStages]})` : ""}</option>{HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}, set by hand</option>)}</select></Field>
+        <Field label="Health" id="f-health"><select className={`in${health !== "auto" || c?.healthFromStages ? " tint" : ""}`} style={tintOf(HEALTH_COLOR[health === "auto" ? c?.healthFromStages ?? "good" : health])} id="f-health" value={health} onChange={(e) => setHealth(e.target.value as Health | "auto")}><option value="auto">From its stages{c?.healthFromStages ? ` (now ${HEALTH_LABEL[c.healthFromStages]})` : ""}</option>{HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}, set by hand</option>)}</select></Field>
       </div>
       <Field label="Health reason" id="f-hreason"><textarea className="in" id="f-hreason" maxLength={500} style={{ height: 76 }} value={healthReason} onChange={(e) => setHealthReason(e.target.value)} placeholder="Why this health? e.g. No reply since Sep; data still missing" /></Field>
       <div className="g">
@@ -373,7 +373,7 @@ function ClientForm({ board, id, actions, onDone }: FormProps) {
               .map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </Field>
-        <Field label="Cycle month" id="f-cycle"><input className="in" id="f-cycle" maxLength={80} value={cycleMonth} onChange={(e) => setCycleMonth(e.target.value)} placeholder="e.g. May & October" /></Field>
+        <Field label="Cycle month" id="f-cycle"><input className={`in${monthColor(cycleMonth) ? " tint" : ""}`} style={tintOf(monthColor(cycleMonth))} id="f-cycle" maxLength={80} value={cycleMonth} onChange={(e) => setCycleMonth(e.target.value)} placeholder="e.g. May & October" /></Field>
       </div>
       <div className="field"><label>Products</label>
         <Picks label="Products" options={PRODUCTS.map((k) => ({ id: k, name: PRODUCT_LABEL[k] }))} value={products} onChange={setProducts} colors={PRODUCT_COLOR} />

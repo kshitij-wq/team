@@ -48,21 +48,18 @@ export const PRODUCT_SHORT: Record<Product, string> = {
   sales_incentive: "Incentive", offer_proposal: "Offer",
 };
 
-/** Stage colours, for dots and timeline bars. None is red, amber or green: those mean health and lateness only.
- * Setting up: blue, violet, cyan, fuchsia. Live cycles: navy, indigo, sky. Not running: slate, stone.
- * White text passes 4.5:1 on each. */
+/** Text colours for values in the client table (all readable on white; dark mode lightens them). */
 export const STAGE_COLOR: Record<Stage, string> = {
-  unsorted: "#64748B", onboarding: "#2563EB", integration: "#7C3AED", uat: "#0E7490",
-  prod_refresh: "#A21CAF", cycle_live: "#1E3A8A", mid_year_cycle: "#4338CA", bonus_cycle: "#0369A1", cycle_closed: "#78716C",
+  unsorted: "#637381", onboarding: "#1D4ED8", integration: "#7E22CE", uat: "#0E7490",
+  prod_refresh: "#B45309", cycle_live: "#15803D", mid_year_cycle: "#4D7C0F", bonus_cycle: "#0F766E", cycle_closed: "#637381",
 };
 export const HEALTH_COLOR: Record<Health, string> = { good: "#15803D", watch: "#B45309", risk: "#BE123C" };
 export const PRIORITY_LABEL: Record<Priority, string> = { p0: "P0", p1: "P1", p2: "P2", p3: "P3", p4: "P4" };
-/** P0 red, P1 orange, P2 ochre, P3 slate, P4 stone: hotter means more urgent, and the label always says it too. */
-export const PRIORITY_COLOR: Record<Priority, string> = { p0: "#BE123C", p1: "#C2410C", p2: "#A16207", p3: "#475569", p4: "#78716C" };
-/** Product colours, shown as a small dot (never red, amber or green). */
+/** P0 red, P1 orange, P2 ochre, P3 teal, P4 blue: hot to cool as urgency drops, and the label always says it too. */
+export const PRIORITY_COLOR: Record<Priority, string> = { p0: "#BE123C", p1: "#C2410C", p2: "#A16207", p3: "#0F766E", p4: "#1D4ED8" };
 export const PRODUCT_COLOR: Record<Product, string> = {
-  workforce_planning: "#2563EB", performance_moderation: "#7C3AED", compensation: "#0E7490",
-  sales_incentive: "#A21CAF", offer_proposal: "#475569",
+  workforce_planning: "#1D4ED8", performance_moderation: "#7E22CE", compensation: "#15803D",
+  sales_incentive: "#C2410C", offer_proposal: "#BE185D",
 };
 export const MONTH_COLORS = ["#1D4ED8", "#BE185D", "#15803D", "#7E22CE", "#C2410C", "#0E7490", "#B45309", "#4D7C0F", "#A21CAF", "#BE123C", "#0369A1", "#6D28D9"];
 const MONTH_NAMES = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -77,9 +74,19 @@ export function monthColor(text: string): string | undefined {
   return m == null ? undefined : MONTH_COLORS[m];
 }
 
+/** A colour for a person's title on the People page: by designation first, then by team for Sales & marketing,
+ * Operations and Leadership. Product and customer success titles stay plain. */
+const DESIGNATION_COLORS: [RegExp, string][] = [
+  [/front ?end/i, "#1D4ED8"], [/back ?end/i, "#7E22CE"], [/\bqa\b|quality|test/i, "#C2410C"], [/integration/i, "#0F766E"],
+  [/market/i, "#A21CAF"], [/sales|\bsdr\b|\bbdr\b|business development/i, "#BE185D"],
+];
+const ROLE_COLORS: Partial<Record<Role, string>> = { sales: "#BE185D", operations: "#0369A1", leadership: "#B45309" };
+export const designationColor = (title: string, role?: Role) =>
+  DESIGNATION_COLORS.find(([rx]) => rx.test(title))?.[1] ?? (role ? ROLE_COLORS[role] : undefined);
+
 /** A colour for each Features board column, for feature tags outside the board. */
 export const FEATURE_GROUP_COLOR: Record<string, string> = {
-  pick: "#64748B", build: "#2563EB", demo: "#7C3AED", ready: "#0E7490", prod: "#1E3A8A", hold: "#78716C",
+  pick: "#637381", build: "#1D4ED8", demo: "#7E22CE", ready: "#0E7490", prod: "#15803D", hold: "#B45309",
 };
 
 export const HEALTH_LABEL: Record<Health, string> = { good: "On track", watch: "Watch", risk: "At risk" };
@@ -113,10 +120,10 @@ export const STAGE_TONE: Record<Stage, Tone> = {
   onboarding: 1,
   integration: 2,
   uat: 3,
-  prod_refresh: 2,
-  cycle_live: 3,
-  mid_year_cycle: 3,
-  bonus_cycle: 3,
+  prod_refresh: 6,
+  cycle_live: 4,
+  mid_year_cycle: 4,
+  bonus_cycle: 4,
   cycle_closed: 0,
 };
 
@@ -125,18 +132,18 @@ export const STATUS_TONE: Record<FeatureStatus, Tone> = {
   ready_dev: 1, in_progress: 1, dev_review: 1, merged_dev: 1,
   ready_demo: 2, merged_demo: 2,
   ready_prod: 3,
-  merged_prod: 3,
+  merged_prod: 4,
   on_hold: 6,
 };
 
 /** Board column colours, by group key. */
-export const GROUP_TONE: Record<string, Tone> = { pick: 0, build: 1, demo: 2, ready: 3, prod: 3, hold: 0 };
+export const GROUP_TONE: Record<string, Tone> = { pick: 0, build: 1, demo: 2, ready: 3, prod: 4, hold: 6 };
 
-export const HEALTH_TONE: Record<Health, Tone> = { good: 0, watch: 6, risk: 5 };
+export const HEALTH_TONE: Record<Health, Tone> = { good: 4, watch: 6, risk: 5 };
 
 export const TASK_STATUS_TONE: Record<TaskStatus, Tone> = { todo: 0, doing: 1, done: 4, blocked: 5 };
 
-export const KIND_TONE: Record<Kind, Tone> = { golive: 3, ship: 1, blocker: 5, milestone: 2, update: 0 };
+export const KIND_TONE: Record<Kind, Tone> = { golive: 4, ship: 1, blocker: 5, milestone: 3, update: 0 };
 
 /** Mark colours for dots, bars and markers, by tone. */
 export const TONE_COLOR: Record<Tone, string> = {

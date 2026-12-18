@@ -1,7 +1,7 @@
 import { useContext, type CSSProperties, type ReactNode } from "react";
 import type { Board, ClientView, Health, Priority, Stage } from "@/lib/types";
 import { HEALTHS, PRIORITIES, PRODUCTS, STAGES, isInProgressStage } from "@/lib/types";
-import { HEALTH_LABEL, PRIORITY_LABEL, PRODUCT_COLOR, PRODUCT_LABEL, STAGE_COLOR, STAGE_LABEL, clientCount, localDate, plural } from "@/lib/format";
+import { HEALTH_LABEL, PRIORITY_COLOR, PRIORITY_LABEL, PRODUCT_LABEL, STAGE_LABEL, clientCount, localDate, plural } from "@/lib/format";
 import { PeopleColors, usePersonStyle } from "./ui";
 
 /** A colour that is a little lighter in dark mode, so bars don't sink into the black. */
@@ -70,7 +70,7 @@ function Load({ clients, pick, empty }: { clients: ClientView[]; pick: (c: Clien
     <ul className="mlist">
       {shown.map((r) => <Meter key={r.name} label={<Who name={r.name} />} tip={r.name} n={r.n} max={max} clients={r.list} color={colors.get(r.name)} />)}
       {rest.length > 0 && <Meter label={`${plural(rest.length, "other")}`} n={clientCount(rest.flatMap((r) => r.list))} max={max} clients={rest.flatMap((r) => r.list)} color="#637381" />}
-      {none.length > 0 && <Meter label={empty} n={clientCount(none)} max={max} clients={none} color="#94A3B8" labelStyle={{ color: "var(--ink3)" }} />}
+      {none.length > 0 && <Meter label={empty} n={clientCount(none)} max={max} clients={none} color="#BE123C" labelStyle={{ color: "var(--coralink)" }} />}
     </ul>
   );
 }
@@ -111,10 +111,10 @@ export function Insights({ board }: { board: Board }) {
         <h2>Insights</h2>
       </div>
       <div className="igrid">
-        <Card title="Clients by stage" sub={`${plural(clientCount(all), "client")} in total`}>
+        <Card hue="#1D4ED8" title="Clients by stage" sub={`${plural(clientCount(all), "client")} in total`}>
           <ul className="mlist">
             {stageRows.map(({ s, list, n }) => (
-              <Meter key={s} label={s === "unsorted" ? "Not placed yet" : STAGE_LABEL[s as Stage]} n={n} max={stageMax} clients={list} color={STAGE_COLOR[s as Stage]} />
+              <Meter key={s} label={s === "unsorted" ? "Not placed yet" : STAGE_LABEL[s as Stage]} n={n} max={stageMax} clients={list} />
             ))}
           </ul>
         </Card>
@@ -136,20 +136,20 @@ export function Insights({ board }: { board: Board }) {
           <ul className="mlist">
             {prioRows.map(({ k, list, n }) => (
               <Meter key={k ?? "none"} label={k ? PRIORITY_LABEL[k] : "Not set"} n={n} max={Math.max(1, ...prioRows.map((x) => x.n))} clients={list}
-                color={k === "p0" ? "#1F2937" : "#94A3B8"} />
+                color={k ? PRIORITY_COLOR[k] : "#637381"} />
             ))}
           </ul>
         </Card>
 
-        <Card title="Product adoption" sub={noProduct ? `${plural(noProduct, "client")} with no product set yet` : "Clients using or about to use each product"}>
+        <Card hue="#7E22CE" title="Product adoption" sub={noProduct ? `${plural(noProduct, "client")} with no product set yet` : "Clients using or about to use each product"}>
           <ul className="mlist">
             {productRows.map(({ k, list, n }) => (
-              <Meter key={k} label={PRODUCT_LABEL[k]} n={n} max={productMax} clients={list} color={PRODUCT_COLOR[k]} />
+              <Meter key={k} label={PRODUCT_LABEL[k]} n={n} max={productMax} clients={list} />
             ))}
           </ul>
         </Card>
 
-        <Card wide hue="#475569" title="Go-lives ahead" sub={overdue.length ? `${plural(clientCount(overdue), "client")} past the go-live date and not live` : "Clients not live yet, by go-live date: this month and the next five"}>
+        <Card wide hue="#0F766E" title="Go-lives ahead" sub={overdue.length ? `${plural(clientCount(overdue), "client")} past the go-live date and not live` : "Clients not live yet, by go-live date: this month and the next five"}>
           <ol className="cols" aria-label="Go-lives by month">
             {months.map((m) => (
               <li key={m.key} className="col-i" tabIndex={m.n ? 0 : -1}>
@@ -167,7 +167,7 @@ export function Insights({ board }: { board: Board }) {
         </Card>
 
         <Card title="CSMs" sub="Clients each CSM looks after">
-          <Load clients={all} pick={(c) => c.csm} empty="No CSM yet (set in the Client list)" />
+          <Load clients={all} pick={(c) => c.csm} empty="No CSM yet" />
         </Card>
       </div>
     </section>

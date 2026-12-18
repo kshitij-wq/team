@@ -4,7 +4,7 @@ import type { Board, FeatureStatus, FeatureView, Role } from "@/lib/types";
 import { FEATURE_GROUPS, FEATURE_STATUSES, featureGroup } from "@/lib/types";
 import {
   FEATURE_GROUP_COLOR,
-  GROUP_TONE, ROLE_LABEL, STATUS_LABEL, STATUS_TONE, TONE_COLOR, localDate, logoSrc, plural, shortDate,
+  designationColor, GROUP_TONE, ROLE_LABEL, STATUS_LABEL, STATUS_TONE, TONE_COLOR, localDate, logoSrc, plural, shortDate,
 } from "@/lib/format";
 import { Avatar, Avatars, ClientMark, ClientMarks, Icon, Logo, PersonName, Tag, firstName, useCanEdit } from "./ui";
 import type { Opener } from "./Radar";
@@ -129,8 +129,9 @@ export function People({ board, q, match, open, onSearch }: {
         const workLabel = group === "all" ? "Working on" : isTech ? "Building" : "Clients";
         const cols = ["minmax(220px,1fr)", isTech && "230px", work && "minmax(0,2fr)"].filter(Boolean).join(" ");
         const titleOf = (p: { title: string; role: Role }) => {
-          // Titles are plain text: a person's one colour is on their avatar.
-          return { t: p.title || ROLE_LABEL[p.role], style: undefined, cls: "" };
+          const t = p.title || ROLE_LABEL[p.role];
+          const c = designationColor(t, p.role);
+          return { t, style: c ? ({ ["--c" as string]: c } as React.CSSProperties) : undefined, cls: c ? " tint" : "" };
         };
         return (
           <div className="card ptbl" style={{ ["--cols" as string]: cols }}>

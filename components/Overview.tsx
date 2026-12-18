@@ -1,7 +1,7 @@
 import type { Board, ClientView, Metric, Stage } from "@/lib/types";
 import {
   GROUP_TONE, HEALTH_LABEL, HEALTH_TONE, KIND_LABEL, KIND_TONE, STAGE_LABEL, STAGE_TONE, STATUS_LABEL, STATUS_TONE, TONE_COLOR,
-  daysFromToday, logoSrc, parseDate, PRIORITY_LABEL, clientCount, localDate, plural, relativeTime, shortDate, type Tone,
+  daysFromToday, logoSrc, parseDate, PRIORITY_COLOR, PRIORITY_LABEL, clientCount, localDate, plural, relativeTime, shortDate, type Tone,
 } from "@/lib/format";
 import { HEALTH_RULE, verdict } from "@/lib/threads";
 import { FEATURE_GROUPS, FEATURE_STATUSES, inFlightFeature, isInProgressStage, isLiveStage } from "@/lib/types";
@@ -154,7 +154,7 @@ export function Overview({ board, q, match, open, onPost, onSearch }: {
                     </span>
                   </span>
                   <span className="c-pri">{c.priority
-                    ? <span className={`prio-t ${c.priority}`}>{PRIORITY_LABEL[c.priority]}</span>
+                    ? <span className="tg tint" style={{ ["--c" as string]: PRIORITY_COLOR[c.priority] }}>{PRIORITY_LABEL[c.priority]}</span>
                     : <span className="muted">—</span>}</span>
                   <span><Tag tone={STAGE_TONE[c.stage]}>{STAGE_LABEL[c.stage]}</Tag></span>
                   <span className="c-date dt">
