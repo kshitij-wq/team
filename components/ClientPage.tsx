@@ -177,7 +177,7 @@ function Lanes({ open, done, all, today, board, onOpen }: {
           const lastSeg = segs[segs.length - 1];
           if (lastSeg && t.go_live && t.go_live > lastSeg.to) segs[segs.length - 1] = { ...lastSeg, to: t.go_live };
           const barEnd = planned ? (t.go_live ?? t.started_on) : tail ?? lastSeg?.to ?? today;
-          const tip = `${planned ? "Starts" : "Started"} ${fmt(t.started_on)} · ${t.go_live ? `${planned ? "ends" : late ? "was due" : "ends"} ${fmt(t.go_live)}` : "no end date"}${late ? ` · ${days(late)} late` : ""}`;
+          const tip = `${planned ? "Starts" : "Started"} ${fmt(t.started_on)} — ${t.go_live ? `${late ? "Was due" : "Ends"} ${fmt(t.go_live)}` : "No end date"}${late ? ` — ${days(late)} late` : ""}`;
           const right = late ? { at: today, text: `${days(late)} late`, hot: true }
             : t.go_live ? { at: t.go_live, text: fmt(t.go_live), hot: false }
               : tail ? { at: tail, text: "no end date", hot: false } : null;
@@ -244,7 +244,7 @@ function Lanes({ open, done, all, today, board, onOpen }: {
                   {fits(t.started_on, t.done_on ?? t.go_live ?? t.started_on, T_LABEL[t.stage]) ? T_LABEL[t.stage] : ""}
                 </span>
                 <span className="ln-tip" style={{ left: `${Math.min(88, Math.max(12, (x(t.started_on) + x(t.done_on ?? t.go_live ?? t.started_on)) / 2))}%` }}>
-                  Started {fmt(t.started_on)} · finished {fmt(t.done_on ?? t.go_live)}
+                  Started {fmt(t.started_on)} — Finished {fmt(t.done_on ?? t.go_live)}
                 </span>
               </div>
             </div>

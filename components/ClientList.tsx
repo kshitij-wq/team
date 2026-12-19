@@ -129,7 +129,7 @@ function DateCell({ c, value, onSave, label, disabled }: { c: ClientView; value:
     );
   }
   return (
-    <button type="button" className={`cell dcell${color ? " tint" : ""}`} style={tint(color)} aria-label={`${label}: ${value ? shortDate(value) : "not set"}`} data-value={value} disabled={disabled} onClick={() => setEditing(true)}>
+    <button type="button" className={`cell dcell${color ? " tint" : ""}`} style={tint(color)} aria-label={`${label}: ${value ? shortDate(value) : "not set"}${rel ? ` ${rel}` : ""}`} data-value={value} disabled={disabled} onClick={() => setEditing(true)}>
       {value ? <span>{shortDate(value)}</span> : <span className="muted">{disabled ? "—" : "Set date"}</span>}
       {rel && <small className={left != null && left < 0 ? "late" : undefined}>{rel}</small>}
     </button>

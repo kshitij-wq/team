@@ -1,4 +1,4 @@
-:root{color-scheme:light dark;--char:#20335B;--cream:#ffffff;--lime:#54D62C;--coral:#D91E36;--bg:light-dark(#ffffff,#000000);--card:light-dark(#ffffff,#111111);--sunk:light-dark(#F9FAFB,#0a0a0a);--ink:light-dark(#212B36,#f2f2f2);--ink2:light-dark(#454F5B,#c4c4c4);--ink3:light-dark(#637381,#8f8f8f);--line:light-dark(rgba(145,158,171,.24),rgba(255,255,255,.12));--line2:light-dark(rgba(145,158,171,.48),rgba(255,255,255,.28));--t1:light-dark(rgba(145,158,171,.12),rgba(255,255,255,.08));--t2:light-dark(rgba(145,158,171,.24),rgba(255,255,255,.16));--limeink:light-dark(#229A16,#54D62C);--coralink:light-dark(#9A1527,#ED7A89);--blue:#387DFF;--blue-dark:#004EDE;--blue-darker:#002F85;--purple:#826AF9;--warn:#FFAB00;--warnink:#7A4F01;--t2c:#826AF9;--bandink:#ffffff;--gold:var(--limeink);--orange:var(--coralink);--red:var(--coralink);--cyan:var(--ink2);--slate:var(--ink3);--display:var(--font-jakarta),"Helvetica Neue",Arial,sans-serif;--sans:var(--font-jakarta),"Helvetica Neue",Arial,sans-serif;--mono:var(--font-plex),ui-monospace,Menlo,monospace;--ease:cubic-bezier(.23,1,.32,1)}
+:root{color-scheme:light dark;--char:#20335B;--cream:#ffffff;--lime:#54D62C;--coral:#D91E36;--bg:light-dark(#ffffff,#000000);--card:light-dark(#ffffff,#111111);--sunk:light-dark(#F9FAFB,#0a0a0a);--ink:light-dark(#212B36,#f2f2f2);--ink2:light-dark(#454F5B,#c4c4c4);--ink3:light-dark(#5B6B79,#8f8f8f);--line:light-dark(rgba(145,158,171,.24),rgba(255,255,255,.12));--line2:light-dark(rgba(145,158,171,.48),rgba(255,255,255,.28));--t1:light-dark(rgba(145,158,171,.12),rgba(255,255,255,.08));--t2:light-dark(rgba(145,158,171,.24),rgba(255,255,255,.16));--limeink:light-dark(#229A16,#54D62C);--coralink:light-dark(#9A1527,#ED7A89);--blue:#387DFF;--blue-dark:#004EDE;--blue-darker:#002F85;--purple:#826AF9;--warn:#FFAB00;--warnink:#7A4F01;--t2c:#826AF9;--bandink:#ffffff;--gold:var(--limeink);--orange:var(--coralink);--red:var(--coralink);--cyan:var(--ink2);--slate:var(--ink3);--display:var(--font-jakarta),"Helvetica Neue",Arial,sans-serif;--sans:var(--font-jakarta),"Helvetica Neue",Arial,sans-serif;--mono:var(--font-plex),ui-monospace,Menlo,monospace;--ease:cubic-bezier(.23,1,.32,1)}
 :root{--t1c:#387DFF}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -731,7 +731,7 @@ select.tint option{color:var(--ink);font-weight:400}
 .gl2-mk em{display:none}
 .gl2-ticks div:not(.weeks)>span:nth-child(even):not(.now){display:none}}
 /* Contrast fixes from the UI audit: tag text a touch darker on its tint (all >= 5:1), fixed tag colours on the blue bands. */
-.tg.tint,.bd.tint{color:light-dark(color-mix(in srgb,var(--c) 90%,#000),color-mix(in srgb,var(--c) 68%,#fff))}
+.tg.tint,.bd.tint{color:light-dark(color-mix(in srgb,var(--c) 90%,#000),color-mix(in srgb,var(--c) 58%,#fff))}
 .band .bd.t2,.dh .bd.t2{background:#E4DEFF;color:#4E2AFF}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* Tags that are buttons (clients and features in side panels) had the browser's grey button fill. */
@@ -908,7 +908,7 @@ p{text-wrap:pretty}
 .mat-dim{grid-row:1;position:relative;height:12px;margin:0 6px 6px 0;border-left:1.5px solid var(--paper);border-right:1.5px solid var(--paper)}
 .mat-dim::before{content:"";position:absolute;left:0;right:0;top:5.5px;border-top:1px solid var(--paper)}
 .mat-dim b{position:absolute;left:50%;top:-8px;transform:translateX(-50%);padding:0 6px;font-family:var(--mono);font-size:11px;font-weight:500;background:var(--mat);white-space:nowrap}
-.mat-dim.late,.mat-dim.late::before{border-color:#F5B65A}.mat-dim.late b{color:#F5B65A}
+.mat-dim.late,.mat-dim.late::before{border-color:#F5B65A}.mat-dim.late b{color:#FFCB80}
 .mat-chip{grid-row:2;justify-self:start;max-width:100%;display:flex;align-items:center;gap:9px;height:clamp(34px,5vh,40px);padding:0 14px 0 6px;border-radius:10px;background:#FFFDF8;color:#20335B;font-size:14px;font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,.18),0 10px 24px rgba(0,0,0,.18);animation:matin .7s var(--ease) calc(var(--i) * 90ms + .1s) both}
 .mat-chip .logo{flex:none;width:28px;height:28px;border-radius:7px;font-size:11px}
 .mat-chip b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1000,8 +1000,6 @@ p{text-wrap:pretty}
 .ln-today{position:absolute;top:-14px;bottom:-90px;border-left:2px solid var(--band);z-index:2}
 .bar{position:absolute;top:3px;height:24px;display:flex;align-items:center;padding:0 8px;overflow:hidden;white-space:nowrap;font-size:12px;font-weight:600;color:#fff;background:var(--c);border-right:1px solid var(--card)}
 .bar.first{border-radius:4px 0 0 4px}
-.bar.cur{border-radius:0 4px 4px 0;box-shadow:inset -3px 0 0 rgba(255,255,255,.55)}
-.bar.first.cur{border-radius:4px}
 .bar.plan{background:color-mix(in srgb,var(--c) 8%,transparent);border:1.5px dashed color-mix(in srgb,var(--c) 70%,transparent);border-radius:0 4px 4px 0;color:light-dark(color-mix(in srgb,var(--c) 82%,#000),color-mix(in srgb,var(--c) 68%,#fff))}
 .bar.late{background:repeating-linear-gradient(135deg,var(--coral) 0 5px,color-mix(in srgb,var(--coral) 35%,var(--card)) 5px 10px);border:0;border-radius:0 4px 4px 0;z-index:1}
 .ln-next{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:0 16px;font-size:13.5px;line-height:1.4;color:var(--ink2)}
@@ -1253,7 +1251,6 @@ button.sc-chip{cursor:pointer}
 @media (pointer:coarse){.ck-x{width:44px;height:44px}.btn.sm{min-height:44px}}
 /* Feed and Features: values in plain text; a card's Move menu shows on hover or focus. */
 .ev .who small{font-family:var(--sans);font-size:13px;text-transform:none}
-@media (hover:hover) and (pointer:fine){.tile .move{opacity:.35;transition:opacity .15s ease}.tile:hover .move,.tile:focus-within .move{opacity:1}}
 .vd-main p,.vd-main .vd-note{flex:none}
 .dt small{font-family:var(--sans);text-transform:none;font-size:13px}
 .mat-word{line-height:1}
