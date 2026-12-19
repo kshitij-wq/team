@@ -147,7 +147,7 @@ function Row({ c, board, save, kids = 0, expanded, onToggle, sub, product, onSta
       <div className="lr-first">
         {kids > 0 && (
           <button type="button" className="lr-tog" aria-expanded={!!expanded} onClick={onToggle}
-            aria-label={`${expanded ? "Hide" : "Show"} ${c.name}'s ${kids} sub-clients`}><Icon name="chev" /></button>
+            aria-label={`${expanded ? "Hide" : "Show"} ${plural(kids, "sub-client")} of ${c.name}`}><Icon name="chev" /></button>
         )}
         <a className="nm lr-name" href={`#client/${c.id}`} title="Open the client's page">
           <Logo name={c.name} src={logoSrc(c)} />
