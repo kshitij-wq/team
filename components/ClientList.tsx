@@ -130,7 +130,7 @@ function DateCell({ c, value, onSave, label, disabled }: { c: ClientView; value:
   }
   return (
     <button type="button" className={`cell dcell${color ? " tint" : ""}`} style={tint(color)} aria-label={`${label}: ${value ? shortDate(value) : "not set"}${rel ? ` ${rel}` : ""}`} data-value={value} disabled={disabled} onClick={() => setEditing(true)}>
-      {value ? <span>{shortDate(value)}</span> : <span className="muted">{disabled ? "—" : "Set date"}</span>}
+      {value ? <span>{shortDate(value)}</span> : <span className="muted">{disabled ? "—" : "Set date"}</span>}{rel && " "}
       {rel && <small className={left != null && left < 0 ? "late" : undefined}>{rel}</small>}
     </button>
   );
@@ -279,8 +279,8 @@ export function ClientList({ board, q, match, open, onSearch, save, saveTrack, s
     <>
       <div className="phd">
         {byProduct
-          ? <div><h2>Products</h2></div>
-          : <div><h2>Client list</h2></div>}
+          ? <div><h2 role="heading" aria-level={1}>Products</h2></div>
+          : <div><h2 role="heading" aria-level={1}>Client list</h2></div>}
         <div>
           <div className="acts">
             <label className="search">

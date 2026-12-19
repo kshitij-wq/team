@@ -67,7 +67,7 @@ function useDrag() {
 function PageHead({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
   return (
     <div className="phd">
-      <div><h2>{title}</h2></div>
+      <div><h2 role="heading" aria-level={1}>{title}</h2></div>
       <div>{sub && <p>{sub}</p>}<div className="acts">{children}</div></div>
     </div>
   );
@@ -186,7 +186,7 @@ function Shipped({ list, open, q }: { list: FeatureView[]; open: Opener; q: stri
     <div className="ship">
       {[...months].map(([k, fs]) => (
         <section key={k} className="card ship-mo">
-          <h3>{MONTH_LONG.format(new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1, 1))}<em>{fs.length}</em></h3>
+          <h3 role="heading" aria-level={2}>{MONTH_LONG.format(new Date(Number(k.slice(0, 4)), Number(k.slice(5, 7)) - 1, 1))}<em>{fs.length}</em></h3>
           {fs.map((f) => (
             <button key={f.id} type="button" className="ship-row" onClick={() => open("feature", f.id)}>
               {f.client ? <Logo name={f.client.name} src={logoSrc(f.client)} /> : <Logo name="Platform"><Icon name="puzzle" /></Logo>}
@@ -241,7 +241,7 @@ export function Features({ board, q, match, open, onSearch, onMove }: { board: B
           return (
             <div key={g.key} {...drag.column(g.key, (id) => { const f = board.features.find((x) => x.id === id); if (f && !g.statuses.includes(f.status)) onMove(id, g.drop); })}>
               <div className="colh" style={{ ["--c" as string]: TONE_COLOR[GROUP_TONE[g.key]] }}>
-                <h3>{g.label}</h3><span className="cnt">{fs.length}</span>
+                <h3 role="heading" aria-level={2}>{g.label}</h3><span className="cnt">{fs.length}</span>
               </div>
               {fs.length === 0 && <div className="empty">Nothing here</div>}
               {fs.map((f) => {

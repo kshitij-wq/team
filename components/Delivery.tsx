@@ -65,7 +65,7 @@ export function Delivery({ board, q, match, onSearch, onPanel }: {
   return (
     <>
       <div className="phd">
-        <div><h2>Delivery</h2></div>
+        <div><h2 role="heading" aria-level={1}>Delivery</h2></div>
         <div>
           <p>{plural(running.length, "stage")} running at {plural(clients, "client")}{planned ? `, ${planned} planned` : ""}. Worst first, so the weekly review starts at the top.</p>
           <div className="acts">
@@ -99,7 +99,7 @@ export function Delivery({ board, q, match, onSearch, onPanel }: {
       {!list.length && <div className="empty">{running.length ? "Nothing matches." : "Nothing is running. Pick stages in the Client list."}</div>}
       {groups.filter((g) => g.rows.length).map((g) => (
         <section key={g.key} className="dv-g">
-          <h3>{g.dot && <i style={tint(g.dot)} />}{g.title} <span className="muted">{g.rows.length}</span></h3>
+          <h3 role="heading" aria-level={2}>{g.dot && <i style={tint(g.dot)} />}{g.title} <span className="muted">{g.rows.length}</span></h3>
           {g.fold && !showAll ? (
             <div className="card dv-fold">
               <span>{plural(g.rows.length, "stage")} at {plural(new Set(g.rows.map((t) => t.client_id)).size, "client")} on track</span>

@@ -52,7 +52,7 @@ export function ClientPage({ board, id, onPanel, actions, saveStages, onToast }:
       <div className="cp-head">
         <Logo name={c.name} size="lg" src={logoSrc(c)} />
         <div className="cp-title">
-          <h2>{c.name}</h2>
+          <h2 role="heading" aria-level={1}>{c.name}</h2>
           <div className="cp-chips">
             {c.priority && <span className="chip" style={tint(PRIORITY_COLOR[c.priority])}>{PRIORITY_LABEL[c.priority]}</span>}
             {c.productOwner && <span className="who-line"><Avatar name={c.productOwner.name} bare /><PersonName name={c.productOwner.name} as="span" /><span className="muted">· Implementation</span></span>}
@@ -417,7 +417,7 @@ function HeldUp({ history, threads, today }: { history: Activity[] | null; threa
 }
 
 const Card = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="card rc"><h3>{title}</h3>{children}</section>
+  <section className="card rc"><h3 role="heading" aria-level={2}>{title}</h3>{children}</section>
 );
 
 /** The side panel's heading for a thread. */
@@ -450,7 +450,7 @@ export function ThreadBody({ board, thread, actions, edit, onDone, onToast }: {
   return (
     <>
       <div className="dsec">
-        <h4>Dates</h4>
+        <h4 role="heading" aria-level={3}>Dates</h4>
         <dl className="kv">
           <dt>Started</dt><dd>{fmt(thread.started_on)}{isPlanned(thread, today) ? " (planned)" : ""}</dd>
           <dt>{isDone(thread) ? "Done" : liveT(thread.stage) ? "Runs to" : "Ends"}</dt>
@@ -466,21 +466,21 @@ export function ThreadBody({ board, thread, actions, edit, onDone, onToast }: {
       </div>
       {edit && !isDone(thread) && <WeeklyNote board={board} thread={thread} actions={actions} onToast={onToast} />}
       <div className="dsec">
-        <h4>Next step</h4>
+        <h4 role="heading" aria-level={3}>Next step</h4>
         <p className="nextstep">{thread.next_step || <span className="muted">Nothing written yet.</span>}</p>
         {thread.waiting_on && <span className={`wait ${thread.waiting_on}`}>{WAITING_LABEL[thread.waiting_on]}{waited ? ` · ${days(waited)}` : ""}</span>}
       </div>
       {(thread.checklist.length > 0 || edit) && (
         <div className="dsec">
-          <h4>Checklist{thread.checklist.length > 0 && <span className="muted"> · {doneCount} of {thread.checklist.length} done</span>}</h4>
+          <h4 role="heading" aria-level={3}>Checklist{thread.checklist.length > 0 && <span className="muted"> · {doneCount} of {thread.checklist.length} done</span>}</h4>
           <Checklist items={thread.checklist} edit={edit} onChange={(checklist) => save({ checklist })} />
         </div>
       )}
       <div className="dsec">
-        <h4>Notes and changes</h4>
+        <h4 role="heading" aria-level={3}>Notes and changes</h4>
         <ThreadHistory board={board} thread={thread} actions={actions} />
       </div>
-      {edit && <div className="dsec"><h4>Edit</h4><ThreadForm key={thread.id} board={board} thread={thread} actions={actions} onDone={onDone} /></div>}
+      {edit && <div className="dsec"><h4 role="heading" aria-level={3}>Edit</h4><ThreadForm key={thread.id} board={board} thread={thread} actions={actions} onDone={onDone} /></div>}
     </>
   );
 }
@@ -507,7 +507,7 @@ function WeeklyNote({ board, thread, actions, onToast }: { board: Board; thread:
   };
   return (
     <div className="dsec">
-      <h4>This week&apos;s note</h4>
+      <h4 role="heading" aria-level={3}>This week&apos;s note</h4>
       <form className="up-add" onSubmit={post}>
         <div className="seg sm" role="group" aria-label="How it's going">
           {HEALTHS.map((h) => <button key={h} type="button" aria-pressed={health === h} onClick={() => setHealth(h)}>{HEALTH_LABEL[h]}</button>)}

@@ -129,7 +129,7 @@ export function Drawer({ panel: asked, board, actions, access, onClose, onToast,
           {c && (
             <>
               <div className="dsec">
-                <h4>Details</h4>
+                <h4 role="heading" aria-level={3}>Details</h4>
                 <dl className="kv">
                   <dt>Priority</dt><dd>{c.priority ? PRIORITY_LABEL[c.priority] : "—"}</dd>
                   <dt>Health</dt><dd>{HEALTH_LABEL[c.healthNow]}<span className="muted"> · {c.healthAuto ? "from its stages" : c.health_reason ? `set by hand: ${c.health_reason}` : "set by hand"}</span></dd>
@@ -150,7 +150,7 @@ export function Drawer({ panel: asked, board, actions, access, onClose, onToast,
               </div>
               {c.features.length > 0 && (
                 <div className="dsec">
-                  <h4>Features</h4>
+                  <h4 role="heading" aria-level={3}>Features</h4>
                   <div className="tags">
                     {c.features.map((f) => (
                       <button key={f.id} type="button" className="tg" onClick={() => onOpen({ kind: "feature", id: f.id })}>
@@ -161,12 +161,12 @@ export function Drawer({ panel: asked, board, actions, access, onClose, onToast,
                 </div>
               )}
               <div className="dsec">
-                <h4>Timeline</h4>
+                <h4 role="heading" aria-level={3}>Timeline</h4>
                 <ClientTimeline client={c} board={board} actions={actions} />
               </div>
             </>
           )}
-          {edit && <div className="dsec"><h4>{c ? "Edit" : "Details"}</h4><ClientForm key={c?.id ?? "new"} board={board} id={c?.id ?? null} actions={actions} onDone={done} /></div>}
+          {edit && <div className="dsec"><h4 role="heading" aria-level={3}>{c ? "Edit" : "Details"}</h4><ClientForm key={c?.id ?? "new"} board={board} id={c?.id ?? null} actions={actions} onDone={done} /></div>}
         </>
       );
     }
@@ -190,7 +190,7 @@ export function Drawer({ panel: asked, board, actions, access, onClose, onToast,
           {p && (
             <>
               <div className="dsec">
-                <h4>Working on</h4>
+                <h4 role="heading" aria-level={3}>Working on</h4>
                 <div className="tags">
                   {p.clients.length ? p.clients.map((c) => (
                     <button key={c.id} type="button" className="tg" onClick={() => onOpen({ kind: "client", id: c.id })}><Square /><span>{c.name}</span></button>
@@ -198,7 +198,7 @@ export function Drawer({ panel: asked, board, actions, access, onClose, onToast,
                 </div>
               </div>
               <div className="dsec">
-                <h4>Building</h4>
+                <h4 role="heading" aria-level={3}>Building</h4>
                 <div className="tags">
                   {p.features.length ? p.features.map((f) => (
                     <button key={f.id} type="button" className="tg" onClick={() => onOpen({ kind: "feature", id: f.id })}><span>{f.name}</span></button>
@@ -207,7 +207,7 @@ export function Drawer({ panel: asked, board, actions, access, onClose, onToast,
               </div>
             </>
           )}
-          {edit && <div className="dsec"><h4>{p ? "Edit" : "Details"}</h4><PersonForm key={p?.id ?? "new"} board={board} id={p?.id ?? null} role={panel.preset?.role} actions={actions} onDone={done} /></div>}
+          {edit && <div className="dsec"><h4 role="heading" aria-level={3}>{p ? "Edit" : "Details"}</h4><PersonForm key={p?.id ?? "new"} board={board} id={p?.id ?? null} role={panel.preset?.role} actions={actions} onDone={done} /></div>}
         </>
       );
     }
@@ -236,7 +236,7 @@ export function Drawer({ panel: asked, board, actions, access, onClose, onToast,
         <>
           {f && (
             <div className="dsec">
-              <h4>Details</h4>
+              <h4 role="heading" aria-level={3}>Details</h4>
               <dl className="kv">
                 <dt>Product owner</dt><dd>{f.productOwner ? <span className="who-line"><Avatar name={f.productOwner.name} /><PersonName name={f.productOwner.name} as="span" /></span> : "—"}</dd>
                 <dt>Devs</dt><dd>{f.owners.length ? <span className="who-list">{f.owners.map((o) => <span key={o.id} className="who-line"><Avatar name={o.name} /><PersonName name={o.name} as="span" /></span>)}</span> : "—"}</dd>
@@ -246,7 +246,7 @@ export function Drawer({ panel: asked, board, actions, access, onClose, onToast,
               </dl>
             </div>
           )}
-          {edit && <div className="dsec"><h4>{f ? "Edit" : "Details"}</h4><FeatureForm key={f?.id ?? "new"} board={board} id={f?.id ?? null} actions={actions} onDone={done} /></div>}
+          {edit && <div className="dsec"><h4 role="heading" aria-level={3}>{f ? "Edit" : "Details"}</h4><FeatureForm key={f?.id ?? "new"} board={board} id={f?.id ?? null} actions={actions} onDone={done} /></div>}
         </>
       );
     }
